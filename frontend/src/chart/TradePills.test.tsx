@@ -434,9 +434,9 @@ describe("TradePills cluster collapse", () => {
     expect(summary.textContent).toBe("2×");
   });
 
-  it("pins the selected trade's pills at their exact level, outside the cluster", () => {
-    // The others still merge; the selected pill stays expanded and raised on top,
-    // also after the pointer leaves.
+  it("keeps the selected trade's pills out of the summary, spread clear of it", () => {
+    // The others still merge; the selected pill stays expanded and raised, also
+    // after the pointer leaves, and sits in its own row so the summary stays reachable.
     const container = cascadeRender(
       [
         { ...pill("A", "price"), y: 100 },
@@ -451,7 +451,27 @@ describe("TradePills cluster collapse", () => {
     const a = container.querySelector<HTMLElement>(".trade-pill.selected")!;
     expect(a.className).toContain("raised");
     expect(a.className).not.toContain("compact");
-    expect(a.style.top).toBe("100px");
+    expect(parseFloat(summary.style.top) - parseFloat(a.style.top)).toBe(24);
+  });
+
+  it("spreads the selected trade's own colliding pills (a tight stop)", () => {
+    const container = cascadeRender(
+      [
+        { ...pill("A", "price"), y: 100 },
+        { ...pill("A", "stop"), y: 110 },
+      ],
+      { selectedTradeId: "A", focusedPillKey: "A:price" },
+    );
+    const tops = Array.from(container.querySelectorAll<HTMLElement>(".trade-pill")).map((n) => n.style.top);
+    expect(tops).toEqual(["93px", "117px"]);
+  });
+
+  it("clamps the selected trade's pill onto the pane when its line is off screen", () => {
+    const container = cascadeRender([{ ...pill("A", "price"), y: -300 }], {
+      selectedTradeId: "A",
+      focusedPillKey: "A:price",
+    });
+    expect(container.querySelector<HTMLElement>(".trade-pill")!.style.top).toBe("11px");
   });
 
   it("expands into individual pills only while a member is hovered", () => {

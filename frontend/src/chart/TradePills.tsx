@@ -182,7 +182,7 @@ export default function TradePills({
   // it is hovered or a drag is staged on its line (Apply/Discard must stay
   // reachable without a hover). Selection/focus do NOT engage: pills
   // hold their exact price levels at rest. The selected trade's own pills are
-  // pinned outside the clusters instead (see isPinned below).
+  // kept out of the summaries instead (see isPinned below).
   const pillEngaged = (p: TradePillItem) => {
     const key = `${p.tradeId}:${p.field}`;
     return key === hoveredPillKey || p.changed;
@@ -191,9 +191,10 @@ export default function TradePills({
   // cluster is engaged — then its members render individually and the layout pass
   // spreads them. Clustered at render (not in the effect) because collapsing
   // changes WHAT renders, not just where.
-  // The selected trade's pills stay out of the clusters: they sit at their exact
-  // levels, expanded and raised above the rest, so the selection stays visible
-  // after the pointer leaves instead of folding into a "2×" aggregate.
+  // The selected trade's pills never merge into a summary: they stay expanded and
+  // raised, so the selection stays visible after the pointer leaves instead of
+  // folding into a "2×" aggregate. They still join the layout spread below, so
+  // they stay on the pane and never cover each other or another summary.
   const isPinned = (p: TradePillItem) => selectedTradeId != null && p.tradeId === selectedTradeId;
   const renderClusters = chainClusters(pills.filter((p) => !isPinned(p)).sort((a, b) => a.y - b.y));
   const visible: Array<
@@ -209,6 +210,8 @@ export default function TradePills({
       for (const m of c) visible.push({ kind: "pill", pill: m });
     }
   }
+  // The pinned pills went in first; the layout pass needs y order.
+  visible.sort((a, b) => (a.kind === "pill" ? a.pill.y : a.y) - (b.kind === "pill" ? b.pill.y : b.y));
   // Overlap declutter — vertical spread: pills whose 22px bodies collide vertically form
   // a cluster and spread into a one-per-row column (24px pitch) centred on the cluster's
   // mean y, all at the shared anchor x. No horizontal run, every pill fully readable.
@@ -220,23 +223,10 @@ export default function TradePills({
   useLayoutEffect(() => {
     const HALF = PILL_H / 2;
     type Entry = { key: string; y: number };
-    // Already y-sorted: `visible` is built from y-sorted render clusters, and a
-    // collapsed summary's mean lies inside its members' span.
-    // Pinned (selected) pills skip the spread: they sit at their own line y (written
-    // here too: a pill that was spread a moment ago keeps that stale `top`, since
-    // React only rewrites a style prop that changed) and need no leader tick.
-    for (const v of visible) {
-      if (v.kind !== "pill" || !isPinned(v.pill)) continue;
-      const key = `${v.pill.tradeId}:${v.pill.field}`;
-      const node = tradePillNodesRef.current.get(key);
-      if (node) node.style.top = `${v.pill.y}px`;
-      const leader = leaderNodesRef.current.get(key);
-      if (leader) leader.style.display = "none";
-    }
-    const sorted: Entry[] = visible.flatMap((v) =>
-      v.kind === "pill"
-        ? isPinned(v.pill) ? [] : [{ key: `${v.pill.tradeId}:${v.pill.field}`, y: v.pill.y }]
-        : [{ key: v.key, y: v.y }],
+    // `visible` is y-sorted (a collapsed summary sits at its members' mean y).
+    // Pinned pills join the spread too, as plain rows.
+    const sorted: Entry[] = visible.map((v) =>
+      v.kind === "pill" ? { key: `${v.pill.tradeId}:${v.pill.field}`, y: v.pill.y } : { key: v.key, y: v.y },
     );
     const clusters = chainClusters(sorted);
     // Keep the column on the pane: clamp its top edge, and its bottom edge when the

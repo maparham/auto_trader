@@ -3548,8 +3548,8 @@
 .trade-pill .tp-pend-ico { width: 10px; height: 10px; flex: none; margin-right: -3px; color: var(--pill); }
 /* Collapsed cluster: several colliding pills as one summary — "3×" and the net
    P/L — held at the cluster's true price mean. Neutral frame (mixed roles).
-   Only hovering a member (or a staged drag) spreads it; a selected trade inside
-   stays merged, the aggregate wearing the .selected border instead. */
+   Only hovering a member (or a staged drag) spreads it. The selected trade's
+   pills never merge: they render on their own and join the spread column. */
 .trade-pill.tp-cluster .tp-label { text-transform: none; letter-spacing: .02em; font-size: 10px; }
 /* Eyebrow tag — TP / SL / the side word (Long, Short, Sell limit…), small + uppercase +
    letter-spaced, in the role colour. The one place hue lives besides the border. */
