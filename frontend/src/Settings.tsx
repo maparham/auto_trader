@@ -832,7 +832,7 @@ export default function SettingsModal({ settings, onChange, onClose, initialTab 
                     "Live Capital is served on Capital demo.",
                     "Other real-money accounts cannot publish.",
                     "Symbols are published as they are.",
-                    "Yahoo Finance is never named to visitors.",
+                    "Only open sources (Dukascopy, Nobitex) are named to visitors.",
                   ]}
                 />
               </label>

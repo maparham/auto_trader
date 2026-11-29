@@ -21,7 +21,7 @@ import DemoCta from "../DemoCta";
 
 // Short names for demo feeds: the chip has ~96px. Sources the demo must not
 // name (demoHidesSource) get no chip at all.
-const DEMO_SOURCE: Record<string, string> = { dukascopy: "Dukascopy", capital: "Capital.com" };
+const DEMO_SOURCE: Record<string, string> = { dukascopy: "Dukascopy", nobitex: "Nobitex" };
 import MobileBrokerSheet from "./MobileBrokerSheet";
 import {
   bootMobileMarket,

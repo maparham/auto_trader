@@ -10,10 +10,11 @@ principal may read dukascopy, yfinance and the live publish's broker
 server's own login; that broker is cached in-process (`_demo_live_broker`,
 one uvicorn worker) and refreshed by publish. `/api/brokers` lists it to
 demo visitors as a data-only account; its exec accounts stay hidden.
-Yahoo Finance data is not licensed for public display, so demo mode never
-names it: `demoHidesSource()` (lib/trading.ts) blanks it in the chart
-legend, the mobile source chip, symbol search and the degraded-data pill.
-Other brokers are named in the legend with a short "Data source" tooltip.
+Demo mode names only open sources (dukascopy, nobitex): Yahoo, Capital,
+IG and MT5 data is not licensed for public display, so `demoHidesSource()`
+(lib/trading.ts) blanks their name in the chart legend, the mobile source
+chip, symbol search and the degraded-data pill. Named sources get a short
+"Data source" tooltip in the legend.
 Demo sessions never persist their account pin (`activeAccount`
 keys are not workspace-prefixed, so a `?demo=preview` tab would otherwise
 leak `<broker>:data` into the admin's real seed). Drawings and indicators

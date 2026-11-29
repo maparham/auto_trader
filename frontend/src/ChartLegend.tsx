@@ -535,8 +535,8 @@ export default function ChartLegend({
         <span className="cl-meta">
           · {ctx.period}
           {ctx.broker && isDemoMode() ? (
-            // Demo visitors see the published layout's own broker. Sources
-            // the demo must not name never get here (ChartCore blanks them).
+            // Only open sources are named in the demo; ChartCore blanks the
+            // rest (demoHidesSource), so they never get here.
             <Tooltip
               title="Data source"
               content={[

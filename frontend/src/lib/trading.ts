@@ -194,13 +194,14 @@ export function isAdminAccount(): boolean {
   return backendIsAdmin;
 }
 
-// Data sources the public demo must not name (their data is not licensed for
-// public display). Demo visitors still chart them; the UI just drops the name.
-const DEMO_UNNAMED_SOURCES = new Set(["yfinance"]);
+// The only data sources the public demo names: open, free public feeds. Every
+// other source (Yahoo, Capital, IG, MT5) is charted but never named, since its
+// data is not licensed for public display.
+const DEMO_NAMED_SOURCES = new Set(["dukascopy", "nobitex"]);
 
 /** True when this is the public demo and `brokerId` must stay unnamed. */
 export function demoHidesSource(brokerId: string): boolean {
-  return isDemoMode() && DEMO_UNNAMED_SOURCES.has(brokerId);
+  return isDemoMode() && !DEMO_NAMED_SOURCES.has(brokerId);
 }
 
 export function brokerLabel(brokerId: string): string {
