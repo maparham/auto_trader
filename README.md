@@ -27,7 +27,7 @@ Built with heavy use of LLM tools throughout the development process.
 
 | Chart with indicators | Backtest results | Price alert |
 | --- | --- | --- |
-| ![Chart with indicators](docs/readme-screens/chart-indicators.jpg) | ![Backtest results](docs/readme-screens/backtest-results.jpg) | ![Create alert](docs/readme-screens/create-alert.jpg) |
+| ![Chart with trendlines](docs/readme-screens/chart-trendlines.jpg) | ![Backtest results](docs/readme-screens/backtest-results.jpg) | ![Create alert](docs/readme-screens/create-alert.jpg) |
 
 ## Layout
 
