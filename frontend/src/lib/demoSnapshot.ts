@@ -14,7 +14,7 @@ import { readScopeContent } from "./persist/transfer";
 // here is just writing those same keys forward into a fresh browser.
 export type DemoSnapshot = {
   version: number;
-  /** Data broker the demo serves on ("yfinance" for new publishes; payloads
+  /** Data broker the demo serves on (the publishing workspace's own; payloads
    *  from before the field existed fall back to "dukascopy"). DemoApp points
    *  the persist broker here BEFORE seeding, and App pins the demo account to
    *  `${broker}:data`. */

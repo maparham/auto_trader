@@ -1,25 +1,22 @@
 # Public demo
 
 Signed-out visitors get the real app on whatever layout an admin last
-published, served on the credential-free broker the payload names: new
-publishes always target yfinance (Yahoo Finance covers the stocks/ETFs
-dukascopy lacks), payloads from before the `broker` field existed fall back
-to dukascopy. `deps.resolve_broker` allowlists exactly that pair
-(`DEMO_BROKERS`) for the demo principal. Publishing captures the ACTIVE
-broker's workspace; a NON-yfinance workspace is best-effort remapped onto
-the yfinance catalogue (`lib/demoRemap.ts`): cell symbols in the layout
-bodies AND the epic-bearing scope-key suffixes (`drawings.<epic>`,
-`avwap.<epic>[.<id>]`) move together, or drawings would silently detach from
-their renamed charts; an alias table covers Capital's GOLD/SILVER names.
-No symbol ever blocks a publish: anything without a mapping passes through
-VERBATIM (yfinance charts unknown epics as raw Yahoo tickers, so searched
-symbols like NKE work; a genuinely untranslatable epic degrades to an empty
-chart). A yfinance workspace skips the remap entirely. Demo visitors see the
-source named in the chart legend ("Yahoo Finance", BROKER_LABELS in
-lib/trading.ts) with a demo-only tooltip about delays/adjustment/intraday
-caps, and demo sessions never persist their account pin (`activeAccount`
+published, served on the broker the payload names: a publish names the
+publishing workspace's OWN broker (`getPersistBroker()`), so symbols,
+drawings and scope keys are published as they are, with no remap. Payloads
+from before the `broker` field existed fall back to dukascopy. The demo
+principal may read dukascopy, yfinance and the live publish's broker
+(`deps.demo_brokers()`), restricted ones like Capital included, using the
+server's own login; that broker is cached in-process (`_demo_live_broker`,
+one uvicorn worker) and refreshed by publish. `/api/brokers` lists it to
+demo visitors as a data-only account; its exec accounts stay hidden.
+Yahoo Finance data is not licensed for public display, so demo mode never
+names it: `demoHidesSource()` (lib/trading.ts) blanks it in the chart
+legend, the mobile source chip, symbol search and the degraded-data pill.
+Other brokers are named in the legend with a short "Data source" tooltip.
+Demo sessions never persist their account pin (`activeAccount`
 keys are not workspace-prefixed, so a `?demo=preview` tab would otherwise
-leak `yfinance:data` into the admin's real seed). Drawings and indicators
+leak `<broker>:data` into the admin's real seed). Drawings and indicators
 stay editable but are
 session-local, round-tripping through localStorage instead of the backend.
 In hosted mode, an unauthenticated request that matches a narrow GET-only
@@ -27,7 +24,7 @@ allowlist (`api/demo_access.py`:
 candles, markets, brokers, market details, the demo snapshot) runs as the
 shared `demo` principal instead of getting a 401; every other route keeps
 its normal auth, so `POST /api/admin/demo/publish` and `/api/alerts` still
-401 with no token. Any non-dukascopy broker on an allowlisted path is
+401 with no token. Any broker outside `demo_brokers()` on an allowlisted path is
 refused with a scoping message, not a generic 403. A per-IP token bucket in
 `api/demo_limit.py` throttles the surface, tunable without a restart via
 `DEMO_RATE_PER_MIN` (default 120) and `DEMO_RATE_BURST` (default 40).

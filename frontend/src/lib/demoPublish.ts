@@ -9,13 +9,6 @@
 import { API_BASE, apiFetch, errorDetail } from "./http";
 import { captureDemoLayout, captureDemoLayoutFor } from "./demoSnapshot";
 import { getPersistBroker } from "./persist/core";
-import { remapDemoLayout, remapWatchlist } from "./demoRemap";
-import { fetchAllMarkets, type Instrument } from "./feed";
-
-// The data broker new publishes serve visitors on. yfinance because it is
-// credential-free AND covers stocks/ETFs; payloads published before the
-// broker field existed default to dukascopy server-side.
-export const DEMO_PUBLISH_BROKER = "yfinance";
 
 export interface DemoLive {
   version: number;
@@ -64,12 +57,10 @@ export async function fetchCurrentDemo(): Promise<CurrentDemo | null> {
 
 /** Publish the CURRENT workspace layout (whatever persist broker is active in
  *  this session) plus the given watchlist/backtests as a new demo version.
- *  When publishing from a non-yfinance workspace the captured layout is
- *  best-effort remapped onto the yfinance catalogue first (see demoRemap.ts);
- *  no symbol ever blocks a publish. Throws with the server's message on a
- *  422. */
+ *  Visitors are served on that same broker, so symbols are published as-is.
+ *  Throws with the server's message on a 422. */
 export async function publishDemo(opts: PublishDemoOpts): Promise<number> {
-  return remapAndPublish(captureDemoLayout(), opts);
+  return publishLayout(captureDemoLayout(), opts);
 }
 
 /** Publish ONE saved layout as the demo (the layout menu's per-row action):
@@ -81,36 +72,32 @@ export async function publishDemoLayoutOnly(id: string): Promise<number> {
   const captured = captureDemoLayoutFor(id);
   if (!captured) throw new Error("layout not found; save it first");
   const live = await fetchCurrentDemo();
-  return remapAndPublish(captured, {
+  return publishLayout(captured, {
     watchlist: live?.watchlist ?? [],
     backtests: live?.backtests ?? [],
   });
 }
 
-async function remapAndPublish(
-  captured: Record<string, string>,
+// A live feed whose demo twin has the same symbols AND shares the saved
+// layouts (one layout family, persist/core.ts), so the demo can be served on
+// the twin. The server never serves a real-money broker to visitors.
+const DEMO_TWIN: Record<string, string> = { "capital-live": "capital" };
+
+/** The broker a publish from `broker` is served on. */
+export function demoBrokerFor(broker: string): string {
+  return DEMO_TWIN[broker] ?? broker;
+}
+
+async function publishLayout(
+  layout: Record<string, string>,
   opts: PublishDemoOpts,
 ): Promise<number> {
-  // A yfinance workspace needs no remapping: every epic it holds already
-  // charts on Yahoo, INCLUDING searched tickers outside the broker's built-in
-  // catalogue (get_market_meta passes unknown epics through verbatim). Other
-  // brokers' workspaces get a best-effort translation - known names are
-  // rewritten, unknown ones pass through as raw Yahoo tickers; a symbol is
-  // NEVER a reason to refuse a publish. A catalogue that fails to load just
-  // means nothing gets translated this time.
-  let layout = captured;
-  let watchlist = [...new Set(opts.watchlist)];
-  if (getPersistBroker() !== DEMO_PUBLISH_BROKER) {
-    const catalogue = new Map<string, Instrument>(
-      (await fetchAllMarkets(DEMO_PUBLISH_BROKER).catch(() => [])).map((i) => [i.epic, i]),
-    );
-    layout = remapDemoLayout(captured, catalogue);
-    watchlist = remapWatchlist(opts.watchlist, catalogue);
-  }
+  // The demo is served on the broker this workspace belongs to (or its demo
+  // twin), so the layout's epics, drawings and scope keys stay valid unchanged.
   const body = {
     layout,
-    broker: DEMO_PUBLISH_BROKER,
-    watchlist,
+    broker: demoBrokerFor(getPersistBroker()),
+    watchlist: [...new Set(opts.watchlist)],
     backtests: opts.backtests,
   };
   const res = await apiFetch(`${API_BASE}/api/admin/demo/publish`, {

@@ -44,8 +44,8 @@ export default function DemoApp({
     setDemoMode();
     fetchDemoSnapshot().then((snapshot) => {
       if (cancelled) return;
-      // The published payload names the broker it was captured for (yfinance
-      // for new publishes); the persist broker must point there BEFORE the
+      // The published payload names the broker it was captured for (the
+      // publishing workspace's own broker); the persist broker must point there BEFORE the
       // seed so the layout keys land under the right broker family. No
       // snapshot (nothing published / fetch failed) keeps the old pin.
       setPersistBroker(snapshot?.broker ?? "dukascopy");

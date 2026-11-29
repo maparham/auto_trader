@@ -76,12 +76,16 @@ class BrokerRegistry:
             return "capital"
         return ids[0]
 
-    def describe(self, include_restricted: bool = True) -> dict:
+    def describe(
+        self, include_restricted: bool = True, also_data: frozenset[str] = frozenset()
+    ) -> dict:
         """Selector payload for the frontend. env/is_real_money come straight off
-        each executor, so a new account shows up here with no extra wiring."""
+        each executor, so a new account shows up here with no extra wiring.
+        `also_data` lists restricted data brokers to include anyway (the public
+        demo's published broker); their exec accounts stay hidden."""
         data_ids = {
             bid for bid in self.data
-            if include_restricted or not self.is_restricted(bid)
+            if include_restricted or not self.is_restricted(bid) or bid in also_data
         }
         exec_items = [
             {

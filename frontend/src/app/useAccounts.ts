@@ -36,9 +36,9 @@ export function useAccounts(isDirty: boolean, tradingSettings: Settings["trading
   const [accounts, setAccounts] = useState<BrokerAccount[]>([]);
   const [activeAccount, setActiveAccount] = useState<TradeAccount>(
     () =>
-      // The public demo is pinned to the published snapshot's credential-free
-      // data feed (yfinance for new publishes, dukascopy before the broker
-      // field existed); any stored account belongs to a signed-in session and
+      // The public demo is pinned to the published snapshot's broker (the
+      // publishing workspace's own, dukascopy before the broker field
+      // existed); any stored account belongs to a signed-in session and
       // must not leak in. DemoApp resolves the snapshot before App mounts, so
       // the synchronous read is settled here.
       isDemoMode()

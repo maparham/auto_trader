@@ -38,11 +38,10 @@ async def demo_snapshot() -> dict:
 
 class PublishBody(BaseModel):
     layout: dict
-    # The data broker demo visitors are served on. Must be one of
-    # deps.DEMO_BROKERS (the credential-free read-only pair); the default keeps
-    # payloads published before this field existed on dukascopy. New publishes
-    # from the app always send "yfinance" (it covers stocks, dukascopy does
-    # not) - see frontend lib/demoPublish.ts.
+    # The data broker demo visitors are served on: the broker the published
+    # workspace belongs to (frontend lib/demoPublish.ts), any registered data
+    # broker. The default keeps payloads published before this field existed
+    # on dukascopy.
     broker: str = "dukascopy"
     # Optional: nothing in the demo UI reads the published watchlist any more
     # (the symbol modal browses the whole catalogue), so an empty list is a
@@ -75,9 +74,12 @@ async def publish(body: PublishBody, request: Request) -> dict:
         raise HTTPException(422, "layout is empty: save the workspace layout, then publish")
     from .. import deps
 
-    if body.broker not in deps.DEMO_BROKERS:
+    assert deps._registry is not None, "registry not initialised"
+    if body.broker not in deps._registry.data:
+        raise HTTPException(422, f"unknown demo broker: {body.broker}")
+    if deps.is_real_money_feed(body.broker):
         raise HTTPException(
-            422, f"demo broker must be one of: {', '.join(sorted(deps.DEMO_BROKERS))}"
+            422, "cannot publish from a real-money account: switch to a demo or data broker"
         )
     await _validate_watchlist(body.watchlist, body.broker)
     payload = json.dumps(
@@ -89,6 +91,7 @@ async def publish(body: PublishBody, request: Request) -> dict:
         }
     )
     version = await get_demo_store().publish(payload, current_user(request))
+    deps.set_demo_live_broker(body.broker)
     return {"version": version}
 
 

@@ -11,6 +11,7 @@
 import { BROKERS_CACHE_KEY, defaultAccount } from "./brokerDefaults";
 import { isCapitalBroker, onTradesDirty } from "./persist";
 import { isStrategyDeal } from "./liveTags";
+import { isDemoMode } from "./demoMode";
 import { Signal, tradePanelOpen, tradesSignal } from "./signals";
 import {
   API_BASE as BASE,
@@ -191,6 +192,15 @@ export function noteIsAdmin(isAdmin: boolean | undefined): void {
 }
 export function isAdminAccount(): boolean {
   return backendIsAdmin;
+}
+
+// Data sources the public demo must not name (their data is not licensed for
+// public display). Demo visitors still chart them; the UI just drops the name.
+const DEMO_UNNAMED_SOURCES = new Set(["yfinance"]);
+
+/** True when this is the public demo and `brokerId` must stay unnamed. */
+export function demoHidesSource(brokerId: string): boolean {
+  return isDemoMode() && DEMO_UNNAMED_SOURCES.has(brokerId);
 }
 
 export function brokerLabel(brokerId: string): string {

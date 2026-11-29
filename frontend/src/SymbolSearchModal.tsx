@@ -23,6 +23,7 @@ import { loadRecentSymbols, pushRecentSymbol } from "./lib/persist";
 import {
   brokerCategories,
   brokerLabel,
+  demoHidesSource,
   fetchBrokers,
   type MarketCategory,
 } from "./lib/trading";
@@ -334,7 +335,7 @@ export default function SymbolSearchModal({ current, brokerId, onPick, onClose }
         <div className="modal-head symsearch-head">
           <span>
             Symbol search
-            <span className="symsearch-broker"> · {brokerLabel(brokerId)}</span>
+            {!demoHidesSource(brokerId) && <span className="symsearch-broker"> · {brokerLabel(brokerId)}</span>}
           </span>
           <CloseButton onClick={onClose} />
         </div>
@@ -443,9 +444,9 @@ export default function SymbolSearchModal({ current, brokerId, onPick, onClose }
                 <span className="ss-epic">{m.epic}</span>
                 <span className="ss-name">{m.name}</span>
                 <span className="ss-type">{typeLabel(m.type, categories)}</span>
-                <span className="ss-exch">{brokerLabel(brokerId).toUpperCase()}</span>
+                <span className="ss-exch">{demoHidesSource(brokerId) ? "" : brokerLabel(brokerId).toUpperCase()}</span>
                 <span className="ss-badge" aria-hidden="true">
-                  {brokerId.charAt(0).toUpperCase()}
+                  {demoHidesSource(brokerId) ? "" : brokerId.charAt(0).toUpperCase()}
                 </span>
                 <Tooltip content={favEpics.has(m.epic) ? "Remove from favorites" : "Add to favorites"}>
                   <button

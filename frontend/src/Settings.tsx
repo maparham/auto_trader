@@ -10,6 +10,7 @@ import { useIsAdmin } from "./admin/useIsAdmin";
 import { getLastBacktestResult } from "./lib/lastBacktestResult";
 import {
   publishDemo,
+  demoBrokerFor,
   fetchDemoLive,
   fetchCurrentDemo,
   type DemoLive,
@@ -37,6 +38,8 @@ import type {
   Theme,
 } from "./theme";
 import type { AlertCondition, AlertTrigger } from "./lib/persist";
+import { getPersistBroker } from "./lib/persist/core";
+import { brokerLabel } from "./lib/trading";
 import type { GoLivePillPos } from "./lib/liveEdge";
 import { chartColors, LEVERAGE_TYPES } from "./theme";
 import ColorLineStylePicker, { type LineStyleOpt } from "./ColorLineStylePicker";
@@ -823,15 +826,17 @@ export default function SettingsModal({ settings, onChange, onClose, initialTab 
               <label className="label-info">
                 Data source
                 <InfoTip
-                  title="Visitors chart Yahoo Finance"
+                  title="Visitors chart this broker"
                   text={[
-                    "Published charts serve free Yahoo Finance data.",
-                    "Each chart's symbol is remapped to its Yahoo equivalent.",
-                    "Symbols with no match block the publish, with a list.",
+                    "The demo uses the broker of the layout you publish.",
+                    "Live Capital is served on Capital demo.",
+                    "Other real-money accounts cannot publish.",
+                    "Symbols are published as they are.",
+                    "Yahoo Finance is never named to visitors.",
                   ]}
                 />
               </label>
-              <span className="demo-stat">Yahoo Finance</span>
+              <span className="demo-stat">{brokerLabel(demoBrokerFor(getPersistBroker()))}</span>
             </div>
 
             <div className="setting-sub">Watchlist</div>
@@ -842,7 +847,7 @@ export default function SettingsModal({ settings, onChange, onClose, initialTab 
                   title="Watchlist"
                   text={[
                     "Comma-separated, kept on the published record.",
-                    "The demo browses the whole Yahoo catalogue anyway.",
+                    "The demo browses the whole broker catalogue anyway.",
                     "Epics that do not resolve are rejected.",
                   ]}
                 />

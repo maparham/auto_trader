@@ -214,6 +214,7 @@ import { fetchSplits, type Split } from "./lib/splits";
 import { fetchEarnings, type Earnings } from "./lib/earnings";
 import {
   brokerLabel,
+  demoHidesSource,
   subscribeTrades,
   supportsStreaming,
   type TradeView,
@@ -5997,7 +5998,7 @@ export default function ChartCore({
       {degraded && noData === null && hasData && (
         <div className="chart-stale-pill" role="status">
           <span className="chart-nodata-spinner" aria-hidden="true" />
-          {degradedPillText(degraded, brokerLabel(brokerId))}
+          {degradedPillText(degraded, demoHidesSource(brokerId) ? "The data source" : brokerLabel(brokerId))}
           <button type="button" className="chart-stale-retry" onClick={retryNow}>
             Retry now
           </button>
@@ -6074,7 +6075,7 @@ export default function ChartCore({
             status === "live",
           // The mobile top bar already names the data source; on a phone the
           // legend row can't spare the width, so compact drops it here.
-          broker: compact ? "" : brokerLabel(brokerId),
+          broker: compact || demoHidesSource(brokerId) ? "" : brokerLabel(brokerId),
         }}
         rows={legendRows}
         collapsed={legendCollapsed}

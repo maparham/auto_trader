@@ -15,12 +15,13 @@ import { usePullPanel } from "./usePullPanel";
 import { useBackClose } from "./backStack";
 import { loadSettings } from "../theme";
 import { requestSymbolSearch } from "../lib/signals";
-import { brokerLabel } from "../lib/trading";
+import { brokerLabel, demoHidesSource } from "../lib/trading";
 import { isDemoMode } from "../lib/demoMode";
 import DemoCta from "../DemoCta";
 
-// Short names for the demo's credential-free feeds: the chip has ~96px.
-const DEMO_SOURCE: Record<string, string> = { yfinance: "Yahoo", dukascopy: "Dukascopy" };
+// Short names for demo feeds: the chip has ~96px. Sources the demo must not
+// name (demoHidesSource) get no chip at all.
+const DEMO_SOURCE: Record<string, string> = { dukascopy: "Dukascopy", capital: "Capital.com" };
 import MobileBrokerSheet from "./MobileBrokerSheet";
 import {
   bootMobileMarket,
@@ -152,7 +153,9 @@ export default function MobileChartView({ active = true }: { active?: boolean })
           {/* Demo visitors are pinned to the published feed: the source is a
               label, not a control, and short enough not to truncate. */}
           {isDemoMode() ? (
-            <span className="m-chart-broker m-chart-source">{DEMO_SOURCE[broker] ?? brokerLabel(broker)}</span>
+            !demoHidesSource(broker) && (
+              <span className="m-chart-broker m-chart-source">{DEMO_SOURCE[broker] ?? brokerLabel(broker)}</span>
+            )
           ) : (
             <button className="m-chart-broker" onClick={() => setBrokerSheetOpen(true)}>
               {brokerLabel(broker)} ▾

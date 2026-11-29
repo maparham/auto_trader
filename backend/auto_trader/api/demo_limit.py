@@ -64,3 +64,36 @@ def demo_rate_ok(client_ip: str, now: float | None = None) -> bool:
         _buckets.clear()  # crude but safe: full buckets refill instantly
     _buckets[client_ip] = (tokens - 1.0, ts)
     return True
+
+
+# Shared budget for demo reads of a login broker (capital, ig): ONE bucket per
+# broker for ALL visitors together, on top of the per-IP buckets above, so
+# many visitors cannot overload the server's own broker session.
+_upstream: dict[str, tuple[float, float]] = {}
+_DEFAULT_UPSTREAM_PER_MIN = 120.0
+_DEFAULT_UPSTREAM_BURST = 40.0
+
+
+def _upstream_cfg() -> tuple[float, float]:
+    try:
+        per_min = float(os.environ.get("DEMO_UPSTREAM_PER_MIN", _DEFAULT_UPSTREAM_PER_MIN))
+    except (TypeError, ValueError):
+        per_min = _DEFAULT_UPSTREAM_PER_MIN
+    try:
+        burst = float(os.environ.get("DEMO_UPSTREAM_BURST", _DEFAULT_UPSTREAM_BURST))
+    except (TypeError, ValueError):
+        burst = _DEFAULT_UPSTREAM_BURST
+    return max(per_min, 1.0) / 60.0, max(burst, 1.0)
+
+
+def demo_upstream_ok(broker_id: str, now: float | None = None) -> bool:
+    """Take one token from the shared bucket of `broker_id`; False = 429."""
+    rate, burst = _upstream_cfg()
+    ts = time.monotonic() if now is None else now
+    tokens, last = _upstream.get(broker_id, (burst, ts))
+    tokens = min(burst, tokens + (ts - last) * rate)
+    if tokens < 1.0:
+        _upstream[broker_id] = (tokens, ts)
+        return False
+    _upstream[broker_id] = (tokens - 1.0, ts)
+    return True

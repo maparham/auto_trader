@@ -33,16 +33,6 @@ vi.mock("./demoSnapshot", () => ({
       : null,
 }));
 
-// The yfinance catalogue the remap resolves against (see demoRemap.test.ts
-// for the remap's own behavior; here it only needs to pass symbols through).
-vi.mock("./feed", () => ({
-  fetchAllMarkets: async () => [
-    { epic: "US100", name: "Nasdaq 100", status: null, pricePrecision: 1 },
-    { epic: "EURUSD", name: "EUR/USD", status: null, pricePrecision: 5 },
-    { epic: "XAUUSD", name: "Gold (COMEX)", status: null, pricePrecision: 3 },
-  ],
-}));
-
 function jsonRes(status: number, body: unknown): Response {
   return {
     ok: status >= 200 && status < 300,
@@ -73,39 +63,31 @@ describe("publishDemo", () => {
     expect(init.method).toBe("POST");
     expect(JSON.parse(init.body)).toEqual({
       layout: { layouts: "[]" },
-      broker: "yfinance",
+      broker: "dukascopy",
       watchlist: ["US100", "EURUSD"],
       backtests: [{ name: "NQ breakout", result: { trades: [] } }],
     });
   });
 
-  it("remaps aliased watchlist epics onto the yfinance names", async () => {
-    apiFetch.mockResolvedValue(jsonRes(200, { version: 1 }));
-    const { publishDemo } = await import("./demoPublish");
-
-    await publishDemo({ watchlist: ["GOLD"], backtests: [] });
-    expect(JSON.parse(apiFetch.mock.calls[0][1].body).watchlist).toEqual(["XAUUSD"]);
-  });
-
-  it("keeps a watchlist symbol outside the catalogue verbatim (Yahoo charts raw tickers)", async () => {
-    apiFetch.mockResolvedValue(jsonRes(200, { version: 2 }));
-    const { publishDemo } = await import("./demoPublish");
-
-    await publishDemo({ watchlist: ["NKE", "GOLD"], backtests: [] });
-    expect(JSON.parse(apiFetch.mock.calls[0][1].body).watchlist).toEqual(["NKE", "XAUUSD"]);
-  });
-
-  it("skips the remap entirely when publishing FROM a yfinance workspace", async () => {
-    persistBroker = "yfinance";
+  it("publishes on the workspace's own broker with symbols unchanged", async () => {
+    persistBroker = "capital";
     apiFetch.mockResolvedValue(jsonRes(200, { version: 3 }));
     const { publishDemo } = await import("./demoPublish");
 
     await publishDemo({ watchlist: ["GOLD", "NKE", "NKE"], backtests: [] });
     const body = JSON.parse(apiFetch.mock.calls[0][1].body);
-    // GOLD is NOT aliased here: on a yfinance workspace the epics are already
-    // Yahoo's, so they publish exactly as charted (deduped only).
-    expect(body.watchlist).toEqual(["GOLD", "NKE"]);
+    expect(body.broker).toBe("capital");
+    expect(body.watchlist).toEqual(["GOLD", "NKE"]); // deduped only
     expect(body.layout).toEqual({ layouts: "[]" });
+  });
+
+  it("serves a live Capital publish on its Capital demo twin", async () => {
+    persistBroker = "capital-live";
+    apiFetch.mockResolvedValue(jsonRes(200, { version: 4 }));
+    const { publishDemo } = await import("./demoPublish");
+
+    await publishDemo({ watchlist: [], backtests: [] });
+    expect(JSON.parse(apiFetch.mock.calls[0][1].body).broker).toBe("capital");
   });
 
   it("throws the server's 422 message", async () => {
@@ -135,8 +117,8 @@ describe("publishDemoLayoutOnly", () => {
     expect(post).toBeTruthy();
     expect(JSON.parse(post![1].body)).toEqual({
       layout: { layouts: '[{"id":"L1","name":"Alpha"}]', defaultLayoutId: '"L1"' },
-      broker: "yfinance",
-      watchlist: ["XAUUSD"], // the live demo's GOLD, remapped like any publish
+      broker: "dukascopy",
+      watchlist: ["GOLD"], // the live demo's watchlist, unchanged
       backtests: [{ name: "A", result: {} }],
     });
   });

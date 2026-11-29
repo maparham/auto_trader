@@ -27,6 +27,9 @@ def _isolated_demo_store(tmp_path, monkeypatch):
     monkeypatch.setattr(
         demo_store_mod, "_DEMO_STORE", DemoStore(str(tmp_path / "demo.db"))
     )
+    from auto_trader.api import deps
+
+    monkeypatch.setattr(deps, "_demo_live_broker", None)
 
 
 def test_snapshot_404_before_publish():
@@ -95,13 +98,25 @@ def test_publish_carries_broker_and_defaults_to_dukascopy():
     assert client.get("/api/demo/snapshot").json()["payload"]["broker"] == "dukascopy"
 
 
-def test_publish_rejects_non_demo_broker():
+def test_publish_rejects_unregistered_broker():
     r = client.post(
         "/api/admin/demo/publish",
-        json={"layout": {"tabs": []}, "broker": "capital", "watchlist": [], "backtests": []},
+        json={"layout": {"tabs": []}, "broker": "nope", "watchlist": [], "backtests": []},
     )
     assert r.status_code == 422
     assert "demo broker" in r.json()["detail"]
+
+
+def test_publish_refreshes_the_demo_broker_cache():
+    # The demo principal's broker allowlist follows the live publish.
+    from auto_trader.api import deps
+
+    assert deps.demo_live_broker() == ""
+    client.post(
+        "/api/admin/demo/publish",
+        json={"layout": {"tabs": []}, "broker": "yfinance", "watchlist": [], "backtests": []},
+    )
+    assert deps.demo_live_broker() == "yfinance"
 
 
 def test_publish_validates_watchlist_against_named_broker():
@@ -137,3 +152,20 @@ def test_versions_listing():
     )
     vs = client.get("/api/admin/demo/versions").json()["versions"]
     assert vs[0]["version"] == 1
+
+
+def test_publish_refuses_real_money_broker(monkeypatch):
+    # Visitors would share the live trading session, so a broker with a
+    # real-money account is never published.
+    from auto_trader.api import deps
+
+    class _LiveExec:
+        is_real_money = True
+
+    monkeypatch.setitem(deps._registry.exec, "dukascopy:live", _LiveExec())
+    r = client.post(
+        "/api/admin/demo/publish",
+        json={"layout": {"tabs": []}, "broker": "dukascopy", "watchlist": [], "backtests": []},
+    )
+    assert r.status_code == 422
+    assert "real-money" in r.json()["detail"]

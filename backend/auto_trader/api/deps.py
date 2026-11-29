@@ -94,25 +94,76 @@ def request_is_render(obj) -> bool:
     return bool(getattr(obj.state, "is_render", False))
 
 
-# The credential-free data brokers the anonymous demo principal may touch.
-# Dukascopy is the historical default (payloads published before the broker
-# field existed serve on it); yfinance is what new publishes target because it
-# covers stocks/ETFs, which dukascopy does not. Both are read-only data
-# brokers with no account behind them.
+# The credential-free data brokers the anonymous demo principal may always
+# touch. Dukascopy is the historical default (payloads published before the
+# broker field existed serve on it). Besides these, the demo may read the ONE
+# broker the live publish names (demo_brokers()), since a publish is served on
+# the broker its layout came from, restricted ones (capital, ig, mt5) included.
 DEMO_BROKERS = frozenset({"dukascopy", "yfinance"})
+
+# Broker the live demo publish names: None until first read, "" when nothing
+# is published. One uvicorn worker, so a process cache stays correct;
+# routers/demo.py's publish refreshes it.
+_demo_live_broker: str | None = None
+
+
+def is_real_money_feed(broker_id: str) -> bool:
+    """True when the data broker belongs to a real-money account. The demo is
+    never served on one: visitors would share the live trading session."""
+    assert _registry is not None, "registry not initialised"
+    return any(
+        key.split(":", 1)[0] == broker_id and ex.is_real_money
+        for key, ex in _registry.exec.items()
+    )
+
+
+def set_demo_live_broker(broker_id: str) -> None:
+    global _demo_live_broker
+    _demo_live_broker = broker_id
+
+
+def demo_live_broker() -> str:
+    """The broker the live demo publish is served on ("" when none)."""
+    global _demo_live_broker
+    if _demo_live_broker is None:
+        import json
+
+        from auto_trader.core.demo_store import get_demo_store
+
+        latest = get_demo_store()._latest_sync()
+        _demo_live_broker = (
+            json.loads(latest[1]).get("broker", "dukascopy") if latest else ""
+        )
+    return _demo_live_broker
+
+
+def demo_brokers() -> frozenset[str]:
+    """Every data broker the anonymous demo principal may read."""
+    live = demo_live_broker()
+    return DEMO_BROKERS | {live} if live else DEMO_BROKERS
 
 
 def resolve_broker(request: Request, broker_id: str) -> str:
     """Resolve a caller-supplied broker id (possibly empty) to a data broker
     this request may use; 403 for non-admin access to a restricted broker.
-    The anonymous demo principal is pinned to the DEMO_BROKERS allowlist."""
+    The anonymous demo principal is pinned to demo_brokers()."""
     assert _registry is not None, "registry not initialised"
     if is_demo_request(request):
-        bid = broker_id or "dukascopy"
-        if bid not in DEMO_BROKERS:
+        bid = broker_id or demo_live_broker() or "dukascopy"
+        if bid not in demo_brokers():
             raise HTTPException(
-                403, "demo access is limited to dukascopy and yfinance"
+                403, "demo access is limited to the published demo's data source"
             )
+        if _registry.is_restricted(bid):
+            # A login broker runs on the server's own session: no pattern
+            # scans (one POST fans out into many history calls), and all
+            # visitors share one request budget.
+            from auto_trader.api.demo_limit import demo_upstream_ok
+
+            if request.method == "POST":
+                raise HTTPException(403, "pattern search is not available in this demo")
+            if not demo_upstream_ok(bid):
+                raise HTTPException(429, "demo is busy, try again in a minute")
         return bid
     if request_is_admin(request):
         return broker_id or _registry.default_data_id()

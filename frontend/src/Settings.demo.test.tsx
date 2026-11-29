@@ -41,6 +41,7 @@ vi.mock("./lib/demoPublish", () => ({
   fetchCurrentDemo: (...args: unknown[]) => fetchCurrentDemo(...args),
   fetchDemoLive: (...args: unknown[]) => fetchDemoLive(...args),
   publishDemo: (...args: unknown[]) => publishDemo(...args),
+  demoBrokerFor: (b: string) => b,
 }));
 
 import SettingsModal from "./Settings";

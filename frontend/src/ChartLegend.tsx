@@ -535,14 +535,13 @@ export default function ChartLegend({
         <span className="cl-meta">
           · {ctx.period}
           {ctx.broker && isDemoMode() ? (
-            // Demo visitors chart free Yahoo Finance data; make the source and
-            // its limits discoverable right where the source is named.
+            // Demo visitors see the published layout's own broker. Sources
+            // the demo must not name never get here (ChartCore blanks them).
             <Tooltip
               title="Data source"
               content={[
-                "Yahoo Finance: free historical prices.",
-                "Quotes can be delayed; prices are split and dividend adjusted.",
-                "Intraday history is capped (1m about 29 days, 1h about 2 years).",
+                `${ctx.broker}: market data for this demo.`,
+                "Quotes can be delayed.",
               ]}
             >
               <span className="cl-demo-src"> · {ctx.broker}</span>

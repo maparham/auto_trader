@@ -12,6 +12,7 @@ from auto_trader.core.catalog_cache import cached_catalog
 from auto_trader.core.market_status import MARKET_STATUS
 
 from .. import deps
+from ..demo_access import is_demo_request
 from ..deps import broker_query, get_data, guarded, request_is_admin
 from ..schemas import MarketDTO
 
@@ -30,7 +31,13 @@ async def brokers(request: Request) -> dict:
     # hosted mode see only the unrestricted (credential-free) brokers.
     assert deps._registry is not None, "registry not initialised"
     admin = request_is_admin(request)
-    return {**deps._registry.describe(include_restricted=admin), "isAdmin": admin}
+    # A demo visitor also gets the published demo's broker, restricted or not
+    # (listed as a data-only account: no exec ever reaches the demo).
+    extra = deps.demo_brokers() if is_demo_request(request) else frozenset()
+    return {
+        **deps._registry.describe(include_restricted=admin, also_data=extra),
+        "isAdmin": admin,
+    }
 
 
 # A broker with no successful call for this long gets one test call when the
