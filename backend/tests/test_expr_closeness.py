@@ -256,3 +256,28 @@ def test_row_gap_series_handles_an_equality_row():
     c = [_c(x, i) for i, x in enumerate([1, 2, 3])]
     gaps = row_gap_series(parse("candle.close == 2"), c, "MINUTE", {})
     assert gaps == [-1.0, 0.0, -1.0]
+
+
+def _fake_rsi(events):
+    """An RSI pane whose bearDiv series is the given 0/1 list."""
+    import dataclasses
+
+    from auto_trader.indicators.registry import ResolvedInstance, resolve_instances
+
+    real = resolve_instances({"RSI": {"type": "RSI", "calcParams": [14], "extendData": {}}})["RSI"]
+    spec = dataclasses.replace(real.spec, series=lambda cfg, out, candles, bh: list(events),
+                               warmup=lambda cfg, out: 0)
+    return {"RSI": ResolvedInstance(type="RSI", config=real.config, spec=spec)}
+
+
+def test_bare_event_closeness_is_binary():
+    # A bare `RSI.bearDiv` is `RSI.bearDiv > 0` underneath. Through the gap
+    # path a 0 bar would read gap 0 = "holds" = 1.0, so it must stay binary.
+    candles = [_oc(o, c, i) for i, (o, c) in enumerate([(10, 12), (12, 9), (9, 11), (11, 13)])]
+    events = [0.0, 1.0, 0.0, 1.0]
+    for basis in ("atr", "volatility"):
+        norm = Norm(basis=basis, width=1.0, window=2, atr_length=2)
+        vals = row_closeness(parse("RSI.bearDiv"), candles, "MINUTE_5", {}, norm, _fake_rsi(events))
+        assert vals == [0.0, 1.0, 0.0, 1.0], basis
+        neg = row_closeness(parse("not RSI.bearDiv"), candles, "MINUTE_5", {}, norm, _fake_rsi(events))
+        assert neg == [1.0, 0.0, 1.0, 0.0], basis
