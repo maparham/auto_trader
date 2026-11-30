@@ -125,6 +125,30 @@ describe("screen actions", () => {
     expect(out.inPanel).toBe(false);
   });
 
+  it("group puts the assistant's groups on the last result, dropping epics not in it", async () => {
+    await invokeAction("screen.run", { resolution: "1D", expression: "close > 1", columns: [{ name: "rsi", expression: "RSI(14)" }] }, CTX());
+    const out = (await invokeAction("screen.group", {
+      column: "rsi", groups: [{ name: "Metals", epics: ["GOLD", "SILVER"] }],
+    }, CTX())) as any;
+    expect(out).toEqual({ groups: [{ name: "Metals", matches: 1 }], other: 0, notInResult: ["SILVER"] });
+    expect(getScreenerDraft("capital").groups).toEqual({ column: "rsi", groups: [{ name: "Metals", epics: ["GOLD"] }] });
+    // A new run drops them.
+    await invokeAction("screen.run", { resolution: "1D", expression: "close > 1" }, CTX());
+    expect(getScreenerDraft("capital").groups).toBeNull();
+  });
+
+  it("group refuses with no run, an unknown column, or no matching epic", async () => {
+    await expect(invokeAction("screen.group", { column: "rsi", groups: [{ name: "A", epics: ["GOLD"] }] }, CTX()))
+      .rejects.toThrow(/run a screen first/);
+    await invokeAction("screen.run", { resolution: "1D", expression: "close > 1", columns: [{ name: "rsi", expression: "RSI(14)" }] }, CTX());
+    await expect(invokeAction("screen.group", { column: "chg", groups: [{ name: "A", epics: ["GOLD"] }] }, CTX()))
+      .rejects.toThrow(/one of rsi/);
+    await expect(invokeAction("screen.group", { column: "rsi", groups: [{ name: "A", epics: ["OIL"] }] }, CTX()))
+      .rejects.toThrow(/none of these epics/);
+    await expect(invokeAction("screen.group", { column: "rsi", groups: [{ name: " ", epics: ["GOLD"] }] }, CTX()))
+      .rejects.toThrow(/needs a name/);
+  });
+
   it("save stores the last run as a new screen and points the draft at it", async () => {
     await invokeAction("screen.run", { resolution: "4H", expression: "RSI(14) < 30" }, CTX());
     const out = (await invokeAction("screen.save", { name: "Oversold 4H" }, CTX())) as any;
@@ -153,9 +177,26 @@ describe("screen actions", () => {
     expect(screens.saveScreen).not.toHaveBeenCalled();
   });
 
-  it("save is left out when the host offers no saving", async () => {
+  it("save and group are left out on the phone (no saving, no panel)", async () => {
     clearRegistryForTest();
     registerScreenerActions({ save: false });
     await expect(invokeAction("screen.save", { name: "x" }, CTX())).rejects.toThrow();
+    await expect(invokeAction("screen.group", { column: "rsi", groups: [] }, CTX())).rejects.toThrow();
+  });
+
+  it("group merges same-named groups, folds \"other\" into Other, and keeps each epic once", async () => {
+    screens.pollScreen.mockResolvedValue({ status: "done", done: 3, total: 3, result: {
+      ...RESULT,
+      matches: ["GOLD", "SILVER", "OIL", "GAS"].map((epic) => ({ epic, bar_time: 1, columns: { rsi: 1 } })),
+    } });
+    await invokeAction("screen.run", { resolution: "1D", expression: "close > 1", columns: [{ name: "rsi", expression: "RSI(14)" }] }, CTX());
+    const out = (await invokeAction("screen.group", { column: "rsi", groups: [
+      { name: "Metals", epics: ["GOLD"] }, { name: "metals", epics: ["SILVER", "GOLD"] },
+      { name: "Energy", epics: ["GOLD"] }, { name: "other", epics: ["OIL"] },
+    ] }, CTX())) as any;
+    expect(getScreenerDraft("capital").groups!.groups).toEqual([
+      { name: "Metals", epics: ["GOLD", "SILVER"] }, { name: "Other", epics: ["OIL"] },
+    ]);
+    expect(out.groups).toEqual([{ name: "Metals", matches: 2 }, { name: "Other", matches: 1 }]);
   });
 });

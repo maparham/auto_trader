@@ -111,3 +111,18 @@ one (`screenId`); undo deletes the new row or writes the old one back
 tabs: `screen.run` needs symbols or a saved screen, returns `inPanel: false`,
 and the turn shows no Screener button.
 Spec: docs/superpowers/specs/2026-11-30-assistant-screener-design.md.
+
+## Groups view and map
+
+The assistant can group a result it ran (`screen.group`, assistant tool
+`screen_group`): `{column, groups: [{name, epics}]}` lands on the draft as
+`ScreenerDraftState.groups`. The app has no sector data; the groups are only
+what the assistant sent. Epics not in the result are dropped, matches in no
+group show as "Other", and any new run or loaded screen clears the groups.
+They are not saved with a screen. With groups, the summary row gets a
+`List | Groups` toggle and a map button (`ScreenerGroupViews.tsx`): Groups
+is one bar per group (average of `column`, "up/total"); clicking a bar shows
+the List filtered to that group. The map is a large popup treemap, equal
+boxes per stock, colored gray at 0 to teal/red, clamped at the 95th
+percentile of |value| (`lib/screenerGroups.ts`). Clicking a box opens that
+chart. Spec: docs/superpowers/specs/2026-11-30-screener-group-views-design.md.

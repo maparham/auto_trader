@@ -49,6 +49,9 @@ undo calls `removeDrawings` (skips ids the user already deleted).
 `screen_list`/`screen_run` run the Screener (docs/features/screener.md,
 Assistant section); a run fills the panel's draft and the turn offers
 "Open in Screener".
+`screen_group` (after a run) puts the assistant's own grouping of the
+matches on the draft, shown in the panel as Groups bars and a map (see
+screener.md, Groups view).
 `market_select` only opens an epic the broker's own search returns
 (`symbol_search` finds it), so a guessed epic never opens an empty tab.
 

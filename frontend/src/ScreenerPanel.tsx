@@ -13,7 +13,9 @@ import { fetchFavorites } from "./lib/feed/instruments";
 import { isImpersonating } from "./lib/impersonation";
 import { toast } from "./lib/notify";
 import { requestConfirm } from "./lib/signals";
-import { getScreenerDraft, setScreenerDraft, type ScreenerRanSpec, type ScreenerSource } from "./lib/screenerDraft";
+import { getScreenerDraft, setScreenerDraft, type ScreenerGroups, type ScreenerRanSpec, type ScreenerSource } from "./lib/screenerDraft";
+import { groupStats } from "./lib/screenerGroups";
+import { GroupBars, GroupMap } from "./ScreenerGroupViews";
 import {
   ScreenSpecError,
   cancelScreen,
@@ -75,6 +77,18 @@ function columnNameError(columns: ScreenColumn[]): string | null {
 
 function parseSymbols(text: string): string[] {
   return [...new Set(text.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean))];
+}
+
+/** A 2x2 grid of boxes: the groups map (treemap). */
+function MapIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
+      <rect x="3" y="4" width="10" height="9" rx="1" />
+      <rect x="15" y="4" width="6" height="5" rx="1" />
+      <rect x="15" y="11" width="6" height="9" rx="1" />
+      <rect x="3" y="15" width="10" height="5" rx="1" />
+    </svg>
+  );
 }
 
 function fmt(v: number | null | undefined): string {
@@ -204,6 +218,12 @@ function ScreenerForm({ brokerId, tabs, controller, priceSide, onOpen, onClose }
   // run can't relabel already-returned data or send a click to a timeframe
   // that was never screened.
   const [ranSpec, setRanSpec] = useState<ScreenerRanSpec | null>(initial.ranSpec);
+  // The assistant's grouping of `result` (screen.group); ?? null for drafts
+  // held in memory from before it existed. Any new run or load drops it.
+  const [groups, setGroups] = useState<ScreenerGroups | null>(initial.groups ?? null);
+  const [view, setView] = useState<"list" | "groups">(initial.groups ? "groups" : "list");
+  const [groupFilter, setGroupFilter] = useState<string | null>(null);
+  const [mapOpen, setMapOpen] = useState(false);
   // Run-generation counter. run() captures the value at its own start; load(),
   // cancel() and the unmount cleanup each bump it. After every await inside
   // run() (startScreen, each pollScreen), a mismatch means this call has been
@@ -251,8 +271,8 @@ function ScreenerForm({ brokerId, tabs, controller, priceSide, onOpen, onClose }
   // Mirror the draft and the last completed result into the per-broker store.
   // A run in flight is not kept: the unmount cleanup cancels it.
   useEffect(() => {
-    setScreenerDraft(brokerId, { currentId, name, resolution, symbolsText, source, includeOpenBar, tabIds, expression, columns, indicators, result, ranSpec });
-  }, [brokerId, currentId, name, resolution, symbolsText, source, includeOpenBar, tabIds, expression, columns, indicators, result, ranSpec]);
+    setScreenerDraft(brokerId, { currentId, name, resolution, symbolsText, source, includeOpenBar, tabIds, expression, columns, indicators, result, ranSpec, groups });
+  }, [brokerId, currentId, name, resolution, symbolsText, source, includeOpenBar, tabIds, expression, columns, indicators, result, ranSpec, groups]);
 
   useEffect(() => {
     listScreens()
@@ -289,6 +309,10 @@ function ScreenerForm({ brokerId, tabs, controller, priceSide, onOpen, onClose }
     setIndicators(s?.indicators ?? {});
     setResult(null);
     setPartial(null);
+    setGroups(null);
+    setView("list");
+    setGroupFilter(null);
+    setMapOpen(false);
     setError(null);
     setRanSpec(null);
     pick?.disarm(); // a stale armed column index must not survive loading a screen
@@ -315,6 +339,10 @@ function ScreenerForm({ brokerId, tabs, controller, priceSide, onOpen, onClose }
     setError(null);
     setResult(null);
     setPartial(null);
+    setGroups(null);
+    setView("list");
+    setGroupFilter(null);
+    setMapOpen(false);
     const spec = { columns: sentColumns, resolution };
     const inds = capture();
     // Sent on every attempt, but only ADOPTED into the copy once the server
@@ -536,6 +564,16 @@ function ScreenerForm({ brokerId, tabs, controller, priceSide, onOpen, onClose }
     });
     return ms;
   }, [result, sort]);
+  // Groups apply only to a finished result whose column the run still has.
+  const stats = useMemo(
+    () => (groups && result && !partial && colNames.includes(groups.column) ? groupStats(result.matches, groups) : null),
+    [groups, result, partial, colNames],
+  );
+  const filterSet = useMemo(() => {
+    const g = groupFilter && stats?.find((x) => x.name === groupFilter);
+    return g ? new Set(g.members.map((m) => m.epic)) : null;
+  }, [groupFilter, stats]);
+  const shownRows = filterSet ? rows.filter((m) => filterSet.has(m.epic)) : rows;
   const showDivs = rows.some((m) => m.divergences?.length);
   const toggleSort = (col: string) =>
     setSort((s) => (s.col === col ? { col, desc: !s.desc } : { col, desc: col !== "epic" }));
@@ -840,13 +878,41 @@ function ScreenerForm({ brokerId, tabs, controller, priceSide, onOpen, onClose }
                 {result.skipped.length} skipped
               </button>
             )}
+            {stats && (
+              <span className="sc-view">
+                <span className="sc-seg" role="group" aria-label="Result view">
+                  <button aria-pressed={view === "list"} onClick={() => setView("list")}>List</button>
+                  <button aria-pressed={view === "groups"} onClick={() => { setView("groups"); setGroupFilter(null); }}>Groups</button>
+                </span>
+                <Tooltip content={["Open the groups as a heatmap", `Colored by ${groups!.column}`]}>
+                  <button className="sc-map-btn" aria-label="Open the groups map" onClick={() => setMapOpen(true)}>
+                    <MapIcon />
+                  </button>
+                </Tooltip>
+              </span>
+            )}
           </div>
           {showSkipped && (
             <ul className="sc-skipped">
               {result.skipped.map((s) => <li key={s.epic}>{s.epic}: {s.reason}</li>)}
             </ul>
           )}
-          <table className="sc-table">
+          {stats && view === "groups" && (
+            <GroupBars
+              stats={stats}
+              column={groups!.column}
+              onPick={(g) => { setGroupFilter(g); setView("list"); }}
+            />
+          )}
+          {stats && view === "list" && groupFilter && (
+            <div className="sc-filter">
+              <span>Group: {groupFilter}</span>
+              <Tooltip content="Show every match">
+                <button aria-label="Clear the group filter" onClick={() => setGroupFilter(null)}>×</button>
+              </Tooltip>
+            </div>
+          )}
+          {(!stats || view === "list") && <table className="sc-table">
             <thead>
               <tr>
                 <th onClick={() => toggleSort("epic")}>Symbol</th>
@@ -861,7 +927,7 @@ function ScreenerForm({ brokerId, tabs, controller, priceSide, onOpen, onClose }
               </tr>
             </thead>
             <tbody>
-              {rows.map((m) => (
+              {shownRows.map((m) => (
                 <tr key={m.epic} onClick={() => onOpen(m.epic, ranSpec?.resolution ?? resolution)}>
                   <td>{m.epic}</td>
                   {colNames.map((n) => <td key={n}>{fmt(m.columns[n])}</td>)}
@@ -875,8 +941,18 @@ function ScreenerForm({ brokerId, tabs, controller, priceSide, onOpen, onClose }
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table>}
         </div>
+      )}
+
+      {mapOpen && stats && (
+        <GroupMap
+          stats={stats}
+          column={groups!.column}
+          title={name.trim() || "Screen result"}
+          onOpen={(epic) => onOpen(epic, ranSpec?.resolution ?? resolution)}
+          onClose={() => setMapOpen(false)}
+        />
       )}
 
       {picking && (

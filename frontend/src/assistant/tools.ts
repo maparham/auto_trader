@@ -26,6 +26,7 @@ export const TOOL_TO_ACTION: Record<string, string> = {
   screen_list: "screen.list",
   screen_run: "screen.run",
   screen_save: "screen.save",
+  screen_group: "screen.group",
 };
 const ACTION_TO_TOOL = Object.fromEntries(Object.entries(TOOL_TO_ACTION).map(([t, a]) => [a, t]));
 

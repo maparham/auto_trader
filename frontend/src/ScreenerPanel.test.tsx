@@ -55,7 +55,7 @@ import {
 } from "./lib/screens";
 import { isImpersonating } from "./lib/impersonation";
 import { requestConfirm, Signal, type ConfirmRequest } from "./lib/signals";
-import { resetScreenerDrafts } from "./lib/screenerDraft";
+import { EMPTY_SCREENER_DRAFT, resetScreenerDrafts, setScreenerDraft } from "./lib/screenerDraft";
 import type { PickedLine } from "./lib/pickedLines";
 import { toast } from "./lib/notify";
 
@@ -627,5 +627,54 @@ describe("ScreenerPanel trendlines", () => {
     pickInto({ paneId: "p", name: "TRENDLINES" });
     expect((screen.getByLabelText("Condition") as HTMLTextAreaElement).value).toBe("candle.close > ");
     chartPanes.editor = [];
+  });
+
+  it("shows the assistant's groups as bars and a map, and a bar filters the list", async () => {
+    const m = (epic: string, chg: number) => ({ epic, bar_time: 1, columns: { Chg: chg } });
+    setScreenerDraft("yfinance", {
+      ...EMPTY_SCREENER_DRAFT,
+      expression: "close > 0",
+      columns: [{ name: "Chg", expression: "change(close, 5)" }],
+      result: {
+        matches: [m("PANW", 8), m("ZS", 6), m("ADBE", -4), m("KHC", -1)],
+        skipped: [], stats: { symbols: 4, matched: 4, skipped: 0, ms: 1 },
+      },
+      ranSpec: { columns: [{ name: "Chg", expression: "change(close, 5)" }], resolution: "WEEK" },
+      groups: { column: "Chg", groups: [{ name: "Cyber", epics: ["PANW", "ZS"] }, { name: "Software", epics: ["ADBE"] }] },
+    });
+    const { onOpen } = setup();
+    // Opens on the Groups view: Cyber first (highest average), KHC under Other.
+    const rows = screen.getAllByRole("listitem");
+    expect(rows.map((r) => r.querySelector(".sc-group-name")?.textContent)).toEqual(["Cyber", "Other", "Software"]);
+    expect(rows[0].textContent).toContain("+7.00");
+    expect(screen.queryByRole("table")).toBeNull();
+
+    fireEvent.click(rows[0]);
+    expect(screen.getByText("Group: Cyber")).toBeTruthy();
+    expect(screen.getByText("PANW")).toBeTruthy();
+    expect(screen.queryByText("ADBE")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Clear the group filter" }));
+    expect(screen.getByText("ADBE")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Open the groups map" }));
+    const map = screen.getByRole("dialog");
+    fireEvent.click(map.querySelectorAll(".sc-map-cell")[0]);
+    expect(onOpen).toHaveBeenCalledWith(expect.any(String), "WEEK");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("a new run drops the groups", async () => {
+    setScreenerDraft("yfinance", {
+      ...EMPTY_SCREENER_DRAFT,
+      result: DEFAULT_POLL_RESULT.result,
+      ranSpec: { columns: [{ name: "RSI", expression: "RSI(14)" }], resolution: "DAY" },
+      groups: { column: "RSI", groups: [{ name: "G", epics: ["AAPL"] }] },
+    });
+    setup();
+    expect(screen.getByRole("button", { name: "Open the groups map" })).toBeTruthy();
+    fillAndRun();
+    fireEvent.click(screen.getByRole("button", { name: "Run" }));
+    await waitFor(() => expect(screen.getByText("1 of 2 match")).toBeTruthy());
+    expect(screen.queryByRole("button", { name: "Open the groups map" })).toBeNull();
   });
 });

@@ -69,7 +69,7 @@ function reg(name: string, result: (args: Record<string, unknown>) => unknown) {
       extendData: { type: "object" }, timeframe: { type: "string" }, patch: { type: "object" },
       resolution: { type: "string" }, tool: { type: "string" }, points: { type: "array" },
       inset: { type: "boolean" }, epic: { type: "string" }, expression: { type: "string" },
-      name: { type: "string" }, screenId: { type: "string" },
+      name: { type: "string" }, screenId: { type: "string" }, column: { type: "string" }, groups: { type: "array" },
     } },
     handler: async (args) => { calls.push([name, args]); return result(args); },
   });
@@ -99,6 +99,10 @@ beforeEach(() => {
   reg("screen.run", () => {
     setScreenerDraft("capital", { ...getScreenerDraft("capital"), expression: "RSI(14) < 30" });
     return { screen: null, inPanel: true, stats: { symbols: 4, matched: 2 } };
+  });
+  reg("screen.group", () => {
+    setScreenerDraft("capital", { ...getScreenerDraft("capital"), groups: { column: "c", groups: [{ name: "G", epics: ["A"] }] } });
+    return { groups: [{ name: "G", matches: 1 }], other: 0, notInResult: [] };
   });
   reg("screen.save", (a) => {
     setScreenerDraft("capital", { ...getScreenerDraft("capital"), currentId: String(a.screenId ?? "new1") });
@@ -182,6 +186,24 @@ describe("executeTool", () => {
     expect(getScreenerDraft("capital").expression).toBe("RSI(14) < 30");
     expect(await undoTurn([r.change!])).toBe(true);
     expect(getScreenerDraft("capital").expression).toBe("close > 1");
+  });
+
+  it("screen_group offers the Screener and undo drops the groups", async () => {
+    resetScreenerDrafts();
+    const r = await executeTool("screen_group", { column: "c", groups: [] }, ctx);
+    expect(r.change).toMatchObject({ label: "Grouped the screen into 1 group", opens: "screener" });
+    expect(getScreenerDraft("capital").groups).not.toBeNull();
+    expect(await undoTurn([r.change!])).toBe(true);
+    expect(getScreenerDraft("capital").groups).toBeNull();
+  });
+
+  it("screen_group undo leaves a screen run since then alone", async () => {
+    resetScreenerDrafts();
+    const r = await executeTool("screen_group", { column: "c", groups: [] }, ctx);
+    const newer = { ...getScreenerDraft("capital"), expression: "newer", result: { matches: [], skipped: [], stats: { symbols: 0, matched: 0, skipped: 0, ms: 0 } }, groups: null };
+    setScreenerDraft("capital", newer);
+    expect(await undoTurn([r.change!])).toBe(true);
+    expect(getScreenerDraft("capital")).toBe(newer);
   });
 
   it("screen_save undo deletes a new screen and restores the draft", async () => {

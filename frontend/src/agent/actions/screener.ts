@@ -14,6 +14,7 @@ import {
   type Screen, type ScreenColumn, type ScreenDraft, type ScreenResult,
 } from "../../lib/screens";
 import { getScreenerDraft, setScreenerDraft, type ScreenerDraftState } from "../../lib/screenerDraft";
+import { OTHER_GROUP } from "../../lib/screenerGroups";
 
 /** What the host supplies at call time: each open tab's real epics, the
  * price side the panel would send, and whether there is a Screener panel to
@@ -101,7 +102,8 @@ function specError(e: unknown): unknown {
   return new ActionError("INVALID_SCREEN", `${where}: ${e.message}`);
 }
 
-/** `save: false` leaves out screen.save (the phone offers no saving). */
+/** `save: false` is the phone: it leaves out screen.save (no saving) and
+ *  screen.group (no Screener panel to show groups in). */
 export function registerScreenerActions({ save = true }: { save?: boolean } = {}): void {
   registerAction({
     name: "screen.list",
@@ -190,6 +192,7 @@ export function registerScreenerActions({ save = true }: { save?: boolean } = {}
         indicators,
         result,
         ranSpec: { columns, resolution },
+        groups: null,
       };
       setScreenerDraft(broker, next);
 
@@ -246,6 +249,67 @@ export function registerScreenerActions({ save = true }: { save?: boolean } = {}
       }
       setScreenerDraft(broker, { ...d, currentId: row.id, name: row.name, indicators });
       return { id: row.id, name: row.name, overwritten: old != null };
+    },
+  });
+  registerAction({
+    name: "screen.group",
+    description:
+      "Group the matches of the screen last run (the one in the Screener panel), so the panel can show a bar per group and a heatmap of the groups. " +
+        "Call it after screen.run when your answer groups the matches (sectors, themes). column: the value column to average and color by. " +
+        "Matches in no group are shown as \"Other\". Returns how many matches each group got and any epics that are not in the result.",
+    kind: "write",
+    params: {
+      type: "object",
+      required: ["column", "groups"],
+      properties: {
+        column: { type: "string", description: "name of one of the run's value columns, e.g. the % change column" },
+        groups: { type: "array", description: "[{name, epics}]: a short group name and the matched epics in it, at most 30 groups" },
+      },
+    },
+    handler: async (args) => {
+      const { broker } = focusedChart();
+      const d = getScreenerDraft(broker);
+      if (!d.result || !d.ranSpec) throw new ActionError("INVALID_ARGS", "nothing to group: run a screen first");
+      const column = String(args.column ?? "").trim();
+      const names = d.ranSpec.columns.map((c) => c.name);
+      if (!names.includes(column)) {
+        throw new ActionError("INVALID_ARGS", names.length
+          ? `column: one of ${names.join(", ")}`
+          : "column: the screen has no value columns; run it again with one");
+      }
+      if (!Array.isArray(args.groups) || args.groups.length === 0 || args.groups.length > 30) {
+        throw new ActionError("INVALID_ARGS", "groups: a list of 1 to 30 {name, epics}");
+      }
+      const matched = new Set(d.result.matches.map((m) => m.epic));
+      const unknown: string[] = [];
+      // One group per name (case-insensitive; "other" is the panel's own
+      // leftovers group), each epic in the first group that lists it, and no
+      // empty groups: what is stored is exactly what the panel shows.
+      const byName = new Map<string, { name: string; epics: string[] }>();
+      const used = new Set<string>();
+      (args.groups as unknown[]).forEach((g, i) => {
+        const o = (g ?? {}) as Record<string, unknown>;
+        const raw = typeof o.name === "string" ? o.name.trim() : "";
+        if (!raw) throw new ActionError("INVALID_ARGS", `groups[${i}]: needs a name`);
+        const name = raw.toLowerCase() === OTHER_GROUP.toLowerCase() ? OTHER_GROUP : raw;
+        const epics = stringList(o.epics, `groups[${i}].epics`);
+        unknown.push(...epics.filter((e) => !matched.has(e)));
+        const key = name.toLowerCase();
+        const entry = byName.get(key) ?? { name, epics: [] };
+        byName.set(key, entry);
+        for (const e of epics) if (matched.has(e) && !used.has(e)) { used.add(e); entry.epics.push(e); }
+      });
+      const groups = [...byName.values()].filter((g) => g.epics.length > 0);
+      if (groups.length === 0) {
+        throw new ActionError("INVALID_ARGS", "groups: none of these epics is in the last result");
+      }
+      setScreenerDraft(broker, { ...d, groups: { column, groups } });
+      const grouped = new Set(groups.flatMap((g) => g.epics));
+      return {
+        groups: groups.map((g) => ({ name: g.name, matches: g.epics.length })),
+        other: d.result.matches.filter((m) => !grouped.has(m.epic)).length,
+        notInResult: [...new Set(unknown)],
+      };
     },
   });
 }

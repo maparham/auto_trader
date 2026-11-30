@@ -13,6 +13,11 @@ export type ScreenerSource = "list" | "allTabs" | "tabs";
 
 export interface ScreenerRanSpec { columns: ScreenColumn[]; resolution: string }
 
+/** The assistant's grouping of the last result (screen.group): named sets of
+ *  matched epics, and the value column the Groups view and map average. Not
+ *  saved with a screen; any new run or loaded screen drops it. */
+export interface ScreenerGroups { column: string; groups: { name: string; epics: string[] }[] }
+
 export interface ScreenerDraftState {
   currentId: string | null;
   name: string;
@@ -26,6 +31,7 @@ export interface ScreenerDraftState {
   indicators: PaneCopy;
   result: ScreenResult | null;
   ranSpec: ScreenerRanSpec | null;
+  groups: ScreenerGroups | null;
 }
 
 export const EMPTY_SCREENER_DRAFT: ScreenerDraftState = {
@@ -41,6 +47,7 @@ export const EMPTY_SCREENER_DRAFT: ScreenerDraftState = {
   indicators: {},
   result: null,
   ranSpec: null,
+  groups: null,
 };
 
 const drafts = new Map<string, ScreenerDraftState>();

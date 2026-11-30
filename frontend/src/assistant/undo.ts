@@ -541,6 +541,26 @@ export async function executeTool(
           },
         };
       }
+      case "screen.group": {
+        // The groups land on the Screener's draft. Undo puts back only the
+        // old groups, and only while the draft still shows the result they
+        // were given for: a run made since must not be wiped.
+        const broker = brokerNow();
+        const before = getScreenerDraft(broker).groups;
+        const out = (await run(action, args, ctx)) as { groups: unknown[] };
+        const grouped = getScreenerDraft(broker).result;
+        return {
+          content: budgetResult(tool, out), isError: false,
+          change: {
+            label: `Grouped the screen into ${out.groups.length} ${out.groups.length === 1 ? "group" : "groups"}`,
+            ...at, opens: "screener",
+            undo: async () => {
+              const now = getScreenerDraft(broker);
+              if (now.result === grouped) setScreenerDraft(broker, { ...now, groups: before });
+            },
+          },
+        };
+      }
       case "screen.save": {
         // Undo deletes a new screen, or writes the overwritten one back as
         // it was; either way the draft gets its old id and name back.
