@@ -393,6 +393,22 @@ export default function TabBar({
     return () => document.removeEventListener("keydown", onKey);
   }, [history, tabs, activeId, onSelect]);
 
+  // Cmd/Ctrl+W closes the active chart tab (it can be undone). The desktop app
+  // removed the menu's Close Window item so the key reaches the page. A browser
+  // keeps the key for its own tab close when it reserves it (Chrome's Cmd+W),
+  // so there it only works where the browser lets the page see it.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== "w" || e.altKey || e.shiftKey) return;
+      if (!(e.metaKey || e.ctrlKey)) return;
+      if (!activeId || !tabs.some((t) => t.id === activeId)) return;
+      e.preventDefault();
+      onClose(activeId);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [tabs, activeId, onClose]);
+
   // Find-open-symbol search: collapsed magnifier ⇄ inline input.
   const [searchOpen, setSearchOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement | null>(null);

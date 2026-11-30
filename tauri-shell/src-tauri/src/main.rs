@@ -321,8 +321,10 @@ fn main() {
 
             // The stock macOS app menu binds Cmd+Q to a real quit. Rebuild the
             // app submenu without it and hand Cmd+Q to a Hide item instead, so
-            // no reflexive keystroke can kill the live engine. Cmd+W and the red
-            // button go through the close-request interceptor below.
+            // no reflexive keystroke can kill the live engine. There is no Close
+            // Window item: Cmd+W must reach the page, where it closes the active
+            // chart tab. The red button goes through the close-request
+            // interceptor below.
             let hide_item = MenuItemBuilder::with_id("hide-window", "Hide Window")
                 .accelerator("CmdOrCtrl+Q")
                 .build(app)?;
@@ -336,8 +338,6 @@ fn main() {
                 .item(&reload_item)
                 .hide()
                 .hide_others()
-                .separator()
-                .close_window()
                 .build()?;
             let edit_menu = SubmenuBuilder::new(app, "Edit")
                 .undo()
