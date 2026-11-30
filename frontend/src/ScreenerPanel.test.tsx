@@ -208,6 +208,10 @@ describe("ScreenerPanel", () => {
     expect(cancelScreen).toHaveBeenCalledWith("j1");
     expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
     expect(screen.getByRole("button", { name: "Run" })).toBeTruthy();
+
+    // The superseded poll loop wakes once more (POLL_MS later) and cancels its
+    // job again. Wait for it here, or that call lands in a later test.
+    await waitFor(() => expect(cancelScreen).toHaveBeenCalledTimes(2), { timeout: 2000 });
   });
 
   it("shows matches while the run goes, and keeps them on Cancel", async () => {
@@ -223,6 +227,10 @@ describe("ScreenerPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.getByText("AAPL")).toBeTruthy();
     expect(screen.getByText(/1 of 1 match\. Stopped early/)).toBeTruthy();
+
+    // The superseded poll loop wakes once more (POLL_MS later) and cancels its
+    // job again. Wait for it here, or that call lands in a later test.
+    await waitFor(() => expect(cancelScreen).toHaveBeenCalledTimes(2), { timeout: 2000 });
   });
 
   it("sends only one startScreen call on a double-click", async () => {
