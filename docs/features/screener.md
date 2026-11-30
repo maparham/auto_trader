@@ -6,7 +6,11 @@ where it holds, with optional value columns. Backend: `api/routers/screens.py`
 (`POST /api/screens/run` starts a job, `/api/screens/jobs/{id}` polls it,
 `/api/screens` is saved-screen CRUD), `api/screen_jobs.py` (fetch under a
 per-broker semaphore, judging under its own `per_compute=2` semaphore, cancel
-checked before each judge), `core/screen_eval.py` (`compile_screen`,
+checked before each judge; until `result` is set, each poll also carries
+`partial` = matches and skips so far, in finish order, which the panel shows
+as "N of M match so far" and keeps as "Stopped early" on Cancel or error;
+`partialResult` in lib/screens.ts counts M as symbols checked),
+`core/screen_eval.py` (`compile_screen`,
 `judge`), `core/screen_store.py` (SQLite, path from `screens_db_path`). Caps:
 500 symbols, 2000-character expressions, 8 columns. Symbol sources, in panel
 order: "All tabs" (every open chart tab, resolved at run time; the default for

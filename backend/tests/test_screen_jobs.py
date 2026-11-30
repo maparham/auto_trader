@@ -118,6 +118,40 @@ def test_cancel_and_foreign_user():
     asyncio.run(run())
 
 
+def test_partial_matches_while_running_and_after_cancel():
+    async def run():
+        gate = asyncio.Event()
+        loads = {"A": _bars([11]), "B": _bars([11])}
+
+        async def load(broker, epic, resolution, side, count):
+            if epic == "B":
+                await gate.wait()  # B never finishes until cancelled
+            return loads[epic], False
+
+        jobs = ScreenJobs(loader=load, clock=lambda: NOW)
+        jid = _start(jobs, ["A", "B"])
+        for _ in range(200):
+            st = jobs.status("u1", jid)
+            if st["done"] == 1:
+                break
+            await asyncio.sleep(0.01)
+        assert st["status"] == "running" and st["result"] is None
+        assert [m["epic"] for m in st["partial"]["matches"]] == ["A"]
+        assert jobs.cancel("u1", jid) is True
+        st = await _finish(jobs, "u1", jid)
+        assert st["status"] == "cancelled"
+        assert [m["epic"] for m in st["partial"]["matches"]] == ["A"]
+    asyncio.run(run())
+
+
+def test_a_finished_job_sends_no_partial():
+    async def run():
+        jobs = ScreenJobs(loader=_loader({"A": _bars([11])}), clock=lambda: NOW)
+        st = await _finish(jobs, "u1", _start(jobs, ["A"]))
+        assert st["status"] == "done" and "partial" not in st
+    asyncio.run(run())
+
+
 def test_run_error_does_not_lock_out_the_user():
     async def run():
         jobs = ScreenJobs(loader=_loader({"A": _bars([11])}), clock=lambda: NOW)

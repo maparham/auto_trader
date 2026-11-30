@@ -19,6 +19,7 @@ import {
   cancelScreen,
   deleteScreen,
   listScreens,
+  partialResult,
   pollScreen,
   saveScreen,
   startScreen,
@@ -183,6 +184,9 @@ function ScreenerForm({ brokerId, tabs, controller, priceSide, onOpen, onClose }
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [result, setResult] = useState<ScreenResult | null>(initial.result);
+  // Set while `result` holds a run's results so far: "running" while it polls,
+  // "stopped" once it was cancelled or failed before the end.
+  const [partial, setPartial] = useState<"running" | "stopped" | null>(null);
   const [showSkipped, setShowSkipped] = useState(false);
   const [picking, setPicking] = useState(false);
   const [sort, setSort] = useState<SortKey>({ col: "epic", desc: false });
@@ -284,6 +288,7 @@ function ScreenerForm({ brokerId, tabs, controller, priceSide, onOpen, onClose }
     setColumns(s?.columns ?? []);
     setIndicators(s?.indicators ?? {});
     setResult(null);
+    setPartial(null);
     setError(null);
     setRanSpec(null);
     pick?.disarm(); // a stale armed column index must not survive loading a screen
@@ -309,6 +314,7 @@ function ScreenerForm({ brokerId, tabs, controller, priceSide, onOpen, onClose }
     setStarting(true);
     setError(null);
     setResult(null);
+    setPartial(null);
     const spec = { columns: sentColumns, resolution };
     const inds = capture();
     // Sent on every attempt, but only ADOPTED into the copy once the server
@@ -347,9 +353,22 @@ function ScreenerForm({ brokerId, tabs, controller, priceSide, onOpen, onClose }
           heldJob = null;
           jobRef.current = null;
           setProgress(null);
-          if (st.status === "done") setResult(st.result);
-          else if (st.status === "error") setError(st.error ?? "Screen failed");
+          if (st.status === "done") {
+            setResult(st.result);
+            setPartial(null);
+          } else {
+            // Cancelled or failed: keep the matches found before it stopped.
+            const p = partialResult(st);
+            if (p) setResult(p);
+            setPartial("stopped");
+            if (st.status === "error") setError(st.error ?? "Screen failed");
+          }
           return;
+        }
+        const p = partialResult(st);
+        if (p) {
+          setResult(p);
+          setPartial("running");
         }
         await new Promise((r) => setTimeout(r, POLL_MS));
       }
@@ -368,6 +387,8 @@ function ScreenerForm({ brokerId, tabs, controller, priceSide, onOpen, onClose }
     const id = jobRef.current;
     jobRef.current = null;
     setProgress(null);
+    // The matches found so far stay on screen.
+    setPartial((p) => (p ? "stopped" : p));
     if (id) cancelQuietly(id);
   };
 
@@ -809,7 +830,11 @@ function ScreenerForm({ brokerId, tabs, controller, priceSide, onOpen, onClose }
       {result && (
         <div className="sc-results">
           <div className="sc-summary">
-            <span>{result.stats.matched} of {result.stats.symbols} match</span>
+            <span>
+              {result.stats.matched} of {result.stats.symbols} match
+              {partial === "running" && " so far"}
+              {partial === "stopped" && ". Stopped early"}
+            </span>
             {result.skipped.length > 0 && (
               <button className="sc-skipped-toggle" onClick={() => setShowSkipped((v) => !v)}>
                 {result.skipped.length} skipped

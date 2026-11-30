@@ -74,6 +74,10 @@ class _Job:
     total: int
     status: str = "running"
     done: int = 0
+    # Matches and skips so far, in the order symbols finish; polled while the
+    # run is going and kept when it is cancelled.
+    matches: list[dict] = field(default_factory=list)
+    skipped: list[dict] = field(default_factory=list)
     result: dict | None = None
     error: str | None = None
     finished_at: float | None = None
@@ -135,6 +139,16 @@ class ScreenJobs:
     async def _one(self, job: _Job, broker: str, resolution: str, side: str,
                    epic: str, cs: CompiledScreen, res_s: int,
                    include_open: bool = False) -> tuple[dict | None, dict | None]:
+        m, s = await self._judge_one(job, broker, resolution, side, epic, cs, res_s, include_open)
+        if m:
+            job.matches.append(m)
+        if s:
+            job.skipped.append(s)
+        return m, s
+
+    async def _judge_one(self, job: _Job, broker: str, resolution: str, side: str,
+                         epic: str, cs: CompiledScreen, res_s: int,
+                         include_open: bool = False) -> tuple[dict | None, dict | None]:
         try:
             async with self._sems[broker]:
                 bars, degraded = await self._loader(broker, epic, resolution, side, bars_needed(cs) + 1)
@@ -210,6 +224,8 @@ class ScreenJobs:
         if job is None or job.user_id != user_id:
             return None
         out = {"status": job.status, "done": job.done, "total": job.total, "result": job.result}
+        if job.result is None:
+            out["partial"] = {"matches": list(job.matches), "skipped": list(job.skipped)}
         if job.error is not None:
             out["error"] = job.error
         return out

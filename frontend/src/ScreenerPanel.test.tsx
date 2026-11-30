@@ -210,6 +210,21 @@ describe("ScreenerPanel", () => {
     expect(screen.getByRole("button", { name: "Run" })).toBeTruthy();
   });
 
+  it("shows matches while the run goes, and keeps them on Cancel", async () => {
+    vi.mocked(pollScreen).mockResolvedValue({
+      status: "running", done: 1, total: 2, result: null,
+      partial: { matches: [{ epic: "AAPL", bar_time: 1_760_000_000_000, columns: {} }], skipped: [] },
+    });
+    setup();
+    fillAndRun("AAPL, MSFT");
+    fireEvent.click(screen.getByRole("button", { name: "Run" }));
+    await waitFor(() => expect(screen.getByText("AAPL")).toBeTruthy());
+    expect(screen.getByText(/1 of 1 match so far/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByText("AAPL")).toBeTruthy();
+    expect(screen.getByText(/1 of 1 match\. Stopped early/)).toBeTruthy();
+  });
+
   it("sends only one startScreen call on a double-click", async () => {
     setup();
     fillAndRun("AAPL");

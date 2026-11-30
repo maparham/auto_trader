@@ -49,7 +49,17 @@ export interface ScreenJobStatus {
   done: number;
   total: number;
   result: ScreenResult | null;
+  /** Matches and skips so far, in finish order; sent until `result` is set. */
+  partial?: { matches: ScreenMatch[]; skipped: ScreenResult["skipped"] };
   error?: string;
+}
+
+/** A running (or stopped) job's results so far, shaped as a result over the
+ * symbols checked so far: "3 of 40 match" means 40 checked, not the list. */
+export function partialResult(st: ScreenJobStatus): ScreenResult | null {
+  if (!st.partial) return null;
+  const { matches, skipped } = st.partial;
+  return { matches, skipped, stats: { symbols: st.done, matched: matches.length, skipped: skipped.length, ms: 0 } };
 }
 export interface ScreenExprError {
   code: string;
