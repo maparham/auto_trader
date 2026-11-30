@@ -61,7 +61,12 @@ divergence on emits the ref to its first enabled divergence output
 outputs fire once, on the confirming bar (pivot + lookbackRight); the
 `...Forming` twins (`RSI.bullDivForming`) are states that hold while the chart
 drawn up to that bar shows a dotted forming divergence, so they repaint but
-never read ahead. A match carries `divergences` (`{ref, pivot, barsAgo}`) per
+never read ahead. A 0/1 event output may stand alone as a condition
+(`RSI.bearDiv`, `not SWEEP.bullSweep`, `count(RSI.bearDiv, 10) >= 2`): the
+parser reads it as `> 0` (`as_condition`, zero-width 0, no sweep literal), and
+validate rejects a bare level like `RSI.value` with `not_an_event`. Event
+outputs come from alert_specs EVENT (`registry.event_outputs`); the frontend
+mirrors them in `ExprInstance.events`. A match carries `divergences` (`{ref, pivot, barsAgo}`) per
 divergence ref in the condition, shown as the panel's Divergence column. The Indicators line
 under Condition shows `paneLabels`: the id plus the pane's
 `ExprInstance.detail`. Spec:

@@ -205,6 +205,8 @@ def _collect_row(node: N.Node, out: list[tuple[N.Num, str]]) -> None:
 def compute_literals(node: N.Row) -> list[Literal]:
     out: list[tuple[N.Num, str]] = []
     _collect_row(node, out)
+    # The zero-width 0 of a bare event (`RSI.bearDiv`) is not typed text.
+    out = [pair for pair in out if pair[0].start < pair[0].end]
     out.sort(key=lambda pair: pair[0].start)
     return [Literal(k, num.value, num.start, num.end, label) for k, (num, label) in enumerate(out)]
 

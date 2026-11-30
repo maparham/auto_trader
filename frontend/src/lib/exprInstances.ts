@@ -487,6 +487,7 @@ export function exprInstancesFor(live: readonly LiveInstance[]): ExprInstance[] 
       out.push({
         id: inst.id,
         outputs: [...SPIKE_OUTPUTS],
+        events: ["consolOk"],
         timeframe: null, // chart-timeframe only (no MTF pin)
         // The output names say which value; what they cannot say is what
         // arms a spike and latches consolidation — the SLOPE/ATR detail
@@ -506,6 +507,7 @@ export function exprInstancesFor(live: readonly LiveInstance[]): ExprInstance[] 
       out.push({
         id: inst.id,
         outputs: [...SWEEP_OUTPUTS],
+        events: ["bearSweep", "bullSweep", "bearConfirmed", "bullConfirmed", "bearReversal", "bullReversal"],
         timeframe: null, // chart-timeframe only (no MTF pin)
         detail: `pivot ${cfg.pivotLeft}/${cfg.pivotRight} · min score ${cfg.minScore}${prevDaySuffix}${cfg.useVolume ? " · volume" : ""}${prevBarSuffix}${reversalsOnlySuffix}`,
       });
@@ -545,6 +547,7 @@ export function exprInstancesFor(live: readonly LiveInstance[]): ExprInstance[] 
       out.push({
         id: inst.id,
         outputs,
+        events: outputs, // every pattern output is a 0/1 event
         timeframe: null, // chart-timeframe only (no MTF pin)
         detail: `${outputs.length - CANDLE_PATTERN_AGGREGATES.length} of ${CANDLE_PATTERN_DEFS.length} patterns · 1 when the pattern completes on that bar`,
       });
@@ -556,6 +559,7 @@ export function exprInstancesFor(live: readonly LiveInstance[]): ExprInstance[] 
       out.push({
         id: inst.id,
         outputs: [...RSI_OUTPUTS],
+        events: RSI_OUTPUTS.filter((o) => o !== "value"),
         timeframe: null, // chart-timeframe only (no MTF pin)
         // The pivot windows are what a divergence reader cannot see from the
         // output name (the right one is also the lag before an event fires);

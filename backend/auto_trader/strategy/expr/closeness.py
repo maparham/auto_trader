@@ -156,8 +156,8 @@ def row_closeness(
         return _fold(per, "AND" if node.op == "and" else "OR", len(candles))
     if isinstance(node, N.Not):
         return _not_closeness(node.operand, candles, resolution, htf, norm, instances)
-    if isinstance(node, N.Predicate):
-        # A predicate is binary: closeness is 1 when it holds, else 0. There is
+    if isinstance(node, N.Predicate) or N.is_bare_event(node):
+        # A predicate (or a bare 0/1 event like `RSI.bearDiv`) is binary: closeness is 1 when it holds, else 0. There is
         # no meaningful gradient toward "almost red".
         m = _cond_matches(node, candles, resolution, htf, instances)
         return [1.0 if v else 0.0 for v in m]
@@ -183,7 +183,8 @@ def _not_closeness(inner, candles, resolution, htf, norm, instances):
     if isinstance(inner, N.Chain):
         per = [_not_closeness(p, candles, resolution, htf, norm, instances) for p in inner.parts]
         return _fold(per, "OR", n)
-    if isinstance(inner, N.Compare):
+    if isinstance(inner, N.Compare) and not N.is_bare_event(inner):
+        # A bare event skips this: it is binary, like a Predicate.
         # `.get`, not `[]`: `==` has no negated operator because the language has
         # no `!=`, so there is no flipped gap to ramp. Fall through to the binary
         # complement below instead of KeyError-ing — "not equal" is an event with

@@ -48,7 +48,7 @@ class _Parser:
 
     # row := orExpr EOF
     def parse_row(self) -> N.Row:
-        node = self.parse_or()
+        node = N.as_condition(self.parse_or())
         if not isinstance(node, N.CONDITION_KINDS):
             self._raise_expected_operator()
         self.expect("EOF")
@@ -63,6 +63,7 @@ class _Parser:
         while self.peek().type == "OR":
             self.next()
             parts.append(self.parse_and())
+        parts = [N.as_condition(p) for p in parts]
         for p in parts:
             self._require_condition(p)
         return N.BoolOp("or", parts, parts[0].start, parts[-1].end)
@@ -76,6 +77,7 @@ class _Parser:
         while self.peek().type == "AND":
             self.next()
             parts.append(self.parse_not())
+        parts = [N.as_condition(p) for p in parts]
         for p in parts:
             self._require_condition(p)
         return N.BoolOp("and", parts, parts[0].start, parts[-1].end)
@@ -85,7 +87,7 @@ class _Parser:
         t = self.peek()
         if t.type == "NOT":
             self.next()
-            operand = self.parse_not()
+            operand = N.as_condition(self.parse_not())
             # The error span is the operand's own span (what the user must fix);
             # the Not node's span still opens at the `not` keyword.
             self._require_condition(operand)
@@ -192,7 +194,7 @@ class _Parser:
                 return N.Predicate(name.value, arg, name.start, close.end)
             if name.value == "count" and self.peek().type == "LPAREN":
                 self.next()
-                cond = self.parse_or()
+                cond = N.as_condition(self.parse_or())
                 if not isinstance(cond, N.CONDITION_KINDS):
                     raise ExprError(
                         "count_needs_condition",

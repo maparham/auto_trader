@@ -594,6 +594,13 @@ class CompiledRow:
             return self._negated_terms(node.operand, i, entry, entry_i)
         if isinstance(node, N.Chain):
             return [t for p in node.parts for t in self._leaf_terms(p, i, entry, entry_i)]
+        if N.is_bare_event(node):
+            # A bare `RSI.bearDiv` row: label-only, like a predicate.
+            return [RuleTerm(
+                left_label=self._label(node), left_val=None, op="",
+                right_label="", right_val=None,
+                left_tf=self._operand_tf(node), right_tf=None,
+            )]
         if isinstance(node, N.Compare):
             return [self._term(node.left, node.op, node.right, i, entry, entry_i)]
         if isinstance(node, N.Cross):
@@ -616,6 +623,8 @@ class CompiledRow:
         Nested Not: its operand is True, so its regular passing terms.
         Cross/Predicate: no honest scalar negation exists (a label-only
         `bullish(candle)` term would read as if the pattern matched)."""
+        if N.is_bare_event(node):
+            return []  # "RSI.bearDiv <= " has nothing honest to show
         if isinstance(node, N.Compare):
             neg = self._NEG_OP.get(node.op)
             if neg is None:

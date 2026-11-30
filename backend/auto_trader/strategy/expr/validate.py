@@ -36,6 +36,27 @@ def validate(node: N.Row, *, is_exit: bool,
         return
     _walk(node.left, is_exit=is_exit, instances=instances)
     _walk(node.right, is_exit=is_exit, instances=instances)
+    if N.is_bare_event(node):
+        _check_bare_event(node.left, instances)
+
+
+def _check_bare_event(value: N.Node,
+                      instances: "dict[str, ResolvedInstance] | None") -> None:
+    """A bare `RSI.bearDiv` row means `> 0`, which only reads right for a 0/1
+    event output. A level like RSI.value must be compared explicitly."""
+    from auto_trader.indicators.registry import event_outputs
+
+    ref = N.ref_root(value)
+    inst = (instances or {}).get(ref.instance) if ref is not None else None
+    if ref is None or inst is None:
+        return  # _walk already reported it
+    if ref.output not in event_outputs(inst):
+        name = f"{ref.instance}.{ref.output}"
+        raise ExprError(
+            "not_an_event",
+            f"{name} is a number, not a yes/no event. Compare it with a value.",
+            value.start, value.end,
+        )
 
 
 def validate_value(node: N.Node,

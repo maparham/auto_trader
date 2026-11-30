@@ -137,6 +137,32 @@ export const CONDITION_KINDS: ReadonlySet<string> = new Set([
 
 const isCondition = (n: Node): boolean => CONDITION_KINDS.has(n.kind);
 
+/** The IndicatorRef a value is, through any [-n] offsets and @tf pins.
+ * Mirrors nodes.py::ref_root. */
+function refRoot(node: Node): IndicatorRefNode | null {
+  let n = node;
+  while (n.kind === "Offset" || n.kind === "Tf") n = n.base;
+  return n.kind === "IndicatorRef" ? n : null;
+}
+
+/** A bare pane output written where a condition belongs (`RSI.bearDiv`) reads
+ * as `RSI.bearDiv > 0`. The 0 is zero-width at the ref's end: it is no
+ * sweepable literal, and validate only lets 0/1 event outputs through.
+ * Mirrors nodes.py::as_condition. */
+function asCondition(node: Node): Node {
+  if (isCondition(node) || refRoot(node) === null) return node;
+  return {
+    kind: "Compare", op: ">", left: node,
+    right: { kind: "Num", value: 0, start: node.end, end: node.end },
+    start: node.start, end: node.end,
+  };
+}
+
+/** A Compare that asCondition made. Mirrors nodes.py::is_bare_event. */
+function isBareEvent(node: Node): node is CompareNode {
+  return node.kind === "Compare" && node.right.kind === "Num" && node.right.start === node.right.end;
+}
+
 // Mirrors nodes.py contains_tf case for case.
 function containsTf(node: Node): boolean {
   if (node.kind === "Tf") return true;
@@ -342,7 +368,7 @@ class Parser {
 
   // row := orExpr EOF
   parseRow(): Row {
-    const node = this.parseOr();
+    const node = asCondition(this.parseOr());
     if (!isCondition(node)) this.raiseExpectedOperator();
     this.expect("EOF");
     return node as Row;
@@ -357,6 +383,7 @@ class Parser {
       this.next();
       parts.push(this.parseAnd());
     }
+    for (let k = 0; k < parts.length; k++) parts[k] = asCondition(parts[k]);
     for (const p of parts) this.requireCondition(p);
     return { kind: "BoolOp", op: "or", parts, start: parts[0].start, end: parts[parts.length - 1].end };
   }
@@ -370,6 +397,7 @@ class Parser {
       this.next();
       parts.push(this.parseNot());
     }
+    for (let k = 0; k < parts.length; k++) parts[k] = asCondition(parts[k]);
     for (const p of parts) this.requireCondition(p);
     return { kind: "BoolOp", op: "and", parts, start: parts[0].start, end: parts[parts.length - 1].end };
   }
@@ -379,7 +407,7 @@ class Parser {
     const t = this.peek();
     if (t.type === "NOT") {
       this.next();
-      const operand = this.parseNot();
+      const operand = asCondition(this.parseNot());
       // The error span is the operand's own span (what the user must fix); the
       // Not node's span still opens at the `not` keyword.
       this.requireCondition(operand);
@@ -501,7 +529,7 @@ class Parser {
       }
       if (name.value === COUNT_FN && this.peek().type === "LPAREN") {
         this.next();
-        const cond = this.parseOr();
+        const cond = asCondition(this.parseOr());
         if (!isCondition(cond)) {
           throw new ExprErr(
             "count_needs_condition",
@@ -657,6 +685,24 @@ function validate(node: Row, isExit: boolean, instances: InstanceMap, lines?: Re
   }
   walk(node.left, isExit, instances, lines);
   walk(node.right, isExit, instances, lines);
+  if (isBareEvent(node)) checkBareEvent(node.left, instances);
+}
+
+/** A bare `RSI.bearDiv` row means `> 0`, which only reads right for a 0/1
+ * event output. A level like RSI.value must be compared explicitly.
+ * Mirrors validate.py::_check_bare_event. */
+function checkBareEvent(value: Node, instances: InstanceMap): void {
+  const ref = refRoot(value);
+  const inst = ref ? instances.get(ref.instance) : undefined;
+  if (!ref || !inst) return; // walk already reported it
+  if (!(inst.events ?? []).includes(ref.output)) {
+    const name = `${ref.instance}.${ref.output}`;
+    throw new ExprErr(
+      "not_an_event",
+      `${name} is a number, not a yes/no event. Compare it with a value.`,
+      value.start, value.end,
+    );
+  }
 }
 
 /** The instance id of a ref inside `node` whose own config carries a timeframe
@@ -1180,14 +1226,16 @@ function collectRow(node: Node, out: Collected[]): void {
 function literalsOf(node: Row): LiteralSpan[] {
   const out: Collected[] = [];
   collectRow(node, out);
-  out.sort((x, y) => x.num.start - y.num.start);
-  return out.map((c, ordinal) => ({
-    ordinal,
-    value: c.num.value,
-    from: c.num.start,
-    to: c.num.end,
-    label: c.label,
-  }));
+  // The zero-width 0 of a bare event (`RSI.bearDiv`) is not typed text.
+  return out.filter((c) => c.num.start < c.num.end)
+    .sort((x, y) => x.num.start - y.num.start)
+    .map((c, ordinal) => ({
+      ordinal,
+      value: c.num.value,
+      from: c.num.start,
+      to: c.num.end,
+      label: c.label,
+    }));
 }
 
 // ---------------------------------------------------------------------------

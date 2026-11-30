@@ -168,6 +168,29 @@ Row = Compare | Cross | Chain | Predicate | BoolOp | Not
 CONDITION_KINDS = (Compare, Cross, Chain, Predicate, BoolOp, Not)
 
 CROSS_FNS = ("crossAbove", "crossBelow")
+
+def ref_root(node: "Node") -> "IndicatorRef | None":
+    """The IndicatorRef a value is, through any [-n] offsets and @tf pins."""
+    while isinstance(node, (Offset, Tf)):
+        node = node.base
+    return node if isinstance(node, IndicatorRef) else None
+
+
+def as_condition(node: "Node") -> "Node":
+    """A bare pane output written where a condition belongs (`RSI.bearDiv`)
+    reads as `RSI.bearDiv > 0`. The 0 is zero-width at the ref's end: it is no
+    sweepable literal, and validate only lets 0/1 event outputs through."""
+    if isinstance(node, CONDITION_KINDS) or ref_root(node) is None:
+        return node
+    return Compare(">", node, Num(0.0, node.end, node.end), node.start, node.end)
+
+
+def is_bare_event(node: "Node") -> bool:
+    """A Compare that as_condition made (its right side is the zero-width 0)."""
+    return (isinstance(node, Compare) and isinstance(node.right, Num)
+            and node.right.start == node.right.end)
+
+
 PREDICATE_FNS = ("bullish", "bearish", *PATTERN_FN_NAMES)
 CANDLE_FIELDS = ("open", "high", "low", "close", "volume", "body", "body%", "range", "range%", "wickTop", "wickBottom")
 

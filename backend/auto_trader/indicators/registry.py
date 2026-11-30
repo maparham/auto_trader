@@ -182,6 +182,17 @@ class ResolvedInstance:
     spec: IndicatorSeriesSpec
 
 
+def event_outputs(inst: ResolvedInstance) -> frozenset[str]:
+    """The instance's 0/1 event outputs (alert_specs EVENT), which a rule may
+    write bare as a condition. Lazy import: alert_specs imports this module."""
+    from auto_trader.indicators.alert_specs import ALERT_SPECS
+
+    spec = ALERT_SPECS.get(inst.type)
+    if spec is None:
+        return frozenset()
+    return frozenset(k for k, v in spec.outputs(inst.config).items() if v.kind == "event")
+
+
 def instance_type_of(instance_id: str) -> str:
     """Best-effort fallback for a payload that omits `type` (the frontend's
     collectExprInstances never does). `mintInstanceId` (frontend indicators.ts)

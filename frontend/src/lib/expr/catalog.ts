@@ -192,6 +192,9 @@ export interface ExprInstance {
    * injector (lib/exprInstances.ts) because only it knows the concrete
    * indicator; a plain string here keeps this catalog indicator-free. */
   detail?: string;
+  /** The 0/1 event outputs, which a rule may write bare as a condition
+   * (`RSI.bearDiv` means `RSI.bearDiv > 0`). Mirrors alert_specs.py EVENT. */
+  events?: readonly string[];
   /** Its outputs only mean something on the chart it is drawn on (Trendlines
    * fit lines to that chart's own pivots), so screens leave it out. */
   chartOnly?: boolean;
