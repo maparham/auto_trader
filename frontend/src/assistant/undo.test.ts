@@ -50,6 +50,7 @@ vi.mock("./candleScan", async (orig) => ({
 
 import { clearRegistryForTest, registerAction } from "../agent/registry";
 import { executeTool, undoTurn, redoTurn } from "./undo";
+import { getScreenerDraft, resetScreenerDrafts, setScreenerDraft } from "../lib/screenerDraft";
 
 const ctx = { progress: () => {}, signal: new AbortController().signal };
 const calls: Array<[string, unknown]> = [];
@@ -61,7 +62,7 @@ function reg(name: string, result: (args: Record<string, unknown>) => unknown) {
       id: { type: "string" }, type: { type: "string" }, calcParams: { type: "array" },
       extendData: { type: "object" }, timeframe: { type: "string" }, patch: { type: "object" },
       resolution: { type: "string" }, tool: { type: "string" }, points: { type: "array" },
-      inset: { type: "boolean" }, epic: { type: "string" },
+      inset: { type: "boolean" }, epic: { type: "string" }, expression: { type: "string" },
     } },
     handler: async (args) => { calls.push([name, args]); return result(args); },
   });
@@ -87,6 +88,11 @@ beforeEach(() => {
   reg("drawing.remove", (a) => ({ removed: a.id }));
   reg("backtest.config.get", () => ({ longEntry: { combine: "AND", rules: [] }, costs: { quantity: 1 } }));
   reg("backtest.config.set", (a) => a.patch);
+  // The real action fills the Screener draft; this stand-in does the same.
+  reg("screen.run", () => {
+    setScreenerDraft("capital", { ...getScreenerDraft("capital"), expression: "RSI(14) < 30" });
+    return { screen: null, stats: { symbols: 4, matched: 2 } };
+  });
   reg("chart.timeframe.set", (a) => { focus.resolution = String(a.resolution) === "1D" ? "DAY" : String(a.resolution); return {}; });
   // Like the real jumpToEpic: the focused-chart provider re-points a render later.
   reg("market.select", (a) => { setTimeout(() => { focus.epic = String(a.epic); focus.cellId = "c9"; }, 120); return {}; });
@@ -155,6 +161,16 @@ describe("executeTool", () => {
     const r = await executeTool("backtest_config_set", { patch: { longEntry: { combine: "OR", rules: [{ expr: "x" }] } } }, ctx);
     await undoTurn([r.change!]);
     expect(calls.at(-1)).toEqual(["backtest.config.set", { patch: { longEntry: { combine: "AND", rules: [] } } }]);
+  });
+
+  it("screen_run offers the Screener and undo restores the previous draft", async () => {
+    resetScreenerDrafts();
+    setScreenerDraft("capital", { ...getScreenerDraft("capital"), expression: "close > 1" });
+    const r = await executeTool("screen_run", { resolution: "4H", expression: "RSI(14) < 30" }, ctx);
+    expect(r.change).toMatchObject({ label: "Ran a screen on 4 symbols: 2 matched", opens: "screener" });
+    expect(getScreenerDraft("capital").expression).toBe("RSI(14) < 30");
+    expect(await undoTurn([r.change!])).toBe(true);
+    expect(getScreenerDraft("capital").expression).toBe("close > 1");
   });
 
   it("undo runs in reverse order", async () => {

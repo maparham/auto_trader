@@ -11,6 +11,7 @@ import { registerDrawingActions } from "./actions/drawings";
 import { registerChartActions } from "./actions/chart";
 import { registerIndicatorActions } from "./actions/indicators";
 import { registerTabActions } from "./actions/tab";
+import { registerScreenerActions } from "./actions/screener";
 
 let initialized = false;
 
@@ -38,6 +39,7 @@ export function initAgentBridge(): void {
     registerDrawingActions();
     registerChartActions();
     registerIndicatorActions();
+    registerScreenerActions();
     registerTabActions();
   } catch (e) {
     console.debug("agent: actions already registered (HMR?)", e);

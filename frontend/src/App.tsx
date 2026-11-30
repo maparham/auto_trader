@@ -28,6 +28,7 @@ import PickChoiceHost from "./components/PickChoiceHost";
 import { initAgentBridge } from "./agent";
 import { setFocusedDrawingsProvider } from "./agent/actions/drawings";
 import { setFocusedChartProvider } from "./agent/actions/chart";
+import { setScreenerEnvProvider } from "./agent/actions/screener";
 import SaveDefaultTemplateModal from "./SaveDefaultTemplateModal";
 import BacktestClusterPopover from "./BacktestClusterPopover";
 import TradeReviewCard from "./TradeReviewCard";
@@ -872,6 +873,10 @@ export default function App() {
           }
         : null,
     );
+    setScreenerEnvProvider(() => ({
+      tabEpics: screenerTabs.map((t) => t.epics),
+      priceSide: settings.priceSide,
+    }));
   });
 
   // Strategy-declared chart overlays (e.g. BB Regime's BOLL band) on the

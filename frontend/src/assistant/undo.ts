@@ -15,6 +15,7 @@ import { tfLabel } from "../lib/timeframe";
 import { searchInstruments } from "../lib/feed/instruments";
 import { DEFAULT_BROKER } from "../lib/feed/common";
 import { actionFor, prepareInput, budgetResult, RESULT_CAP } from "./tools";
+import { getScreenerDraft, setScreenerDraft } from "../lib/screenerDraft";
 import { describeIndicator, configureParams, describeRules, validateRule } from "./describe";
 import { explainTrendline } from "./trendlinesExplain";
 import { tfSecondsOf } from "../lib/timeframe";
@@ -52,6 +53,8 @@ export interface Change {
   /** Set by undoTurn: the id the undo re-created this change's target under,
    * so redoing a remove removes THAT object, not the vanished old id. */
   restoredId?: string;
+  /** A side panel this change filled in; the turn offers a button to open it. */
+  opens?: "screener";
 }
 export interface ExecResult { content: string; isError: boolean; change?: Change }
 
@@ -515,6 +518,22 @@ export async function executeTool(
                   await settleFocus(() => focusedChart().epic === prev, SETTLE_TIMEOUT_MS, undoCtx().signal);
                 } }
               : { undoable: false }),
+          },
+        };
+      }
+      case "screen.run": {
+        // The run lands in the Screener's draft for this broker; undo puts
+        // the draft the user had back.
+        const broker = brokerNow();
+        const before = getScreenerDraft(broker);
+        const out = (await run(action, args, ctx)) as { screen: string | null; stats: { symbols: number; matched: number } };
+        const what = out.screen ? `"${out.screen}"` : "a screen";
+        return {
+          content: budgetResult(tool, out), isError: false,
+          change: {
+            label: `Ran ${what} on ${out.stats.symbols} symbols: ${out.stats.matched} matched`,
+            ...at, opens: "screener",
+            undo: async () => { setScreenerDraft(broker, before); },
           },
         };
       }

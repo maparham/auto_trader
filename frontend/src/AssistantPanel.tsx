@@ -7,6 +7,7 @@ import InfoTip from "./components/InfoTip";
 import { toBlocks, collapseLabels } from "./assistant/format";
 import { tfLabel } from "./lib/timeframe";
 import { PREFIX } from "./lib/workspaceKeys";
+import { toggleSidePanel } from "./lib/signals";
 import {
   sessionToShow, pruneSessions, undoableIndex, redoableIndex,
   type Session, type Turn, type TurnError, type SessionState,
@@ -366,6 +367,13 @@ export default function AssistantPanel({ cellId = null, cellIds, chart = null, e
               </details>
             ) : changeList}
             <div className="as-changes-act">
+              {!t.undone && t.changes.some((c) => c.opens === "screener") && (
+                <Tooltip content={["Show this screen in the Screener", "This chat closes; reopen it from the toolbar"]}>
+                  <button className="as-undo" onClick={() => toggleSidePanel("screener")}>
+                    Open in Screener
+                  </button>
+                </Tooltip>
+              )}
               {t.undone ? (
                 i === redoIdx ? (
                   <span className="as-undone">

@@ -23,6 +23,8 @@ export const TOOL_TO_ACTION: Record<string, string> = {
   backtest_config_set: "backtest.config.set",
   backtest_run: "backtest.run",
   backtest_result: "backtest.result",
+  screen_list: "screen.list",
+  screen_run: "screen.run",
 };
 const ACTION_TO_TOOL = Object.fromEntries(Object.entries(TOOL_TO_ACTION).map(([t, a]) => [a, t]));
 
@@ -38,6 +40,8 @@ export function actionFor(tool: string): string | null {
 const DESCRIPTION_OVERRIDES: Record<string, string> = {
   backtest_run:
     "Run a backtest with the current configuration on the focused chart and return a summary of its metrics. It can take a while.",
+  screen_run:
+    "Run a screen over many symbols: where a condition holds on the last bar. Either screenId (from screen_list, run as saved) or resolution + expression in the backtest rule language (call validate_rule first). Symbols: the given epics (find them with symbol_search), else every open chart tab. Indicator refs like RSI.bullDiv come from the focused chart. Returns matches with column values, skipped symbols and stats. The screen and its result are also put in the Screener panel; tell the user they can open it there to edit or save it.",
   chart_state:
     "Numeric state of the focused chart: epic, resolution, broker, visible time range, active indicators (id/type), a drawings summary and the last N visible candles (OHLCV). Read-only.",
 };

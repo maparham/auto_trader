@@ -46,6 +46,9 @@ asked again while the backend reports `X-Candles-Partial` (up to 30 s), at most
 `afterWeekend`; `where` filters them and only matches come back. With `mark`
 it draws every match through `placeDrawings` (one persist) as ONE change whose
 undo calls `removeDrawings` (skips ids the user already deleted).
+`screen_list`/`screen_run` run the Screener (docs/features/screener.md,
+Assistant section); a run fills the panel's draft and the turn offers
+"Open in Screener".
 `market_select` only opens an epic the broker's own search returns
 (`symbol_search` finds it), so a guessed epic never opens an empty tab.
 

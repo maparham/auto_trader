@@ -85,3 +85,14 @@ and persisting only on a running cycle). `lib/overlays/pickedLineClones.ts`
 draws one dashed clone per distinct geometry, labelled `L1 · L2` when ids
 share it, on every timeframe of the symbol. Spec:
 docs/superpowers/specs/2026-10-23-picked-trendline-operand-design.md.
+
+## Assistant
+
+The assistant runs screens through `agent/actions/screener.ts`: `screen.list`
+(the focused broker's saved screens) and `screen.run` (a saved screen as
+saved, or an ad hoc one; symbols default to every open tab via the
+`setScreenerEnvProvider` App sets each render, along with the price side).
+Only one side panel is open at a time, so it never opens the panel: it writes
+the screen and its result into `screenerDraft` for that broker, and the chat
+turn shows "Open in Screener" (`Change.opens`). Undo puts the old draft back.
+Spec: docs/superpowers/specs/2026-11-30-assistant-screener-design.md.
