@@ -86,12 +86,15 @@ const { EXPR_INSTANCE_TYPES, exprInstancesFor, exprWarmupByRef, synthesizeExprIn
 const { chartIndicatorToExprToken } = await import("../exprChartToken");
 const { withChartTimezone, getIndicatorTimezone } = await import("../indicatorTimezone");
 
+// The 0/1 outputs a rule may write bare (alert_specs.py _SWEEP_NAMES EVENT).
+const SWEEP_EVENTS = ["bearSweep", "bullSweep", "bearConfirmed", "bullConfirmed", "bearReversal", "bullReversal"];
+
 describe("SWEEP as a rule instance", () => {
   const live = [{ id: "SWEEP", type: "SWEEP", calcParams: [5, 5, 150, 50, 14, 1.5, 20, 2, 70, 3], extendData: {} }];
   it("is an instance type with fixed outputs and one warmup", () => {
     expect(EXPR_INSTANCE_TYPES.has("SWEEP")).toBe(true);
     expect(exprInstancesFor(live)).toEqual([
-      { id: "SWEEP", outputs: [...SWEEP_OUTPUTS], timeframe: null, detail: "pivot 5/5 · min score 70 · prev day · prev bar" },
+      { id: "SWEEP", outputs: [...SWEEP_OUTPUTS], events: SWEEP_EVENTS, timeframe: null, detail: "pivot 5/5 · min score 70 · prev day · prev bar" },
     ]);
     expect(exprWarmupByRef(live)("SWEEP", "bullSweep")).toBe(163);
     expect(exprWarmupByRef(live)("SWEEP", "bogus")).toBe(0);
@@ -100,7 +103,7 @@ describe("SWEEP as a rule instance", () => {
   it("formats reversalsOnly in the detail and shares its warmup floor", () => {
     const liveRO = [{ id: "SWEEP", type: "SWEEP", calcParams: [5, 5, 150, 50, 14, 1.5, 20, 2, 70, 3], extendData: { reversalsOnly: true } }];
     expect(exprInstancesFor(liveRO)).toEqual([
-      { id: "SWEEP", outputs: [...SWEEP_OUTPUTS], timeframe: null, detail: "pivot 5/5 · min score 70 · reversals only" },
+      { id: "SWEEP", outputs: [...SWEEP_OUTPUTS], events: SWEEP_EVENTS, timeframe: null, detail: "pivot 5/5 · min score 70 · reversals only" },
     ]);
     expect(exprWarmupByRef(liveRO)("SWEEP", "bearSweep")).toBe(15);
     expect(exprWarmupByRef(liveRO)("SWEEP", "bullReversal")).toBe(1);
