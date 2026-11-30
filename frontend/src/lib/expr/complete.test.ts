@@ -39,6 +39,9 @@ describe("completionsFor", () => {
       expect(all).toEqual([
         "3m", "5m", "15m", "30m", "1H", "4H", "6H", "D", "W", "2W", "3W", "1M", "6W", "2M", "3M", "1Y",
       ]);
+      // CM6 re-sorts equal scores by label, so the order must ride on boost.
+      const boosts = completionsFor("close@", 6).map((o) => o.boost ?? 0);
+      expect(boosts.every((v, i) => i === 0 || v < boosts[i - 1])).toBe(true);
     } finally {
       g.localStorage = prev;
     }

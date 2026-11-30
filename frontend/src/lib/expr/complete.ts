@@ -234,7 +234,10 @@ export function completionsFor(
     all.sort((a, b) => (tfSecondsOf(a.resolution) ?? 0) - (tfSecondsOf(b.resolution) ?? 0));
     return all
       .filter((t) => t.alias.toLowerCase().startsWith(prefix))
-      .map((t) => ({ label: t.alias, type: "keyword", detail: t.resolution }));
+      // CM6 re-sorts equal scores by label (15m, 1H, 1M, 1Y, 2D...); a boost
+      // falling with duration keeps the shortest-first order. CM6 caps boost
+      // at +-99.
+      .map((t, i) => ({ label: t.alias, type: "keyword", detail: t.resolution, boost: Math.max(-99, 99 - i) }));
   }
 
   // Bare word: rank catalog names by how well they match the current prefix.
