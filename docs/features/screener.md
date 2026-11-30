@@ -104,4 +104,10 @@ saved, or an ad hoc one; symbols default to every open tab via the
 Only one side panel is open at a time, so it never opens the panel: it writes
 the screen and its result into `screenerDraft` for that broker, and the chat
 turn shows "Open in Screener" (`Change.opens`). Undo puts the old draft back.
+`screen.save` saves that draft as a new screen (needs a name) or over a saved
+one (`screenId`); undo deletes the new row or writes the old one back
+(`screenAsDraft`), and it refuses while impersonating. The phone registers
+`registerScreenerActions({ save: false })` with `hasPanel: false` and no
+tabs: `screen.run` needs symbols or a saved screen, returns `inPanel: false`,
+and the turn shows no Screener button.
 Spec: docs/superpowers/specs/2026-11-30-assistant-screener-design.md.

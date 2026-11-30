@@ -7,13 +7,16 @@
 // and a chip tap mid-turn makes the chat wait, as a cell switch does on
 // desktop.
 //
-// Only the chart, indicator and drawing actions are registered, plus a phone
-// market.select: the assistant's tool list is built from the registry, so
-// backtest, sweep, dealing and tab tools never reach the model here.
+// Only the chart, indicator, drawing and screen (list/run, results in the
+// chat) actions are registered, plus a phone market.select: the assistant's
+// tool list is built from the registry, so backtest, sweep, dealing, tab and
+// screen-save tools never reach the model here.
 import { ActionError, registerAction } from "../agent/registry";
 import { registerChartActions, setFocusedChartProvider } from "../agent/actions/chart";
 import { registerDrawingActions, setFocusedDrawingsProvider } from "../agent/actions/drawings";
 import { registerIndicatorActions } from "../agent/actions/indicators";
+import { registerScreenerActions, setScreenerEnvProvider } from "../agent/actions/screener";
+import { loadSettings } from "../theme";
 import { fetchAssistantStatus } from "../assistant/api";
 import { isDemoMode } from "../lib/demoMode";
 import {
@@ -87,6 +90,8 @@ export function installMobileAssistant(): void {
       registerDrawingActions();
       registerChartActions();
       registerIndicatorActions();
+      // Chat-only screens: no panel to fill, no tabs, no saving.
+      registerScreenerActions({ save: false });
       registerAction({
         name: "market.select",
         description: "Open this epic on the chart",
@@ -110,6 +115,7 @@ export function installMobileAssistant(): void {
       // A duplicate name (HMR reload of this module) must not take the app down.
       console.debug("mobile assistant: actions already registered", e);
     }
+    setScreenerEnvProvider(() => ({ tabs: [], priceSide: loadSettings().priceSide, hasPanel: false }));
     setFocusedChartProvider(() => {
       const live = liveChart();
       const period = mobilePeriod.value;

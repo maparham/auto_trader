@@ -29,6 +29,12 @@ let panes = new Map<string, Map<string, { result?: unknown[] }>>();
 vi.mock("../lib/indicators", () => ({ liveExprInstances: () => liveInstances, getIndicatorsByPane: () => panes }));
 vi.mock("../lib/persist/artifacts", () => ({ loadIndicatorConfigs: () => savedConfigs }));
 vi.mock("../lib/notify", () => ({ toast: vi.fn() }));
+const OLD_SCREEN = {
+  id: "s1", name: "Old", broker: "capital", resolution: "DAY", symbols: ["A"], expression: "close > 1",
+  columns: [], indicators: {}, source: "list", includeOpenBar: false, created_at: 0, updated_at: 0,
+};
+const screensApi = vi.hoisted(() => ({ listScreens: vi.fn(), saveScreen: vi.fn(), deleteScreen: vi.fn() }));
+vi.mock("../lib/screens", async (orig) => ({ ...(await orig<typeof import("../lib/screens")>()), ...screensApi }));
 // The broker's symbol search: market_select only opens epics it returns.
 const searchInstruments = vi.fn(async (q: string, _broker?: string) =>
   [{ epic: q.toUpperCase(), name: q, status: "TRADEABLE", type: "COMMODITIES", pricePrecision: 2 }]);
@@ -63,6 +69,7 @@ function reg(name: string, result: (args: Record<string, unknown>) => unknown) {
       extendData: { type: "object" }, timeframe: { type: "string" }, patch: { type: "object" },
       resolution: { type: "string" }, tool: { type: "string" }, points: { type: "array" },
       inset: { type: "boolean" }, epic: { type: "string" }, expression: { type: "string" },
+      name: { type: "string" }, screenId: { type: "string" },
     } },
     handler: async (args) => { calls.push([name, args]); return result(args); },
   });
@@ -91,7 +98,11 @@ beforeEach(() => {
   // The real action fills the Screener draft; this stand-in does the same.
   reg("screen.run", () => {
     setScreenerDraft("capital", { ...getScreenerDraft("capital"), expression: "RSI(14) < 30" });
-    return { screen: null, stats: { symbols: 4, matched: 2 } };
+    return { screen: null, inPanel: true, stats: { symbols: 4, matched: 2 } };
+  });
+  reg("screen.save", (a) => {
+    setScreenerDraft("capital", { ...getScreenerDraft("capital"), currentId: String(a.screenId ?? "new1") });
+    return { id: String(a.screenId ?? "new1"), name: String(a.name ?? "Old"), overwritten: a.screenId != null };
   });
   reg("chart.timeframe.set", (a) => { focus.resolution = String(a.resolution) === "1D" ? "DAY" : String(a.resolution); return {}; });
   // Like the real jumpToEpic: the focused-chart provider re-points a render later.
@@ -171,6 +182,28 @@ describe("executeTool", () => {
     expect(getScreenerDraft("capital").expression).toBe("RSI(14) < 30");
     expect(await undoTurn([r.change!])).toBe(true);
     expect(getScreenerDraft("capital").expression).toBe("close > 1");
+  });
+
+  it("screen_save undo deletes a new screen and restores the draft", async () => {
+    resetScreenerDrafts();
+    const r = await executeTool("screen_save", { name: "Mine" }, ctx);
+    expect(r.change).toMatchObject({ label: 'Saved the screen "Mine"', opens: "screener" });
+    expect(await undoTurn([r.change!])).toBe(true);
+    expect(screensApi.deleteScreen).toHaveBeenCalledWith("new1");
+    expect(getScreenerDraft("capital").currentId).toBeNull();
+  });
+
+  it("screen_save over a screen: undo writes the old version back", async () => {
+    screensApi.listScreens.mockResolvedValue([OLD_SCREEN]);
+    const r = await executeTool("screen_save", { screenId: "s1" }, ctx);
+    expect(r.change!.label).toBe('Saved over the screen "Old"');
+    expect(await undoTurn([r.change!])).toBe(true);
+    const [name, draft, id] = screensApi.saveScreen.mock.calls.at(-1)!;
+    expect([name, id]).toEqual(["Old", "s1"]);
+    expect(draft).toEqual({
+      broker: "capital", resolution: "DAY", symbols: ["A"], expression: "close > 1",
+      columns: [], indicators: {}, source: "list", includeOpenBar: false,
+    });
   });
 
   it("undo runs in reverse order", async () => {

@@ -19,8 +19,15 @@ filled in the Screener panel so the user can see, tweak, re-run or save it.
 
 ## Non-goals
 
-No save, rename or delete of screens from the assistant. No "Selected tabs"
+No rename or delete of screens from the assistant. No "Selected tabs"
 source (the model names symbols instead).
+
+## Follow-up (same day)
+
+- `screen_save`: save the last run as a new screen, or over a saved one by
+  id. Undo deletes the new one or restores the old version.
+- Phone: `screen_list` and `screen_run` only, results in the chat (no panel,
+  no tabs, no save).
 
 ## Constraints
 

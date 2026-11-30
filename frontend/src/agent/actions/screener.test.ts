@@ -10,7 +10,10 @@ const screens = vi.hoisted(() => ({
   startScreen: vi.fn(),
   pollScreen: vi.fn(),
   cancelScreen: vi.fn(),
+  saveScreen: vi.fn(),
 }));
+const impersonating = vi.hoisted(() => ({ on: false }));
+vi.mock("../../lib/impersonation", () => ({ isImpersonating: () => impersonating.on }));
 vi.mock("../../lib/screens", async (orig) => ({ ...(await orig<typeof import("../../lib/screens")>()), ...screens }));
 vi.mock("../../lib/indicators", async (orig) => ({
   ...(await orig<typeof import("../../lib/indicators")>()),
@@ -39,7 +42,13 @@ beforeEach(() => {
   resetScreenerDrafts();
   vi.clearAllMocks();
   setFocusedChartProvider(() => ({ chart: {}, broker: "capital", epic: "GOLD", cellId: "c1" }) as unknown as FocusedChart);
-  setScreenerEnvProvider(() => ({ tabEpics: [["GOLD", "OIL"], ["GOLD", "EURUSD"]], priceSide: "bid" }));
+  impersonating.on = false;
+  setScreenerEnvProvider(() => ({
+    tabs: [{ id: "t1", epics: ["GOLD", "OIL"] }, { id: "t2", epics: ["GOLD", "EURUSD"] }],
+    priceSide: "bid", hasPanel: true,
+  }));
+  screens.saveScreen.mockImplementation(async (name: string, d: object, id?: string) =>
+    ({ ...d, id: id ?? "new1", name, created_at: 0, updated_at: 0 }));
   screens.listScreens.mockResolvedValue([SAVED, { ...SAVED, id: "s2", broker: "other" }]);
   screens.startScreen.mockResolvedValue({ jobId: "j1", total: 3 });
   screens.pollScreen.mockResolvedValue({ status: "done", done: 3, total: 3, result: RESULT });
@@ -62,6 +71,7 @@ describe("screen actions", () => {
     expect(draft.includeOpenBar).toBe(true);
     expect(side).toBe("bid");
     expect(out.stats.matched).toBe(1);
+    expect(out.inPanel).toBe(true);
     const d = getScreenerDraft("capital");
     expect(d.source).toBe("allTabs");
     expect(d.expression).toBe("RSI(14) < 30");
@@ -106,5 +116,46 @@ describe("screen actions", () => {
     await expect(invokeAction("screen.run", { resolution: "1D", expression: "close > 1" }, CTX())).rejects.toThrow(/boom/);
     expect(screens.cancelScreen).toHaveBeenCalledWith("j1");
     expect(getScreenerDraft("capital").expression).toBe("");
+  });
+
+  it("with no panel (phone) and no symbols, asks for a list", async () => {
+    setScreenerEnvProvider(() => ({ tabs: [], priceSide: "mid", hasPanel: false }));
+    await expect(invokeAction("screen.run", { resolution: "1D", expression: "close > 1" }, CTX())).rejects.toThrow(/list of epics/);
+    const out = (await invokeAction("screen.run", { resolution: "1D", expression: "close > 1", symbols: ["A"] }, CTX())) as any;
+    expect(out.inPanel).toBe(false);
+  });
+
+  it("save stores the last run as a new screen and points the draft at it", async () => {
+    await invokeAction("screen.run", { resolution: "4H", expression: "RSI(14) < 30" }, CTX());
+    const out = (await invokeAction("screen.save", { name: "Oversold 4H" }, CTX())) as any;
+    expect(out).toEqual({ id: "new1", name: "Oversold 4H", overwritten: false });
+    const [name, draft, id] = screens.saveScreen.mock.calls[0];
+    expect(name).toBe("Oversold 4H");
+    expect(id).toBeUndefined();
+    expect(draft).toMatchObject({ source: "allTabs", symbols: ["GOLD", "OIL", "EURUSD"], resolution: "HOUR_4", includeOpenBar: true });
+    expect(getScreenerDraft("capital")).toMatchObject({ currentId: "new1", name: "Oversold 4H" });
+  });
+
+  it("save over a screen keeps its name unless given one", async () => {
+    await invokeAction("screen.run", { resolution: "1D", expression: "close > 1", symbols: ["A", "B"] }, CTX());
+    const out = (await invokeAction("screen.save", { screenId: "s1" }, CTX())) as any;
+    expect(out).toEqual({ id: "s1", name: "Oversold", overwritten: true });
+    expect(screens.saveScreen.mock.calls[0][1]).toMatchObject({ source: "list", symbols: ["A", "B"] });
+  });
+
+  it("save refuses with nothing run, without a name, another broker's screen, or while impersonating", async () => {
+    await expect(invokeAction("screen.save", { name: "x" }, CTX())).rejects.toThrow(/run a screen first/);
+    await invokeAction("screen.run", { resolution: "1D", expression: "close > 1" }, CTX());
+    await expect(invokeAction("screen.save", {}, CTX())).rejects.toThrow(/name/);
+    await expect(invokeAction("screen.save", { screenId: "s2" }, CTX())).rejects.toThrow(/no saved screen/);
+    impersonating.on = true;
+    await expect(invokeAction("screen.save", { name: "x" }, CTX())).rejects.toThrow(/another user/);
+    expect(screens.saveScreen).not.toHaveBeenCalled();
+  });
+
+  it("save is left out when the host offers no saving", async () => {
+    clearRegistryForTest();
+    registerScreenerActions({ save: false });
+    await expect(invokeAction("screen.save", { name: "x" }, CTX())).rejects.toThrow();
   });
 });

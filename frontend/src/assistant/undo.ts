@@ -16,6 +16,8 @@ import { searchInstruments } from "../lib/feed/instruments";
 import { DEFAULT_BROKER } from "../lib/feed/common";
 import { actionFor, prepareInput, budgetResult, RESULT_CAP } from "./tools";
 import { getScreenerDraft, setScreenerDraft } from "../lib/screenerDraft";
+import { deleteScreen, listScreens, saveScreen } from "../lib/screens";
+import { screenAsDraft } from "../agent/actions/screener";
 import { describeIndicator, configureParams, describeRules, validateRule } from "./describe";
 import { explainTrendline } from "./trendlinesExplain";
 import { tfSecondsOf } from "../lib/timeframe";
@@ -526,14 +528,38 @@ export async function executeTool(
         // the draft the user had back.
         const broker = brokerNow();
         const before = getScreenerDraft(broker);
-        const out = (await run(action, args, ctx)) as { screen: string | null; stats: { symbols: number; matched: number } };
+        const out = (await run(action, args, ctx)) as {
+          screen: string | null; inPanel: boolean; stats: { symbols: number; matched: number };
+        };
         const what = out.screen ? `"${out.screen}"` : "a screen";
         return {
           content: budgetResult(tool, out), isError: false,
           change: {
             label: `Ran ${what} on ${out.stats.symbols} symbols: ${out.stats.matched} matched`,
-            ...at, opens: "screener",
+            ...at, ...(out.inPanel ? { opens: "screener" as const } : {}),
             undo: async () => { setScreenerDraft(broker, before); },
+          },
+        };
+      }
+      case "screen.save": {
+        // Undo deletes a new screen, or writes the overwritten one back as
+        // it was; either way the draft gets its old id and name back.
+        const broker = brokerNow();
+        const before = getScreenerDraft(broker);
+        const old = args.screenId != null
+          ? (await listScreens()).find((x) => x.id === String(args.screenId)) ?? null
+          : null;
+        const out = (await run(action, args, ctx)) as { id: string; name: string; overwritten: boolean };
+        return {
+          content: budgetResult(tool, out), isError: false,
+          change: {
+            label: old ? `Saved over the screen "${old.name}"` : `Saved the screen "${out.name}"`,
+            ...at, opens: "screener",
+            undo: async () => {
+              if (old) await saveScreen(old.name, screenAsDraft(old), old.id);
+              else await deleteScreen(out.id);
+              setScreenerDraft(broker, before);
+            },
           },
         };
       }

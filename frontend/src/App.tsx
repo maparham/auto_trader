@@ -874,8 +874,9 @@ export default function App() {
         : null,
     );
     setScreenerEnvProvider(() => ({
-      tabEpics: screenerTabs.map((t) => t.epics),
+      tabs: screenerTabs,
       priceSide: settings.priceSide,
+      hasPanel: !isDemoMode(),
     }));
   });
 

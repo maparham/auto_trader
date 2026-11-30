@@ -4,19 +4,21 @@
 // the screen and its result into the panel's per-broker draft instead
 // (lib/screenerDraft), and opening the panel shows both.
 import { ActionError, registerAction } from "../registry";
+import { isImpersonating } from "../../lib/impersonation";
 import { focusedChart } from "./chart";
 import { agentPeriod } from "./agentPeriod";
 import { liveExprInstances } from "../../lib/indicators";
 import { screenPayload, type PaneCopy } from "../../lib/screenerIndicators";
 import {
-  ScreenSpecError, cancelScreen, listScreens, pollScreen, startScreen,
-  type Screen, type ScreenColumn, type ScreenResult,
+  ScreenSpecError, cancelScreen, listScreens, pollScreen, saveScreen, startScreen,
+  type Screen, type ScreenColumn, type ScreenDraft, type ScreenResult,
 } from "../../lib/screens";
 import { getScreenerDraft, setScreenerDraft, type ScreenerDraftState } from "../../lib/screenerDraft";
 
-/** What App supplies at call time: each open tab's real epics, and the price
- * side the panel would send. */
-export interface ScreenerEnv { tabEpics: string[][]; priceSide: string }
+/** What the host supplies at call time: each open tab's real epics, the
+ * price side the panel would send, and whether there is a Screener panel to
+ * show a run in (the phone has none, and no tabs). */
+export interface ScreenerEnv { tabs: { id: string; epics: string[] }[]; priceSide: string; hasPanel: boolean }
 let envProvider: (() => ScreenerEnv) | null = null;
 export function setScreenerEnvProvider(fn: () => ScreenerEnv): void {
   envProvider = fn;
@@ -30,7 +32,7 @@ const MAX_SKIPPED = 20;
 const SCREEN_RESOLUTIONS = ["MINUTE_15", "MINUTE_30", "HOUR", "HOUR_4", "DAY", "WEEK"];
 
 function env(): ScreenerEnv {
-  return envProvider?.() ?? { tabEpics: [], priceSide: "mid" };
+  return envProvider?.() ?? { tabs: [], priceSide: "mid", hasPanel: false };
 }
 
 function screenResolution(raw: unknown): string {
@@ -85,7 +87,22 @@ async function runJob(
   }
 }
 
-export function registerScreenerActions(): void {
+/** A saved row as the draft it was saved from (no id, name or timestamps). */
+export function screenAsDraft(s: Screen): ScreenDraft {
+  return {
+    broker: s.broker, resolution: s.resolution, symbols: s.symbols, expression: s.expression,
+    columns: s.columns, indicators: s.indicators, source: s.source, includeOpenBar: s.includeOpenBar,
+  };
+}
+
+function specError(e: unknown): unknown {
+  if (!(e instanceof ScreenSpecError)) return e;
+  const where = e.detail.field === "columns" ? `columns[${e.detail.index}]` : "expression";
+  return new ActionError("INVALID_SCREEN", `${where}: ${e.message}`);
+}
+
+/** `save: false` leaves out screen.save (the phone offers no saving). */
+export function registerScreenerActions({ save = true }: { save?: boolean } = {}): void {
   registerAction({
     name: "screen.list",
     description:
@@ -124,7 +141,7 @@ export function registerScreenerActions(): void {
     },
     handler: async (args, ctx) => {
       const { chart, broker } = focusedChart();
-      const { tabEpics, priceSide } = env();
+      const { tabs, priceSide, hasPanel } = env();
       let saved: Screen | null = null;
       if (args.screenId != null) {
         saved = (await listScreens()).find((s) => s.id === String(args.screenId) && s.broker === broker) ?? null;
@@ -138,8 +155,12 @@ export function registerScreenerActions(): void {
       const listed = saved
         ? (saved.source === "allTabs" ? null : saved.symbols)
         : (args.symbols == null ? null : stringList(args.symbols, "symbols"));
-      const symbols = listed ?? [...new Set(tabEpics.flat())];
-      if (symbols.length === 0) throw new ActionError("INVALID_ARGS", "no symbols: no chart tabs are open and none were given");
+      const symbols = listed ?? [...new Set(tabs.flatMap((t) => t.epics))];
+      if (symbols.length === 0) {
+        throw new ActionError("INVALID_ARGS", hasPanel
+          ? "no symbols: no chart tabs are open and none were given"
+          : "no symbols: give a list of epics or a saved screen's id");
+      }
 
       const copy: PaneCopy = saved?.indicators ?? {};
       const indicators = screenPayload(copy, liveExprInstances(chart), [expression, ...columns.map((c) => c.expression)]);
@@ -151,11 +172,7 @@ export function registerScreenerActions(): void {
       try {
         result = await runJob(draft, priceSide, ctx.signal, (p) => ctx.progress(p));
       } catch (e) {
-        if (e instanceof ScreenSpecError) {
-          const where = e.detail.field === "columns" ? `columns[${e.detail.index}]` : "expression";
-          throw new ActionError("INVALID_SCREEN", `${where}: ${e.message}`);
-        }
-        throw e;
+        throw specError(e);
       }
 
       const next: ScreenerDraftState = {
@@ -178,12 +195,57 @@ export function registerScreenerActions(): void {
 
       return {
         screen: saved?.name ?? null,
+        inPanel: hasPanel,
         resolution,
         stats: result.stats,
         matches: result.matches.slice(0, MAX_MATCHES),
         moreMatches: Math.max(0, result.matches.length - MAX_MATCHES),
         skipped: result.skipped.slice(0, MAX_SKIPPED),
       };
+    },
+  });
+  if (!save) return;
+  registerAction({
+    name: "screen.save",
+    description:
+      "Save the screen last run (the one in the Screener panel) as a saved screen. Without screenId it is saved as a new screen and needs a name; with screenId it overwrites that saved screen (name optional, keeps the old one). Returns its id and name.",
+    kind: "write",
+    params: {
+      type: "object",
+      properties: {
+        name: { type: "string", description: "the saved screen's name" },
+        screenId: { type: "string", description: "a saved screen to overwrite, from screen.list" },
+      },
+    },
+    handler: async (args) => {
+      if (isImpersonating()) throw new ActionError("READ_ONLY", "screens cannot be saved while viewing as another user");
+      const { chart, broker } = focusedChart();
+      const d = getScreenerDraft(broker);
+      if (!d.expression.trim()) throw new ActionError("INVALID_ARGS", "nothing to save: run a screen first");
+      let old: Screen | null = null;
+      if (args.screenId != null) {
+        old = (await listScreens()).find((s) => s.id === String(args.screenId) && s.broker === broker) ?? null;
+        if (!old) throw new ActionError("NOT_FOUND", `no saved screen ${String(args.screenId)} for this broker; see screen.list`);
+      }
+      const name = String(args.name ?? old?.name ?? "").trim();
+      if (!name) throw new ActionError("INVALID_ARGS", "name: required for a new screen");
+      const { tabs } = env();
+      const symbols = d.source === "list"
+        ? [...new Set(d.symbolsText.split(/[\s,]+/).map((x) => x.trim()).filter(Boolean))]
+        : [...new Set((d.source === "tabs" ? tabs.filter((t) => d.tabIds.includes(t.id)) : tabs).flatMap((t) => t.epics))];
+      const columns = d.columns.map((c) => ({ ...c, name: c.name.trim() }));
+      const indicators = screenPayload(d.indicators, liveExprInstances(chart), [d.expression, ...columns.map((c) => c.expression)]);
+      let row: Screen;
+      try {
+        row = await saveScreen(name, {
+          broker, resolution: d.resolution, symbols, expression: d.expression, columns, indicators,
+          source: d.source === "allTabs" ? "allTabs" : "list", includeOpenBar: d.includeOpenBar,
+        }, old?.id);
+      } catch (e) {
+        throw specError(e);
+      }
+      setScreenerDraft(broker, { ...d, currentId: row.id, name: row.name, indicators });
+      return { id: row.id, name: row.name, overwritten: old != null };
     },
   });
 }
