@@ -19,7 +19,12 @@ export interface ExitAtrPrefs {
   tp: ExitUnit;
   sl: ExitUnit;
   length: number; // shared ATR length for both rows
+  // What the dim hint beside each exit shows after the price: the move as a %
+  // of entry, or the profit/loss in money. Clicking the hint flips it.
+  hint: ExitHint;
 }
+
+export type ExitHint = "pct" | "cash";
 
 export const DEFAULT_ATR_LENGTH = 14;
 const MAX_ATR_LENGTH = 500;
@@ -126,7 +131,9 @@ const unit = (v: unknown): ExitUnit => (v === "atr" ? "atr" : "price");
 
 function parsePrefs(stored: unknown): ExitAtrPrefs {
   const raw: Partial<ExitAtrPrefs> = stored && typeof stored === "object" ? stored : {};
-  return { tp: unit(raw.tp), sl: unit(raw.sl), length: normalizeAtrLength(raw.length ?? DEFAULT_ATR_LENGTH) };
+  return { tp: unit(raw.tp), sl: unit(raw.sl), length: normalizeAtrLength(raw.length ?? DEFAULT_ATR_LENGTH),
+    hint: raw.hint === "cash" ? "cash" : "pct",
+  };
 }
 
 // Lazily created so the first read happens after persist hydration, and shared
@@ -135,7 +142,7 @@ let prefsSignal: Signal<ExitAtrPrefs> | null = null;
 const prefsStore = () => (prefsSignal ??= new Signal(parsePrefs(load<unknown>(PREFS_KEY, null))));
 
 const samePrefs = (a: ExitAtrPrefs, b: ExitAtrPrefs) =>
-  a.tp === b.tp && a.sl === b.sl && a.length === b.length;
+  a.tp === b.tp && a.sl === b.sl && a.length === b.length && a.hint === b.hint;
 
 /** Re-read storage: a /ws/state push or another tab may have written the key
  *  since the signal was created. */

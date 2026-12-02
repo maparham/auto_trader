@@ -57,6 +57,7 @@ import {
   useLatestAtr,
   type ChartBars,
   type ExitAtrPrefs,
+  type ExitHint,
   type ExitUnit,
 } from "./lib/exitAtr";
 import { periodByResolution } from "./lib/feed";
@@ -478,6 +479,13 @@ export default function OrderTicket({
   // configured balance/currency (accountSummary is null for the paper sim).
   const cur = accountSummary?.currency ?? trading.accountCurrency;
   const lev = brokerLev ?? leverageFor(trading, instrumentType ?? undefined);
+  // Same plain estimate as the info panel below (units × price move, no FX).
+  const moneyView = (value: number | null): ExitMoneyView => ({
+    value,
+    currency: cur,
+    mode: atrPrefs.hint,
+    onMode: (hint) => setAtrPrefs({ hint }),
+  });
   const openPositions = positions.filter((t) => t.kind === "position");
   const info = computeOrderInfo({
     quantity: Number(quantity) || 0,
@@ -609,6 +617,7 @@ export default function OrderTicket({
         brokerId={brokerId}
         // Only the focused chart's own symbol can borrow its bars.
         chartCandles={editTrade.epic === epic ? chartCandles : undefined}
+        currency={cur}
       />
     );
   }
@@ -713,6 +722,7 @@ export default function OrderTicket({
           onToggle={(on) => toggleExit("tp", on)}
           onChange={(v) => setExit("tp", v)}
           atr={exitAtrView(atrPrefs, setAtrPrefs, "tp", atrValue, entryPrice, side === "buy", precision, resolution)}
+          money={moneyView(exitPnl(tpVal, entryPrice, Number(quantity) || 0, buy))}
         />
         <ExitRow
           label="Stop loss"
@@ -723,6 +733,7 @@ export default function OrderTicket({
           onToggle={(on) => toggleExit("sl", on)}
           onChange={(v) => setExit("sl", v)}
           atr={exitAtrView(atrPrefs, setAtrPrefs, "sl", atrValue, entryPrice, side === "buy", precision, resolution)}
+          money={moneyView(exitPnl(slVal, entryPrice, Number(quantity) || 0, buy))}
         />
       </div>
 
@@ -813,6 +824,7 @@ function EditTicket({
   priceSide,
   brokerId,
   chartCandles,
+  currency,
 }: {
   trade: TradeView;
   account: TradeAccount;
@@ -821,6 +833,7 @@ function EditTicket({
   priceSide: PriceSide;
   brokerId?: string;
   chartCandles?: () => ChartBars | undefined;
+  currency: string; // the account's, for the exits' P/L hint
 }) {
   const [pending, setPending] = useState<PendingEdit>(
     () => pendingEditsSignal.value[trade.id] ?? {},
@@ -993,6 +1006,24 @@ function EditTicket({
   const canBreakevenTarget = breakevenTargetEligible(trade, latest, precision);
   const setBreakevenTarget = () => patch({ takeProfit: round(trade.priceLevel) });
   const tpValid = sideValid("tp", tp);
+  // P/L at each exit. An open position's broker P/L is in the account currency
+  // and carries contract size and FX, so its ratio to the plain units × move
+  // converts the estimate. Skipped while price sits within a few ticks of the
+  // entry, where that ratio is noise.
+  const nowPrice = getLivePrice(trade.epic) ?? trade.mark ?? null;
+  const rawNow = exitPnl(nowPrice, trade.priceLevel, trade.quantity, long);
+  const moneyFactor =
+    !isOrder && trade.upnl != null && rawNow != null &&
+    nowPrice != null && Math.abs(nowPrice - trade.priceLevel) > 10 * 10 ** -precision &&
+    trade.upnl / rawNow > 0
+      ? trade.upnl / rawNow
+      : 1;
+  const moneyView = (level: number | null): ExitMoneyView => ({
+    value: exitPnl(level, ref, trade.quantity, long, moneyFactor),
+    currency,
+    mode: atrPrefs.hint,
+    onMode: (hint) => setAtrPrefs({ hint }),
+  });
   const levelError = stopBeyondEntry
     ? `Stop loss must be ${long ? "below" : "above"} the entry price (${trade.priceLevel.toFixed(precision)})`
     : latest == null
@@ -1198,6 +1229,7 @@ function EditTicket({
           onBreakeven={canBreakevenTarget ? setBreakevenTarget : undefined}
           breakevenTip="Move the take-profit to your entry price, so the trade closes flat if price recovers to entry."
           atr={exitAtrView(atrPrefs, setAtrPrefs, "tp", atrValue, ref, long, precision, resolution, !isOrder)}
+          money={moneyView(tp)}
         />
         <ExitRow
           label="Stop loss"
@@ -1214,6 +1246,7 @@ function EditTicket({
           onBreakeven={canBreakeven ? setBreakeven : undefined}
           breakevenTip="Move the stop-loss to your entry price, so the trade can't turn into a loss from here."
           atr={exitAtrView(atrPrefs, setAtrPrefs, "sl", atrValue, ref, long, precision, resolution, !isOrder)}
+          money={moneyView(stop)}
         />
       </div>
 
@@ -1287,6 +1320,33 @@ function exitAtrView(
   };
 }
 
+/** The money side of an exit row's hint: P/L at the level, and the shared
+ *  %/money switch. */
+interface ExitMoneyView {
+  value: number | null; // P/L if the exit fills, in `currency`; null = unknown
+  currency: string;
+  mode: ExitHint;
+  onMode: (m: ExitHint) => void;
+}
+
+function fmtSignedMoney(v: number, currency: string): string {
+  const abs = Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${v >= 0 ? "+" : "-"}${abs} ${currency}`;
+}
+
+/** P/L if price reaches `level`, for `qty` units opened at `entry`. `factor`
+ *  turns price × units into account money (1 = the ticket's plain estimate). */
+function exitPnl(
+  level: number | null,
+  entry: number | null,
+  qty: number,
+  long: boolean,
+  factor = 1,
+): number | null {
+  if (level == null || entry == null || !(qty > 0)) return null;
+  return (level - entry) * (long ? 1 : -1) * qty * factor;
+}
+
 const EXIT_UNIT_OPTIONS = [
   { value: "price", label: "price" },
   { value: "atr", label: "ATR" },
@@ -1322,6 +1382,7 @@ function ExitRow({
   onBreakeven,
   breakevenTip,
   atr,
+  money,
 }: {
   label: string;
   on: boolean;
@@ -1341,6 +1402,7 @@ function ExitRow({
   onBreakeven?: () => void;
   breakevenTip?: string; // hover text for that button
   atr?: ExitAtrView;
+  money?: ExitMoneyView;
 }) {
   const atrMode = atr?.unit === "atr";
   // ATR mode needs a live ATR and a reference price. Without them the row falls
@@ -1362,6 +1424,10 @@ function ExitRow({
     lenDraft.current = null;
   };
   const pctText = pct != null ? `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%` : "";
+  // The hint's second part: the % move, or the P/L in money when the user
+  // flipped it (and a P/L can be worked out).
+  const showCash = money?.mode === "cash" && money.value != null;
+  const hintText = showCash ? fmtSignedMoney(money!.value!, money!.currency) : pctText;
   const atrTip = atr
     ? [
         `ATR(${atr.length})${atr.tfLabel ? ` on ${atr.tfLabel}` : ""}: ${
@@ -1458,17 +1524,32 @@ function ExitRow({
             onChange={(e) => onChange(e.target.value)}
           />
         )}
-        <span className="ot-input-aux num">
-          {!on
+        {(() => {
+          const text = !on
             ? ""
             : atrMode
               ? !atrReady
-                ? `ATR n/a${pctText ? ` · ${pctText}` : ""}`
+                ? `ATR n/a${hintText ? ` · ${hintText}` : ""}`
                 : value != null
-                  ? `${value.toFixed(atr.precision)} · ${pctText}`
+                  ? `${value.toFixed(atr.precision)} · ${hintText}`
                   : ""
-              : pctText}
-        </span>
+              : hintText;
+          if (!money || !text) return <span className="ot-input-aux num">{text}</span>;
+          return (
+            <Tooltip
+              content={money.mode === "cash" ? "Click to show % move" : "Click to show P/L in money"}
+              asChild
+            >
+              <button
+                type="button"
+                className="ot-input-aux ot-aux-toggle num"
+                onClick={() => money.onMode(money.mode === "cash" ? "pct" : "cash")}
+              >
+                {text}
+              </button>
+            </Tooltip>
+          );
+        })()}
       </div>
     </div>
   );

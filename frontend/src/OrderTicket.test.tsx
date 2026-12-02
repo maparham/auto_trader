@@ -161,6 +161,17 @@ describe("OrderTicket editing a position: stop vs the entry price", () => {
     fireEvent.change(stopInput(), { target: { value: "99.5" } });
     expect(screen.getByText(/Stop loss must be below the entry price \(99\.000\)/)).toBeTruthy();
   });
+
+  it("flips the stop's hint between % move and P/L in money on click", async () => {
+    // upnl 11.74 is twice the plain 5 × 1.174 move, so the broker's own
+    // contract size / FX doubles the estimate: the stop's -5.62 reads -11.24.
+    await openEditor({ ...SHORT, upnl: 11.74 });
+    const hint = screen.getByText("+1.11%");
+    fireEvent.click(hint);
+    expect(screen.getByText(/^-11\.24 /)).toBeTruthy();
+    fireEvent.click(screen.getByText(/^-11\.24 /));
+    expect(screen.getByText("+1.11%")).toBeTruthy();
+  });
 });
 
 describe("OrderTicket close (Cancel button and Esc)", () => {

@@ -5265,6 +5265,9 @@
 }
 .ot-input:focus { outline: none; }
 .ot-input-aux { font-size: 11px; color: var(--text-faint); white-space: nowrap; }
+/* The hint flips between % move and money P/L on click. */
+.ot-aux-toggle { background: none; border: 0; padding: 1px 3px; margin: -1px -3px; border-radius: 3px; font: inherit; font-size: 11px; cursor: pointer; }
+.ot-aux-toggle:hover { color: var(--text-dim); background: var(--hover); }
 
 /* exits */
 .ot-exits { display: flex; flex-direction: column; gap: 8px; }
