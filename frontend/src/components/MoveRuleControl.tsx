@@ -72,6 +72,14 @@ export default function MoveRuleControl({
           <button type="button" className="ot-move-btn" disabled={busy} onClick={onRemove}>Remove rule</button>
         </div>
       )}
+      {!active && saved && !otherKind && (
+        // The switch only collapses the form; the saved rule still runs and
+        // still draws its chart lines, so say so and offer the delete here.
+        <div className="ot-move-row">
+          <span className="ot-move-saved">Saved rule is still on</span>
+          <button type="button" className="ot-move-btn" disabled={busy} onClick={onRemove}>Remove rule</button>
+        </div>
+      )}
       {active && draft && !otherKind && (
         <div className="ot-move-body">
           <div className="ot-move-row">

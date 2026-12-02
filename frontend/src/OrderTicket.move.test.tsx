@@ -131,6 +131,15 @@ describe("OrderTicket move rules in edit mode", () => {
     expect(mocks.deleteMoveRule).toHaveBeenCalledWith("r1");
   });
 
+  it("says a saved rule is still on when the switch is off, and removes it from there", async () => {
+    await openEditor(rule({}));
+    await act(async () => fireEvent.click(screen.getByLabelText("Move SL")));
+    expect(screen.getByText("Saved rule is still on")).toBeTruthy();
+    await act(async () => fireEvent.click(btn("Remove rule")));
+    expect(mocks.deleteMoveRule).toHaveBeenCalledWith("r1");
+    expect(screen.queryByText("Saved rule is still on")).toBeNull();
+  });
+
   it("keeps the rule shown when the delete fails", async () => {
     mocks.deleteMoveRule.mockResolvedValue("server down");
     await openEditor(rule({}));
