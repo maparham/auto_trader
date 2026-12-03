@@ -1296,14 +1296,18 @@ export default function ChartCore({
     return draftLabelXRef.current || undefined;
   };
   // Move SL / Move TP lines (lib/moveRuleLines): the ticket's draft plus the saved
-  // price rules of this cell's open positions. Shared by the drawing pass and the
+  // price rules of the position open in the edit ticket. No ticket in edit mode,
+  // no move lines: they would crowd the chart for every position. Shared by the drawing pass and the
   // pixel pass behind the drag hit-test so the two always agree. None on a
   // replaying cell (real rules over a hidden past) or while lines are hidden.
   const moveSpecs = (replaying: boolean): LineSpec[] => {
     try {
       if (replaying || positionsHiddenRef.current || snapViewRef.current || isSynthetic(epicRef.current)) return [];
       const epic = epicRef.current;
-      const open = new Set(tradesRef.current.filter((t) => t.kind === "position").map((t) => t.id));
+      const editId = tradePanelOpen.value ? editTradeSignal.value : null;
+      const open = new Set(
+        tradesRef.current.filter((t) => t.kind === "position" && t.id === editId).map((t) => t.id),
+      );
       return moveLineSpecs({
         epic,
         draft: moveDraftSignal.value,
@@ -3978,8 +3982,15 @@ export default function ChartCore({
       // The bracket now keys off EDIT state, which lives in its own signals — repaint it
       // when the edit ticket opens/closes or its target changes (e.g. Cancel sets
       // tradePanelOpen=false without a tradeLineUiSignal change).
-      const unsubEditOpen = tradePanelOpen.subscribe(() => handle.paintBracketRef.current());
-      const unsubEditId = editTradeSignal.subscribe(() => handle.paintBracketRef.current());
+      // drawPositions too: the move lines show only for the trade being edited.
+      const unsubEditOpen = tradePanelOpen.subscribe(() => {
+        handle.paintBracketRef.current();
+        drawPositions();
+      });
+      const unsubEditId = editTradeSignal.subscribe(() => {
+        handle.paintBracketRef.current();
+        drawPositions();
+      });
       // Sidebar eye menu "Hide positions and orders" toggle: re-run drawPositions
       // (which reads controller.positionsHidden.value itself, above).
       positionsHiddenRef.current = controller.positionsHidden.value;

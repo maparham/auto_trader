@@ -71,6 +71,7 @@ import MoveRuleControl from "./components/MoveRuleControl";
 import {
   defaultCondition,
   defaultTriggerLevel,
+  moveDraftDropSignal,
   moveDraftSignal,
   type MoveDraftState,
   type MoveRuleDraft,
@@ -78,6 +79,7 @@ import {
 import { expiryToApi, isValidExpiry } from "./lib/expiry";
 import { useMarketClosed } from "./lib/useMarketClosed";
 import { useBrokerLeverage } from "./lib/useBrokerLeverage";
+import { usePnlFactor } from "./lib/usePnlFactor";
 import { fmtNextOpen } from "./lib/marketInfoFormat";
 
 interface Props {
@@ -292,6 +294,15 @@ export default function OrderTicket({
   // symbol) — a clicked row can belong to any instrument. While editing, the
   // ticket swaps its new-order form for an edit form rendered from this trade.
   const editTrade = editId ? positions.find((t) => t.id === editId) ?? null : null;
+  // Money P/L per unit per 1.0 move. The paper sim books P/L as units × move
+  // in its own currency, so it needs no FX.
+  const livePnlFactor = usePnlFactor(
+    replaying || account.endsWith(":paper") ? "" : (editTrade?.epic ?? epic),
+    brokerOf(account),
+    account,
+    accountSummary?.currency,
+  );
+  const pnlFactor = account.endsWith(":paper") ? 1 : livePnlFactor;
 
   // Esc closes the docked ticket, but only when nothing else owns that Esc: a
   // handler that already acted (chart tool, dropdown) calls preventDefault, an
@@ -479,9 +490,8 @@ export default function OrderTicket({
   // configured balance/currency (accountSummary is null for the paper sim).
   const cur = accountSummary?.currency ?? trading.accountCurrency;
   const lev = brokerLev ?? leverageFor(trading, instrumentType ?? undefined);
-  // Same plain estimate as the info panel below (units × price move, no FX).
   const moneyView = (value: number | null): ExitMoneyView => ({
-    value,
+    value: value != null && pnlFactor != null ? value * pnlFactor : null,
     currency: cur,
     mode: atrPrefs.hint,
     onMode: (hint) => setAtrPrefs({ hint }),
@@ -618,6 +628,7 @@ export default function OrderTicket({
         // Only the focused chart's own symbol can borrow its bars.
         chartCandles={editTrade.epic === epic ? chartCandles : undefined}
         currency={cur}
+        pnlFactor={pnlFactor}
       />
     );
   }
@@ -825,6 +836,7 @@ function EditTicket({
   brokerId,
   chartCandles,
   currency,
+  pnlFactor,
 }: {
   trade: TradeView;
   account: TradeAccount;
@@ -834,6 +846,7 @@ function EditTicket({
   brokerId?: string;
   chartCandles?: () => ChartBars | undefined;
   currency: string; // the account's, for the exits' P/L hint
+  pnlFactor: number | null; // account money per unit per 1.0 move; null = unknown
 }) {
   const [pending, setPending] = useState<PendingEdit>(
     () => pendingEditsSignal.value[trade.id] ?? {},
@@ -1006,20 +1019,8 @@ function EditTicket({
   const canBreakevenTarget = breakevenTargetEligible(trade, latest, precision);
   const setBreakevenTarget = () => patch({ takeProfit: round(trade.priceLevel) });
   const tpValid = sideValid("tp", tp);
-  // P/L at each exit. An open position's broker P/L is in the account currency
-  // and carries contract size and FX, so its ratio to the plain units × move
-  // converts the estimate. Skipped while price sits within a few ticks of the
-  // entry, where that ratio is noise.
-  const nowPrice = getLivePrice(trade.epic) ?? trade.mark ?? null;
-  const rawNow = exitPnl(nowPrice, trade.priceLevel, trade.quantity, long);
-  const moneyFactor =
-    !isOrder && trade.upnl != null && rawNow != null &&
-    nowPrice != null && Math.abs(nowPrice - trade.priceLevel) > 10 * 10 ** -precision &&
-    trade.upnl / rawNow > 0
-      ? trade.upnl / rawNow
-      : 1;
   const moneyView = (level: number | null): ExitMoneyView => ({
-    value: exitPnl(level, ref, trade.quantity, long, moneyFactor),
+    value: exitPnl(level, ref, trade.quantity, long, pnlFactor),
     currency,
     mode: atrPrefs.hint,
     onMode: (hint) => setAtrPrefs({ hint }),
@@ -1078,12 +1079,15 @@ function EditTicket({
   // needs Save: dragging a line or typing only edits the draft.
   const moveDirty = (field: "sl" | "tp"): boolean => {
     const r = savedMove(field);
-    const d = myMove?.[field];
+    // The signal, not the last render: a chart drop asks before React re-renders.
+    const live = moveDraftSignal.value;
+    const d = live?.dealId === trade.id ? live[field] : null;
     if (!r || r.triggerKind !== "price_level") return true;
-    if (!d) return false;
+    if (!d) return r.params.trigger != null && r.params.trigger !== "once";
     const same = (a: number, b: number) => a.toFixed(precision) === b.toFixed(precision);
     const t = r.action.target;
     return !(
+      (r.params.trigger == null || r.params.trigger === "once") &&
       same(d.level, Number(r.params.level)) &&
       d.condition === r.params.condition &&
       d.target.type === t.type &&
@@ -1111,9 +1115,19 @@ function EditTicket({
     if (cur) return setMove(field, { ...cur, on: true });
     setMove(field, seedMoveDraft(field, trade.side, trade.priceLevel, stop, tp, precision));
   }
+  const savingMove = useRef<Record<"sl" | "tp", "busy" | "again" | null>>({ sl: null, tp: null });
   async function saveMove(field: "sl" | "tp") {
-    const d = moveDraftOf(field);
+    // The signal, not the last render: a chart drop saves before React re-renders.
+    const live = moveDraftSignal.value;
+    const d = (live?.dealId === trade.id ? live[field] : null) ?? moveDraftOf(field);
     if (!d) return;
+    // One save per field at a time. A drop during a save is saved after it, so
+    // a second drop can't add a duplicate rule or lose its level.
+    if (savingMove.current[field]) {
+      savingMove.current[field] = "again";
+      return;
+    }
+    savingMove.current[field] = "busy";
     const r = savedMove(field);
     setBusy(true);
     setMsg(null);
@@ -1130,10 +1144,32 @@ function EditTicket({
           precision,
         });
     setBusy(false);
+    // Read again after the await: a drop during the request may have set "again".
+    const again = (savingMove.current[field] as string | null) === "again";
+    savingMove.current[field] = null;
     if (reason) setMsg(`Move ${field.toUpperCase()} not saved: ${reason}`);
-    else setMove(field, null);
+    // Drop the draft only if nothing changed it while the request ran.
+    else if (moveDraftSignal.value?.[field] === d) setMove(field, null);
     bump();
+    if (again && !reason) void saveMoveRef.current(field);
   }
+  // A draft line dropped on the chart saves at once: dragging should not
+  // leave changes that a closed ticket would drop. Read through a ref so the
+  // subscription calls the latest saveMove.
+  const saveMoveRef = useRef(saveMove);
+  saveMoveRef.current = saveMove;
+  const moveDirtyRef = useRef(moveDirty);
+  moveDirtyRef.current = moveDirty;
+  useEffect(
+    () =>
+      moveDraftDropSignal.subscribe((drop) => {
+        const d = moveDraftSignal.value;
+        if (drop && d?.dealId === trade.id && d[drop.field]?.on && moveDirtyRef.current(drop.field)) {
+          void saveMoveRef.current(drop.field);
+        }
+      }),
+    [trade.id],
+  );
   function editMove(field: "sl" | "tp") {
     const r = savedMove(field);
     if (!r) return;
@@ -1349,8 +1385,10 @@ interface ExitMoneyView {
 }
 
 function fmtSignedMoney(v: number, currency: string): string {
-  const abs = Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return `${v >= 0 ? "+" : "-"}${abs} ${currency}`;
+  // Round first, so float noise at breakeven reads +0.00, not -0.00.
+  const r = Math.round(v * 100) / 100;
+  const abs = Math.abs(r).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${r >= 0 ? "+" : "-"}${abs} ${currency}`;
 }
 
 /** P/L if price reaches `level`, for `qty` units opened at `entry`. `factor`
@@ -1360,9 +1398,9 @@ function exitPnl(
   entry: number | null,
   qty: number,
   long: boolean,
-  factor = 1,
+  factor: number | null = 1,
 ): number | null {
-  if (level == null || entry == null || !(qty > 0)) return null;
+  if (level == null || entry == null || factor == null || !(qty > 0)) return null;
   return (level - entry) * (long ? 1 : -1) * qty * factor;
 }
 
@@ -1553,16 +1591,17 @@ function ExitRow({
                   ? `${value.toFixed(atr.precision)} · ${hintText}`
                   : ""
               : hintText;
-          if (!money || !text) return <span className="ot-input-aux num">{text}</span>;
+          // No money figure (unknown FX, no size yet): nothing to flip to.
+          if (!money || !text || money.value == null) return <span className="ot-input-aux num">{text}</span>;
           return (
             <Tooltip
-              content={money.mode === "cash" ? "Click to show % move" : "Click to show P/L in money"}
+              content={showCash ? "Click to show % move" : "Click to show P/L in money"}
               asChild
             >
               <button
                 type="button"
                 className="ot-input-aux ot-aux-toggle num"
-                onClick={() => money.onMode(money.mode === "cash" ? "pct" : "cash")}
+                onClick={() => money.onMode(showCash ? "pct" : "cash")}
               >
                 {text}
               </button>

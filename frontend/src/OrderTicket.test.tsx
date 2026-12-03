@@ -163,13 +163,12 @@ describe("OrderTicket editing a position: stop vs the entry price", () => {
   });
 
   it("flips the stop's hint between % move and P/L in money on click", async () => {
-    // upnl 11.74 is twice the plain 5 × 1.174 move, so the broker's own
-    // contract size / FX doubles the estimate: the stop's -5.62 reads -11.24.
-    await openEditor({ ...SHORT, upnl: 11.74 });
+    // Paper account: units × move, no FX. 5 × (101.276 - 102.4) = -5.62.
+    await openEditor(SHORT);
     const hint = screen.getByText("+1.11%");
     fireEvent.click(hint);
-    expect(screen.getByText(/^-11\.24 /)).toBeTruthy();
-    fireEvent.click(screen.getByText(/^-11\.24 /));
+    expect(screen.getByText(/^-5\.62 /)).toBeTruthy();
+    fireEvent.click(screen.getByText(/^-5\.62 /));
     expect(screen.getByText("+1.11%")).toBeTruthy();
   });
 });

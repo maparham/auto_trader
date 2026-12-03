@@ -8,6 +8,7 @@ import OrderTicket from "./OrderTicket";
 import type { TradingSettings } from "./theme";
 import { draftOrderSignal, editTicketTabSignal, indicatorAlertRequest, lineAlertRequest, setTradeSelected } from "./lib/signals";
 import { moveDraftSignal } from "./lib/moveRuleDraft";
+import { applyMoveLineDrag, endMoveLineDrag } from "./lib/moveRuleLines";
 
 const mocks = vi.hoisted(() => ({
   placeOrder: vi.fn(),
@@ -110,6 +111,33 @@ describe("OrderTicket move rules in edit mode", () => {
     );
   });
 
+  it("saves a second drop after the first save, without a duplicate rule", async () => {
+    await openEditor();
+    await act(async () => fireEvent.click(screen.getByLabelText("Move SL")));
+    let finish!: (v: string | null) => void;
+    mocks.addMoveRule.mockImplementationOnce(() => new Promise<string | null>((r) => (finish = r)));
+    await act(async () => {
+      applyMoveLineDrag("move:draft:sl:trigger", 107);
+      void endMoveLineDrag("move:draft:sl:trigger");
+    });
+    await act(async () => {
+      applyMoveLineDrag("move:draft:sl:trigger", 110);
+      void endMoveLineDrag("move:draft:sl:trigger");
+    });
+    expect(mocks.addMoveRule).toHaveBeenCalledTimes(1);
+    // The add lands: the rule now exists, and the second drop patches it to 110.
+    mocks.findMoveRule.mockImplementation((_id: unknown, f: unknown) =>
+      f === "sl" ? rule({ params: { level: 107, condition: "crossing_up", trigger: "once" } }) : undefined);
+    await act(async () => finish(null));
+    await waitFor(() =>
+      expect(mocks.patchMoveRule).toHaveBeenCalledWith(
+        "r1",
+        expect.objectContaining({ params: expect.objectContaining({ level: 110 }) }),
+      ),
+    );
+    expect(mocks.addMoveRule).toHaveBeenCalledTimes(1);
+  });
+
   it("enables Save only once the draft differs from the saved rule", async () => {
     await openEditor(rule({}));
     expect(btn("Save rule").disabled).toBe(true);
@@ -128,6 +156,22 @@ describe("OrderTicket move rules in edit mode", () => {
       expect.objectContaining({ params: expect.objectContaining({ level: 105, condition: "greater" }) }),
     );
     expect(mocks.addMoveRule).not.toHaveBeenCalled();
+  });
+
+  it("saves the rule when its draft line is dropped on the chart", async () => {
+    await openEditor(rule({}));
+    // Any ticket edit turns the saved rule into a draft; the chart then drags that.
+    fireEvent.change(screen.getByLabelText("Move SL condition"), { target: { value: "greater" } });
+    await act(async () => {
+      applyMoveLineDrag("move:draft:sl:trigger", 107);
+      await endMoveLineDrag("move:draft:sl:trigger");
+    });
+    await waitFor(() =>
+      expect(mocks.patchMoveRule).toHaveBeenCalledWith(
+        "r1",
+        expect.objectContaining({ params: expect.objectContaining({ level: 107, condition: "greater" }) }),
+      ),
+    );
   });
 
   it("deletes only through Remove rule, not the switch", async () => {

@@ -8,7 +8,7 @@
 import type { AlertCondition, MoveRule, MoveTarget } from "./alertsApi";
 import { loadMoveRules, patchMoveRule } from "./alertsApi";
 import { toast } from "./notify";
-import { setMoveLevel, type MoveDraftState } from "./moveRuleDraft";
+import { moveDraftDropSignal, setMoveLevel, type MoveDraftState } from "./moveRuleDraft";
 import { DRAFT_LABEL_X_FALLBACK, STOP_COLOR, TP_COLOR, type LineSpec } from "./positionLines";
 import { Signal, type TradeLineField } from "./signals";
 
@@ -164,10 +164,15 @@ function clearOverride(id: string): void {
 }
 
 /** A move line dropped: a saved rule is patched to the dragged level, then its
- *  override is cleared (the refreshed cache draws it from there). */
+ *  override is cleared (the refreshed cache draws it from there). A draft line
+ *  signals the drop, so the edit ticket can save it. */
 export async function endMoveLineDrag(id: string): Promise<void> {
   const p = parseMoveLineId(id);
-  if (!p || p.ruleKey === DRAFT_KEY) return;
+  if (!p) return;
+  if (p.ruleKey === DRAFT_KEY) {
+    moveDraftDropSignal.set({ field: p.field, n: (moveDraftDropSignal.value?.n ?? 0) + 1 });
+    return;
+  }
   const level = moveLineOverrides.value[id];
   const rule = loadMoveRules().find((r) => r.id === p.ruleKey);
   try {

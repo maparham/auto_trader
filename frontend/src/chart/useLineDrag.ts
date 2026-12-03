@@ -444,7 +444,8 @@ export function useLineDrag(handle: ChartHandle, deps: LineDragDeps): void {
           return false;
         }
         draggingLineSignal.set(false); // let no-confirm auto-apply commit the final level
-        // A dropped move line saves a saved rule's new level (a draft is already set).
+        // A dropped move line saves its rule's new level (a draft is saved by the
+        // edit ticket; a new order's draft goes out with the order).
         if (hit.id.startsWith(MOVE_PREFIX)) void endMoveLineDrag(hit.id);
         // Drop done: drop the drag-reveal and retract the line to its resting extent
         // (unless still hovered/selected, which drawPositions re-derives). Only when a

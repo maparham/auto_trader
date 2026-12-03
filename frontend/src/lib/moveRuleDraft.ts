@@ -20,6 +20,11 @@ export interface MoveDraftState {
 
 export const moveDraftSignal = new Signal<MoveDraftState | null>(null);
 
+/** A draft move line was dropped on the chart. The edit ticket saves that
+ *  field's rule right away, so a drag never leaves unsaved changes. `n`
+ *  makes each drop a new value. */
+export const moveDraftDropSignal = new Signal<{ field: "sl" | "tp"; n: number } | null>(null);
+
 /** Long SL and short TP trigger going up, long TP and short SL going down. */
 export function defaultCondition(field: "sl" | "tp", side: "buy" | "sell"): AlertCondition {
   const up = (field === "sl") === (side === "buy");
