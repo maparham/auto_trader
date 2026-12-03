@@ -24,6 +24,12 @@ describe("resolveExpiry", () => {
     expect(resolveExpiry({ kind: "absolute", atMs: NOW + 5000 }, NOW)).toBe(NOW + 5000);
   });
 
+  it("intraday presets → now + 15m / 1h / 4h", () => {
+    expect(resolveExpiry({ kind: "preset", preset: "m15" }, NOW)).toBe(NOW + 15 * 60_000);
+    expect(resolveExpiry({ kind: "preset", preset: "h1" }, NOW)).toBe(NOW + 3_600_000);
+    expect(resolveExpiry({ kind: "preset", preset: "h4" }, NOW)).toBe(NOW + 4 * 3_600_000);
+  });
+
   it("preset d30 → now + 30 days", () => {
     expect(resolveExpiry({ kind: "preset", preset: "d30" }, NOW)).toBe(NOW + 30 * 86_400_000);
   });

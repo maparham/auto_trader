@@ -3,7 +3,7 @@
 // `nowMs` so this stays deterministic and testable; the caller passes Date.now().
 
 export type ExpiryUnit = "minutes" | "hours" | "days";
-export type ExpiryPreset = "endOfDay" | "endOfWeek" | "d30" | "d60" | "d90";
+export type ExpiryPreset = "m15" | "h1" | "h4" | "endOfDay" | "endOfWeek" | "d30" | "d60" | "d90";
 
 export type ExpiryChoice =
   | { kind: "gtc" }
@@ -12,6 +12,9 @@ export type ExpiryChoice =
   | { kind: "absolute"; atMs: number };
 
 export const EXPIRY_PRESETS: { value: ExpiryPreset; label: string }[] = [
+  { value: "m15", label: "15 minutes" },
+  { value: "h1", label: "1 hour" },
+  { value: "h4", label: "4 hours" },
   { value: "endOfDay", label: "End of day" },
   { value: "endOfWeek", label: "End of week" },
   { value: "d30", label: "30 days" },
@@ -28,6 +31,12 @@ const UNIT_MS: Record<ExpiryUnit, number> = {
 function presetMs(preset: ExpiryPreset, nowMs: number): number {
   const d = new Date(nowMs);
   switch (preset) {
+    case "m15":
+      return nowMs + 15 * UNIT_MS.minutes;
+    case "h1":
+      return nowMs + UNIT_MS.hours;
+    case "h4":
+      return nowMs + 4 * UNIT_MS.hours;
     case "endOfDay": {
       // Next UTC midnight after now.
       return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1);
