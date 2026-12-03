@@ -8022,3 +8022,4 @@ tr.tl-loss td:nth-last-child(-n + 2) { color: var(--neg); }
   background: var(--input-bg); border: 1px solid var(--border); border-radius: 4px;
 }
 .ot-move-btn:disabled { opacity: 0.5; cursor: default; }
+.ot-move-unsaved { margin-left: auto; font-size: 11px; color: var(--text-dim); }

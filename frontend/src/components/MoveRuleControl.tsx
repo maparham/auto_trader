@@ -23,6 +23,9 @@ interface Props {
   onToggle: (on: boolean) => void;
   saved?: MoveRule;
   onSave?: () => void;
+  /** The draft differs from the saved rule (or there is none yet). Save is
+   *  only enabled then, and a "Not saved" mark shows. */
+  dirty?: boolean;
   onRemove?: () => void;
   /** Open the indicator / line modal for a saved rule that is not a price rule. */
   onEdit?: () => void;
@@ -32,7 +35,7 @@ interface Props {
 }
 
 export default function MoveRuleControl({
-  field, draft, precision, onChange, onToggle, saved, onSave, onRemove, onEdit, disabled = false, disabledReason, busy = false,
+  field, draft, precision, onChange, onToggle, saved, onSave, dirty = true, onRemove, onEdit, disabled = false, disabledReason, busy = false,
 }: Props) {
   const label = field === "sl" ? "Move SL" : "Move TP";
   const otherKind = saved != null && saved.triggerKind !== "price_level";
@@ -140,8 +143,13 @@ export default function MoveRuleControl({
           </div>
           {(onSave || saved) && (
             <div className="ot-move-row">
-              {onSave && <button type="button" className="ot-move-btn" disabled={busy} onClick={onSave}>Save rule</button>}
+              {onSave && (
+                <button type="button" className="ot-move-btn" disabled={busy || !dirty} onClick={onSave}>
+                  Save rule
+                </button>
+              )}
               {saved && <button type="button" className="ot-move-btn" disabled={busy} onClick={onRemove}>Remove rule</button>}
+              {onSave && dirty && <span className="ot-move-unsaved">Not saved</span>}
             </div>
           )}
         </div>

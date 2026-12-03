@@ -110,6 +110,15 @@ describe("OrderTicket move rules in edit mode", () => {
     );
   });
 
+  it("enables Save only once the draft differs from the saved rule", async () => {
+    await openEditor(rule({}));
+    expect(btn("Save rule").disabled).toBe(true);
+    expect(screen.queryByText("Not saved")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Move SL condition"), { target: { value: "greater" } });
+    expect(btn("Save rule").disabled).toBe(false);
+    expect(screen.getByText("Not saved")).toBeTruthy();
+  });
+
   it("patches the saved rule on Save", async () => {
     await openEditor(rule({}));
     fireEvent.change(screen.getByLabelText("Move SL condition"), { target: { value: "greater" } });

@@ -1074,6 +1074,24 @@ function EditTicket({
       target: r.action.target,
     };
   };
+  // A draft with no saved rule behind it, or one that differs from it, still
+  // needs Save: dragging a line or typing only edits the draft.
+  const moveDirty = (field: "sl" | "tp"): boolean => {
+    const r = savedMove(field);
+    const d = myMove?.[field];
+    if (!r || r.triggerKind !== "price_level") return true;
+    if (!d) return false;
+    const same = (a: number, b: number) => a.toFixed(precision) === b.toFixed(precision);
+    const t = r.action.target;
+    return !(
+      same(d.level, Number(r.params.level)) &&
+      d.condition === r.params.condition &&
+      d.target.type === t.type &&
+      (d.target.type === "price"
+        ? same(d.target.value, (t as { value: number }).value)
+        : same(d.target.offset, (t as { offset: number }).offset))
+    );
+  };
   const setMove = (field: "sl" | "tp", d: MoveRuleDraft | null) =>
     moveDraftSignal.set(withMoveField(moveDraftSignal.value, trade.epic, trade.id, trade.side, field, d));
   async function removeMove(field: "sl" | "tp") {
@@ -1133,6 +1151,7 @@ function EditTicket({
       onChange={(d) => setMove(field, d)}
       onToggle={(on) => toggleMove(field, on)}
       onSave={() => void saveMove(field)}
+      dirty={moveDirty(field)}
       onRemove={() => void removeMove(field)}
       onEdit={() => editMove(field)}
     />
