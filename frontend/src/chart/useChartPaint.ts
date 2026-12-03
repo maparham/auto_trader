@@ -775,6 +775,10 @@ export function useChartPaint(handle: ChartHandle, deps: ChartPaintDeps) {
     const showBidAsk = bidAskRef.current !== "off" && statusRef.current === "live" && !replaying;
     const bidV = bidRef.current;
     const askV = askRef.current;
+    // Where the Bid/Ask pills sit (pushed clear of the last-price pill). The
+    // dashed lines below run through the pills' centers, not the raw price.
+    let bidPillY: number | undefined;
+    let askPillY: number | undefined;
     if (showBidAsk && (bidV != null || askV != null)) {
       const mainW = chart.getSize("candle_pane", 'main')?.width ?? 0;
       const totalW = containerRef.current?.clientWidth ?? mainW;
@@ -790,6 +794,8 @@ export function useChartPaint(handle: ChartHandle, deps: ChartPaintDeps) {
         if (ay != null) ay = Math.min(ay, lastPriceY - gap);
         if (by != null) by = Math.max(by, lastPriceY + gap);
       }
+      bidPillY = by;
+      askPillY = ay;
       // Suppress the side the main price line already IS: when candles use the bid
       // (priceSide "bid"), the last-price pill is the bid, so a separate Bid label
       // is redundant — hide it (same for "ask").
@@ -1203,8 +1209,9 @@ export function useChartPaint(handle: ChartHandle, deps: ChartPaintDeps) {
           }
         }
         // Bid & ask price lines (TradingView style): dashed horizontals across the
-        // main pane at the live bid (blue) and ask (red). Labels are DOM pills; this
-        // draws only the lines, and only in "lines" mode while the feed is live.
+        // main pane through the centers of the Bid/Ask pills (blue/red), so a line
+        // always meets its label even when the pill is pushed off the last price.
+        // Labels are DOM pills; this draws only the lines, in "lines" mode while live.
         if (bidAskRef.current === "lines" && statusRef.current === "live" && !replaying) {
           const mainW = chart.getSize("candle_pane", 'main')?.width ?? w;
           const st = bidAskStyleRef.current;
@@ -1212,11 +1219,7 @@ export function useChartPaint(handle: ChartHandle, deps: ChartPaintDeps) {
           // folds the opacity into the stroke since canvas has no line-alpha field.
           const dash =
             st.lineStyle === "solid" ? [] : st.lineStyle === "dotted" ? DASH_DOTTED : DASH_DASHED;
-          const drawLevel = (value: number | null, hex: string) => {
-            if (value == null) return;
-            const ly = first(
-              chart.convertToPixel([{ value }], { paneId: "candle_pane", absolute: true }),
-            ).y;
+          const drawLevel = (ly: number | undefined, hex: string) => {
             if (ly == null) return;
             ctx.save();
             ctx.strokeStyle = hexToRgba(hex, st.opacity);
@@ -1231,8 +1234,8 @@ export function useChartPaint(handle: ChartHandle, deps: ChartPaintDeps) {
           };
           // Skip the side the main price line already coincides with (see pills).
           const side = priceSideRef.current;
-          if (side !== "ask") drawLevel(askRef.current, st.askColor);
-          if (side !== "bid") drawLevel(bidRef.current, st.bidColor);
+          if (side !== "ask") drawLevel(askPillY, st.askColor);
+          if (side !== "bid") drawLevel(bidPillY, st.bidColor);
         }
         const sel = selectedIndicator.value;
         // The chart's nominal bar width for the dot phase (see paintSelectionDots).
