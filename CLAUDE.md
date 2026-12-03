@@ -70,7 +70,7 @@ sending all foreign traffic through Xray to the `claude-gateway` box
 began dropping the gateway's replies on 443 (TCP connects, data never comes
 back), so Capital, Telegram and MT5 all failed. Foreign brokers must NEVER be
 reached from the Iranian IP. The Iran box keeps the old API stopped and
-disabled (`chartkar-demo`, renderer, watchdog) with its data as a rollback
+disabled (`auto-trader-demo`, renderer, watchdog) with its data as a rollback
 copy. The ArvanCloud box also gets no TLS reply from AWS IPs, but Iranian
 home connections reach the API fine.
 

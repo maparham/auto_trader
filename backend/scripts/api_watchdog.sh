@@ -1,5 +1,5 @@
 #!/bin/sh
-# Restarts chartkar-demo when it stops answering. Restart=always only
+# Restarts auto-trader-demo when it stops answering. Restart=always only
 # catches the process exiting; on 2026-10-20 it stayed alive but stopped
 # accepting connections, and nothing restarted it.
 #
@@ -11,10 +11,10 @@
 # the API five times during one memory crunch; the second (three misses, 10s)
 # did the same on 2026-11-05 once the Lightsail burst credits hit zero.
 #
-# Installed by scripts/deploy-demo.sh, run by chartkar-watchdog.timer.
+# Installed by scripts/deploy-demo.sh, run by auto-trader-watchdog.timer.
 
 URL="http://127.0.0.1:8010/api/brokers"
-COUNT_FILE=/tmp/chartkar-watchdog.misses
+COUNT_FILE=/tmp/auto-trader-watchdog.misses
 MAX_MISSES=10
 
 if curl -fsS --max-time 30 "$URL" >/dev/null 2>&1; then
@@ -25,8 +25,8 @@ fi
 misses=$(( $(cat "$COUNT_FILE" 2>/dev/null || echo 0) + 1 ))
 if [ "$misses" -ge "$MAX_MISSES" ]; then
   rm -f "$COUNT_FILE"
-  logger -t chartkar-watchdog "API unresponsive $misses checks in a row, restarting"
-  systemctl restart chartkar-demo.service
+  logger -t auto-trader-watchdog "API unresponsive $misses checks in a row, restarting"
+  systemctl restart auto-trader-demo.service
 else
   echo "$misses" > "$COUNT_FILE"
 fi

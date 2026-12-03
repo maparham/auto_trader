@@ -1,7 +1,7 @@
 """Standalone Playwright + Chromium renderer for Telegram alert chart
 snapshots, run as its own systemd unit
 (deploy/demo/chartkar-snapshot-renderer.service), isolated from
-chartkar-demo.service on purpose.
+auto-trader-demo.service on purpose.
 
 The Playwright driver subprocess used to live inside the main API process.
 On 2026-10-20, under box memory pressure, that driver died, a forked child of

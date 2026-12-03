@@ -142,7 +142,7 @@ jobs:
       - name: Pick deploy scope
         id: scope
         run: |
-          deployed=$(ssh -o BatchMode=yes ec2-user@3.139.146.5 'cat /opt/chartkar/.deployed-backend-sha' 2>/dev/null || true)
+          deployed=$(ssh -o BatchMode=yes ec2-user@3.139.146.5 'cat /opt/auto-trader/.deployed-backend-sha' 2>/dev/null || true)
           if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] \
              && [ -n "$deployed" ] && git cat-file -e "$deployed^{commit}" 2>/dev/null \
              && git diff --quiet "$deployed" HEAD -- backend scripts/deploy-demo.sh deploy/demo; then

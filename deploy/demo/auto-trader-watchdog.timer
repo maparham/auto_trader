@@ -1,4 +1,4 @@
-# deploy/demo/chartkar-watchdog.timer
+# deploy/demo/auto-trader-watchdog.timer
 [Unit]
 Description=chartkar API liveness watchdog timer (1 min cadence)
 

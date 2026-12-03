@@ -1,9 +1,0 @@
-# deploy/demo/chartkar-watchdog.service
-# Liveness check for chartkar-demo.service; see chartkar-watchdog.timer
-# for cadence and backend/scripts/api_watchdog.sh for the check itself.
-[Unit]
-Description=chartkar API liveness watchdog
-
-[Service]
-Type=oneshot
-ExecStart=/opt/chartkar/backend/scripts/api_watchdog.sh
