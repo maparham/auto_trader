@@ -27,7 +27,7 @@ const resolutionMs = (r: string): number | null => {
 // time by design: clicking a row replaces the previous one, wherever it lives).
 // localStorage so a leftover box from the last session is still found and
 // replaced, not orphaned.
-const TRADE_LIST_BOX_KEY = "auto-trader.tradeListBox";
+const TRADE_LIST_BOX_KEY = "chartkar.tradeListBox";
 
 export function useTradeBoxJump({
   readyRef,

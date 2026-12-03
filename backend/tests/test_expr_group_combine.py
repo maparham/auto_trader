@@ -7,11 +7,11 @@ carries its own conjunction. An empty group still never fires, in either mode.
 
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle
-from auto_trader.strategy.base import Context
-from auto_trader.strategy.expr.evaluate import compile_row
-from auto_trader.strategy.expr.parser import parse
-from auto_trader.strategy.expr.strategy import ExprRuleStrategy
+from chartkar.core.models import Candle
+from chartkar.strategy.base import Context
+from chartkar.strategy.expr.evaluate import compile_row
+from chartkar.strategy.expr.parser import parse
+from chartkar.strategy.expr.strategy import ExprRuleStrategy
 
 
 def _candles(closes):

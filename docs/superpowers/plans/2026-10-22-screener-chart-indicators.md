@@ -34,7 +34,7 @@
 ### Task 1: Instances in the screen evaluator
 
 **Files:**
-- Modify: `backend/auto_trader/core/screen_eval.py`
+- Modify: `backend/chartkar/core/screen_eval.py`
 - Test: `backend/tests/test_screen_eval.py`
 
 **Interfaces:**
@@ -104,7 +104,7 @@ Expected: the new tests FAIL (`compile_screen() takes 2 positional arguments`).
 
 In `screen_eval.py`:
 - Module docstring: replace "Screens have no chart panes and fetch no higher timeframes, so `@tf` pins and pane references are refused at compile time rather than misjudged." with "Screens fetch no higher timeframes, so `@tf` pins and panes pinned to a timeframe in their settings are refused at compile time rather than misjudged. Pane references resolve against the screen's own `indicators` map."
-- Imports: `from auto_trader.indicators.registry import ResolvedInstance, resolve_instances`.
+- Imports: `from chartkar.indicators.registry import ResolvedInstance, resolve_instances`.
 - Add `instances: dict[str, ResolvedInstance]` as the last field of `CompiledScreen`.
 - Replace `_refuse_unsupported` and add the message rewrite:
 
@@ -169,7 +169,7 @@ Expected: all PASS, including every pre-existing test.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/screen_eval.py backend/tests/test_screen_eval.py
+git add backend/chartkar/core/screen_eval.py backend/tests/test_screen_eval.py
 git commit -m "feat(screener): resolve chart indicator instances in screen expressions"
 ```
 
@@ -178,7 +178,7 @@ git commit -m "feat(screener): resolve chart indicator instances in screen expre
 ### Task 2: Indicators on the run/save bodies, compute cap
 
 **Files:**
-- Modify: `backend/auto_trader/api/routers/screens.py`, `backend/auto_trader/api/screen_jobs.py`
+- Modify: `backend/chartkar/api/routers/screens.py`, `backend/chartkar/api/screen_jobs.py`
 - Test: `backend/tests/test_api_screens.py`, `backend/tests/test_screen_jobs.py`
 
 **Interfaces:**
@@ -242,7 +242,7 @@ Append to `tests/test_screen_jobs.py`:
 ```python
 def test_compute_cap_bounds_concurrent_judges(monkeypatch):
     import threading
-    import auto_trader.api.screen_jobs as sj
+    import chartkar.api.screen_jobs as sj
     live, peak, lock = [0], [0], threading.Lock()
     real = sj.judge
 
@@ -271,7 +271,7 @@ def test_compute_cap_bounds_concurrent_judges(monkeypatch):
 
 
 def test_cancel_stops_starting_judges(monkeypatch):
-    import auto_trader.api.screen_jobs as sj
+    import chartkar.api.screen_jobs as sj
     started = []
     real = sj.judge
 
@@ -306,8 +306,8 @@ Expected: the new tests FAIL.
 
 ```python
 import json
-from auto_trader.api.schemas import IndicatorInstanceDTO
-from auto_trader.indicators.registry import SERIES_INDICATORS, instance_type_of
+from chartkar.api.schemas import IndicatorInstanceDTO
+from chartkar.indicators.registry import SERIES_INDICATORS, instance_type_of
 
 _MAX_INDICATORS = 16
 _MAX_INDICATOR_BYTES = 32768
@@ -354,7 +354,7 @@ Expected: all PASS. `test_save_roundtrips_indicators` may still fail until Task 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/routers/screens.py backend/auto_trader/api/screen_jobs.py backend/tests/test_api_screens.py backend/tests/test_screen_jobs.py
+git add backend/chartkar/api/routers/screens.py backend/chartkar/api/screen_jobs.py backend/tests/test_api_screens.py backend/tests/test_screen_jobs.py
 git commit -m "feat(screener): accept an indicators map on screen runs and saves, cap judging"
 ```
 
@@ -363,7 +363,7 @@ git commit -m "feat(screener): accept an indicators map on screen runs and saves
 ### Task 3: Persist indicators with saved screens
 
 **Files:**
-- Modify: `backend/auto_trader/core/screen_store.py`
+- Modify: `backend/chartkar/core/screen_store.py`
 - Test: `backend/tests/test_screen_store.py`, `backend/tests/test_api_screens.py` (drop the xfail mark if Task 2 added one)
 
 **Interfaces:**
@@ -458,7 +458,7 @@ Expected: all PASS (remove any xfail mark from Task 2 first).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/screen_store.py backend/tests/test_screen_store.py backend/tests/test_api_screens.py
+git add backend/chartkar/core/screen_store.py backend/tests/test_screen_store.py backend/tests/test_api_screens.py
 git commit -m "feat(screener): store each saved screen's indicator settings"
 ```
 

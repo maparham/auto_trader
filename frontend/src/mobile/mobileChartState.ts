@@ -88,7 +88,7 @@ export function setMobileSymbol(
 // search, alerts enumeration, the trade tab (via setTradesAccount) and the
 // layout-mirror family (via setPersistBroker). Device-local (never synced),
 // mirroring desktop's active-account model — see DEVICE_LOCAL_FLAT_KEYS.
-export const MOBILE_ACCOUNT_KEY = "auto-trader.mobileAccount";
+export const MOBILE_ACCOUNT_KEY = "chartkar.mobileAccount";
 
 export const mobileAccount = new Signal<TradeAccount>(DEFAULT_ACCOUNT);
 

@@ -56,8 +56,8 @@ interface ChartSnapshot {
 }
 ```
 
-Storage: **one key per snapshot** — `auto-trader.snapshot.<id>` — plus an index key
-`auto-trader.snapshots` holding the ordered id list. Per-snapshot keys mean editing a
+Storage: **one key per snapshot** — `chartkar.snapshot.<id>` — plus an index key
+`chartkar.snapshots` holding the ordered id list. Per-snapshot keys mean editing a
 name or deleting one snapshot doesn't rewrite the whole gallery, and each key rides
 the existing backend mirror for cross-device sync. Thumbnails target tens of KB
 (JPEG, ~480px wide, includes overlays).

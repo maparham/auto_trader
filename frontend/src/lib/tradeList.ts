@@ -529,7 +529,7 @@ export interface SavedTradeList extends ParsedTradeList {
   createdAt: number; // ms epoch of the import
 }
 
-const LISTS_KEY = "auto-trader.tradeLists";
+const LISTS_KEY = "chartkar.tradeLists";
 // The panel's original one-slot save (pre-library). Folded into the library on
 // first read so an existing import isn't lost, then removed.
 const LEGACY_KEY = "at.tradeList.v1";
@@ -679,7 +679,7 @@ export function autoTfResolution(current: string, tradingDays: number): string |
 }
 
 // The toggle (default ON) rides the persist mirror like the library itself.
-const AUTO_TF_KEY = "auto-trader.tradeListAutoTf";
+const AUTO_TF_KEY = "chartkar.tradeListAutoTf";
 
 export function loadAutoTf(): boolean {
   return load<boolean>(AUTO_TF_KEY, true);
@@ -692,7 +692,7 @@ export function saveAutoTf(on: boolean): void {
 // Same-tab mode (default ON): a clicked symbol that isn't open anywhere reuses
 // ONE trade-list tab — each new symbol replaces the previous one — instead of
 // piling up a tab per symbol while browsing a long list.
-const SAME_TAB_KEY = "auto-trader.tradeListSameTab";
+const SAME_TAB_KEY = "chartkar.tradeListSameTab";
 
 export function loadSameTab(): boolean {
   return load<boolean>(SAME_TAB_KEY, true);

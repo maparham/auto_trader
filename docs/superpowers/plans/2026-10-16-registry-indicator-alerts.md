@@ -44,8 +44,8 @@
 ### Task 1: MA and EMA panes in the registry
 
 **Files:**
-- Create: `backend/auto_trader/indicators/ma.py`
-- Modify: `backend/auto_trader/indicators/registry.py` (imports; two entries in `SERIES_INDICATORS`)
+- Create: `backend/chartkar/indicators/ma.py`
+- Modify: `backend/chartkar/indicators/registry.py` (imports; two entries in `SERIES_INDICATORS`)
 - Create: `frontend/src/lib/indicators/maParity.test.ts`
 - Create (generated): `backend/tests/fixtures/indicator_parity/ma_pane.json`
 - Create: `backend/tests/test_ma_pane.py`
@@ -61,7 +61,7 @@
 ```ts
 // Writes (UPDATE_PARITY=1) or checks backend/tests/fixtures/indicator_parity/ma_pane.json:
 // the chart's own computeMa output for the MA pane options the backend port
-// (backend/auto_trader/indicators/ma.py) must reproduce.
+// (backend/chartkar/indicators/ma.py) must reproduce.
 import { describe, it, expect, vi } from "vitest";
 import { readFileSync, writeFileSync } from "node:fs";
 vi.mock("klinecharts", () => ({
@@ -144,9 +144,9 @@ from pathlib import Path
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.ma import ma_outputs, ma_warmup, parse_ma_config
-from auto_trader.indicators.registry import SERIES_INDICATORS
+from chartkar.core.models import Candle
+from chartkar.indicators.ma import ma_outputs, ma_warmup, parse_ma_config
+from chartkar.indicators.registry import SERIES_INDICATORS
 
 FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "indicator_parity" / "ma_pane.json").read_text())
 CANDLES = [
@@ -194,11 +194,11 @@ def test_warmup():
 - [ ] **Step 4: Run it to make sure it fails**
 
 Run: `cd backend && .venv/bin/python -m pytest tests/test_ma_pane.py -q`
-Expected: FAIL with `ModuleNotFoundError: No module named 'auto_trader.indicators.ma'`.
+Expected: FAIL with `ModuleNotFoundError: No module named 'chartkar.indicators.ma'`.
 
 - [ ] **Step 5: Implement `ma.py`**
 
-`backend/auto_trader/indicators/ma.py`:
+`backend/chartkar/indicators/ma.py`:
 
 ```python
 """EMA / MA panes (registry types `EMA` and `MA`). Mirrors the chart-timeframe
@@ -212,9 +212,9 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.core import PRICE_SOURCES, ema_series, sma_series
-from auto_trader.indicators.slope import MA_KINDS, ma_base
+from chartkar.core.models import Candle
+from chartkar.indicators.core import PRICE_SOURCES, ema_series, sma_series
+from chartkar.indicators.slope import MA_KINDS, ma_base
 
 _SMOOTH_TYPES = ("sma", "ema")
 
@@ -328,7 +328,7 @@ If `MA_KINDS` is not importable from `slope.py`, define `MA_KINDS = ("ema", "sma
 
 - [ ] **Step 6: Register MA and EMA**
 
-In `backend/auto_trader/indicators/registry.py`, add `from functools import partial` and `from auto_trader.indicators import ma as _ma` to the imports, and these two entries to `SERIES_INDICATORS` (alphabetical position is not required):
+In `backend/chartkar/indicators/registry.py`, add `from functools import partial` and `from chartkar.indicators import ma as _ma` to the imports, and these two entries to `SERIES_INDICATORS` (alphabetical position is not required):
 
 ```python
     "EMA": IndicatorSeriesSpec(
@@ -355,7 +355,7 @@ Expected: PASS. If a registry test asserts the exact key set, add `"EMA"` and `"
 - [ ] **Step 8: Commit**
 
 ```bash
-git add backend/auto_trader/indicators/ma.py backend/auto_trader/indicators/registry.py \
+git add backend/chartkar/indicators/ma.py backend/chartkar/indicators/registry.py \
   backend/tests/test_ma_pane.py backend/tests/fixtures/indicator_parity/ma_pane.json \
   frontend/src/lib/indicators/maParity.test.ts
 # plus any registry test you had to touch, and ma.ts if you added an export
@@ -367,8 +367,8 @@ git commit -m "feat(indicators): MA and EMA panes in the series registry"
 ### Task 2: Alert metadata and the alert series module
 
 **Files:**
-- Create: `backend/auto_trader/indicators/alert_specs.py`
-- Create: `backend/auto_trader/indicators/alert_series.py`
+- Create: `backend/chartkar/indicators/alert_specs.py`
+- Create: `backend/chartkar/indicators/alert_series.py`
 - Create: `backend/tests/test_alert_specs.py`
 
 **Interfaces:**
@@ -388,13 +388,13 @@ from pathlib import Path
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.alert_series import (
+from chartkar.core.models import Candle
+from chartkar.indicators.alert_series import (
     MAX_WARMUP, IndicatorKey, compute, config_json, config_of, heavy, key_of, line_key, min_bars,
     projects_intrabar, sparse, warmup,
 )
-from auto_trader.indicators.alert_specs import ALERT_SPECS
-from auto_trader.indicators.registry import SERIES_INDICATORS
+from chartkar.indicators.alert_specs import ALERT_SPECS
+from chartkar.indicators.registry import SERIES_INDICATORS
 
 _VALUES = json.loads((Path(__file__).parent / "fixtures" / "indicator_parity" / "values.json").read_text())
 CANDLES = [
@@ -505,7 +505,7 @@ def test_key_of_reads_stored_params():
 - [ ] **Step 2: Run them to make sure they fail**
 
 Run: `cd backend && .venv/bin/python -m pytest tests/test_alert_specs.py -q`
-Expected: FAIL with `ModuleNotFoundError: No module named 'auto_trader.indicators.alert_series'`.
+Expected: FAIL with `ModuleNotFoundError: No module named 'chartkar.indicators.alert_series'`.
 
 - [ ] **Step 3: Implement `alert_specs.py`**
 
@@ -522,10 +522,10 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from auto_trader.core.alert_bars import candle_ms
-from auto_trader.core.models import Candle
-from auto_trader.indicators.registry import SERIES_INDICATORS
-from auto_trader.indicators.trendlines import TL_NEAREST, TrendLine, compute_trendlines, project_at
+from chartkar.core.alert_bars import candle_ms
+from chartkar.core.models import Candle
+from chartkar.indicators.registry import SERIES_INDICATORS
+from chartkar.indicators.trendlines import TL_NEAREST, TrendLine, compute_trendlines, project_at
 
 EVENT_LEVEL = 0.5  # a 0/1 event crosses up through this on the bar it fires
 
@@ -738,11 +738,11 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
 
-from auto_trader.core.alert_bars import candle_ms
-from auto_trader.core.candle_aggregate import resolution_seconds
-from auto_trader.core.models import Candle
-from auto_trader.indicators.alert_specs import ALERT_SPECS
-from auto_trader.indicators.registry import SERIES_INDICATORS
+from chartkar.core.alert_bars import candle_ms
+from chartkar.core.candle_aggregate import resolution_seconds
+from chartkar.core.models import Candle
+from chartkar.indicators.alert_specs import ALERT_SPECS
+from chartkar.indicators.registry import SERIES_INDICATORS
 
 SEED_CAP = 2000
 MAX_WARMUP = SEED_CAP - 50
@@ -853,7 +853,7 @@ Expected: PASS. If `test_config_round_trips_through_json` fails for one type, fi
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/indicators/alert_specs.py backend/auto_trader/indicators/alert_series.py backend/tests/test_alert_specs.py
+git add backend/chartkar/indicators/alert_specs.py backend/chartkar/indicators/alert_series.py backend/tests/test_alert_specs.py
 git commit -m "feat(alerts): alert metadata and series view over the indicator registry"
 ```
 
@@ -862,10 +862,10 @@ git commit -m "feat(alerts): alert metadata and series view over the indicator r
 ### Task 3: Indicator alerts run on the registry
 
 **Files:**
-- Modify: `backend/auto_trader/core/alert_kinds.py` (imports, `IndicatorKind`, new `upgrade_params`, `LineKind.indicator_key` import source)
-- Modify: `backend/auto_trader/core/alert_indicators.py` (imports, `_off_loop`, `values()`)
-- Modify: `backend/auto_trader/core/alert_engine.py:49` (import `IndicatorKey` from `alert_series`)
-- Delete: `backend/auto_trader/indicators/alertable.py`, `backend/tests/test_alertable.py`
+- Modify: `backend/chartkar/core/alert_kinds.py` (imports, `IndicatorKind`, new `upgrade_params`, `LineKind.indicator_key` import source)
+- Modify: `backend/chartkar/core/alert_indicators.py` (imports, `_off_loop`, `values()`)
+- Modify: `backend/chartkar/core/alert_engine.py:49` (import `IndicatorKey` from `alert_series`)
+- Delete: `backend/chartkar/indicators/alertable.py`, `backend/tests/test_alertable.py`
 - Modify: `backend/tests/test_indicator_parity.py` (drop the two alertable tests and the `alertable` import)
 - Modify: `backend/tests/test_alert_kinds.py`, `backend/tests/test_alert_indicators.py`, `backend/tests/test_alert_engine.py`, `backend/tests/test_telegram_rich_alerts.py` (convert indicator params to the new shape)
 
@@ -882,9 +882,9 @@ import json
 
 import pytest
 
-from auto_trader.core.alert_kinds import INDICATOR, upgrade_params
-from auto_trader.indicators.alert_series import config_json
-from auto_trader.indicators.registry import SERIES_INDICATORS
+from chartkar.core.alert_kinds import INDICATOR, upgrade_params
+from chartkar.indicators.alert_series import config_json
+from chartkar.indicators.registry import SERIES_INDICATORS
 
 
 def _new(type_="RSI", calc=(14,), ext=None, output="value", **kw):
@@ -984,7 +984,7 @@ def test_upgrade_unknown_legacy_indicator_is_a_value_error():
 
 def test_step_level_close_cross_is_prev_close_vs_prev_value():
     from datetime import datetime, timezone
-    from auto_trader.core.models import Candle
+    from chartkar.core.models import Candle
     p = _new("SR_LEVELS", (), {}, "support", target="price", value=None)
     INDICATOR.validate(p, lambda: True)
     t = datetime(2026, 1, 1, tzinfo=timezone.utc)
@@ -1000,13 +1000,13 @@ Expected: FAIL with `ImportError: cannot import name 'upgrade_params'`.
 
 - [ ] **Step 3: Rewrite `IndicatorKind` and add `upgrade_params`**
 
-In `backend/auto_trader/core/alert_kinds.py` replace the `alertable` import with:
+In `backend/chartkar/core/alert_kinds.py` replace the `alertable` import with:
 
 ```python
-from auto_trader.indicators.alert_series import MAX_WARMUP, IndicatorKey, config_json, config_of, key_of, line_key
-from auto_trader.indicators.alert_specs import ALERT_SPECS, EVENT_LEVEL
-from auto_trader.indicators.registry import SERIES_INDICATORS
-from auto_trader.indicators.trendlines import TL_NEAREST
+from chartkar.indicators.alert_series import MAX_WARMUP, IndicatorKey, config_json, config_of, key_of, line_key
+from chartkar.indicators.alert_specs import ALERT_SPECS, EVENT_LEVEL
+from chartkar.indicators.registry import SERIES_INDICATORS
+from chartkar.indicators.trendlines import TL_NEAREST
 ```
 
 Add above `class IndicatorKind`:
@@ -1186,10 +1186,10 @@ class IndicatorKind:
 
 - [ ] **Step 4: Switch the hub and the engine**
 
-In `backend/auto_trader/core/alert_indicators.py`:
+In `backend/chartkar/core/alert_indicators.py`:
 
 ```python
-from auto_trader.indicators.alert_series import (
+from chartkar.indicators.alert_series import (
     SEED_CAP, IndicatorKey, compute, heavy, min_bars, projects_intrabar, sparse, warmup,
 )
 ```
@@ -1215,21 +1215,21 @@ In `IndicatorHub.values()` replace the `if ind.indicator == "TRENDLINES":` block
             return st.closed_vals[ind]
 ```
 
-Update the module docstring's `indicators.alertable.compute` mention to `indicators.alert_series.compute`. In `backend/auto_trader/core/alert_engine.py:49` import `IndicatorKey` from `auto_trader.indicators.alert_series`.
+Update the module docstring's `indicators.alertable.compute` mention to `indicators.alert_series.compute`. In `backend/chartkar/core/alert_engine.py:49` import `IndicatorKey` from `chartkar.indicators.alert_series`.
 
 - [ ] **Step 5: Delete the alertable module and its tests**
 
 ```bash
-git rm backend/auto_trader/indicators/alertable.py backend/tests/test_alertable.py
+git rm backend/chartkar/indicators/alertable.py backend/tests/test_alertable.py
 ```
 
-In `backend/tests/test_indicator_parity.py` delete `test_alertable_registry_matches_frontend`, `test_alertable_values_match_frontend`, the `_ALERTABLE_VALUES`/`_ALERTABLE_CANDLES` module globals and the `from auto_trader.indicators.alertable import ...` line (Task 4 moves the values check into the migration test).
+In `backend/tests/test_indicator_parity.py` delete `test_alertable_registry_matches_frontend`, `test_alertable_values_match_frontend`, the `_ALERTABLE_VALUES`/`_ALERTABLE_CANDLES` module globals and the `from chartkar.indicators.alertable import ...` line (Task 4 moves the values check into the migration test).
 
-Then: `cd backend && grep -rn "alertable" auto_trader tests scripts` must print nothing except comments you then fix.
+Then: `cd backend && grep -rn "alertable" chartkar tests scripts` must print nothing except comments you then fix.
 
 - [ ] **Step 6: Convert the existing indicator-alert tests**
 
-In `test_alert_kinds.py`, `test_alert_indicators.py`, `test_alert_engine.py`, `test_telegram_rich_alerts.py`, every indicator alert built in the old shape (`"indicator": ..., "calcParams": ..., "config": ..., "line": "value"`) is converted by wrapping the params dict in `upgrade_params(...)` (import it from `auto_trader.core.alert_kinds`), and every hub key built as `IndicatorKey("MA", (20,), (("maType","sma"),("source","close")))` (old 3-tuple form) is replaced by `key_of(upgrade_params(<the matching params>))` from `alert_series`. Do not change what a test asserts, except:
+In `test_alert_kinds.py`, `test_alert_indicators.py`, `test_alert_engine.py`, `test_telegram_rich_alerts.py`, every indicator alert built in the old shape (`"indicator": ..., "calcParams": ..., "config": ..., "line": "value"`) is converted by wrapping the params dict in `upgrade_params(...)` (import it from `chartkar.core.alert_kinds`), and every hub key built as `IndicatorKey("MA", (20,), (("maType","sma"),("source","close")))` (old 3-tuple form) is replaced by `key_of(upgrade_params(<the matching params>))` from `alert_series`. Do not change what a test asserts, except:
 - assertions on seed sizes (`need + 50`) now expect `SEED_CAP` (plan ruling 3);
 - assertions that a TRENDLINES alert's label is "Trendlines nearest (1H)" stay as they are.
 
@@ -1243,8 +1243,8 @@ Expected: PASS except `test_alerts_api.py` cases that POST the old shape; conver
 - [ ] **Step 8: Commit**
 
 ```bash
-git add backend/auto_trader/core/alert_kinds.py backend/auto_trader/core/alert_indicators.py \
-  backend/auto_trader/core/alert_engine.py backend/tests/test_alert_kinds.py \
+git add backend/chartkar/core/alert_kinds.py backend/chartkar/core/alert_indicators.py \
+  backend/chartkar/core/alert_engine.py backend/tests/test_alert_kinds.py \
   backend/tests/test_alert_indicators.py backend/tests/test_alert_engine.py \
   backend/tests/test_telegram_rich_alerts.py backend/tests/test_indicator_parity.py backend/tests/test_alerts_api.py
 git commit -m "feat(alerts): indicator alerts evaluate through the series registry"
@@ -1255,9 +1255,9 @@ git commit -m "feat(alerts): indicator alerts evaluate through the series regist
 ### Task 4: Migrate stored alerts and history
 
 **Files:**
-- Modify: `backend/auto_trader/core/alert_store.py` (migration step 2)
-- Modify: `backend/auto_trader/api/alert_hooks.py` (`_rearm`)
-- Modify: `backend/auto_trader/api/routers/alerts.py` (`get_triggered`)
+- Modify: `backend/chartkar/core/alert_store.py` (migration step 2)
+- Modify: `backend/chartkar/api/alert_hooks.py` (`_rearm`)
+- Modify: `backend/chartkar/api/routers/alerts.py` (`get_triggered`)
 - Create: `backend/tests/test_alert_registry_migration.py`
 
 **Interfaces:**
@@ -1274,10 +1274,10 @@ from pathlib import Path
 
 import pytest
 
-from auto_trader.core.alert_kinds import upgrade_params
-from auto_trader.core.alert_store import AlertStore
-from auto_trader.core.models import Candle
-from auto_trader.indicators.alert_series import compute, key_of
+from chartkar.core.alert_kinds import upgrade_params
+from chartkar.core.alert_store import AlertStore
+from chartkar.core.models import Candle
+from chartkar.indicators.alert_series import compute, key_of
 
 _VALUES = json.loads((Path(__file__).parent / "fixtures" / "indicator_parity" / "values.json").read_text())
 CANDLES = [
@@ -1345,7 +1345,7 @@ def _migrate_indicator_params(conn: sqlite3.Connection) -> None:
     # Indicator alerts move to the series-registry shape ({type, config,
     # output}); see core/alert_kinds.upgrade_params. A row that cannot be
     # upgraded is left as is and logged, never dropped.
-    from auto_trader.core.alert_kinds import upgrade_params
+    from chartkar.core.alert_kinds import upgrade_params
 
     rows = conn.execute("SELECT user_id, id, params FROM alerts WHERE kind = 'indicator'").fetchall()
     for user_id, alert_id, raw in rows:
@@ -1370,7 +1370,7 @@ In `api/alert_hooks.py` `_rearm`, before `ALERT_STORE.create`:
         row = {**row, "params": upgrade_params(row["params"])}
 ```
 
-(import `upgrade_params` from `auto_trader.core.alert_kinds`). In `api/routers/alerts.py` `get_triggered`, after parsing `e["alert"]`:
+(import `upgrade_params` from `chartkar.core.alert_kinds`). In `api/routers/alerts.py` `get_triggered`, after parsing `e["alert"]`:
 
 ```python
         a = e["alert"]
@@ -1392,8 +1392,8 @@ Expected: PASS.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/core/alert_store.py backend/auto_trader/api/alert_hooks.py \
-  backend/auto_trader/api/routers/alerts.py backend/tests/test_alert_registry_migration.py backend/tests/test_alerts_api.py
+git add backend/chartkar/core/alert_store.py backend/chartkar/api/alert_hooks.py \
+  backend/chartkar/api/routers/alerts.py backend/tests/test_alert_registry_migration.py backend/tests/test_alerts_api.py
 git commit -m "feat(alerts): migrate stored indicator alerts to the registry shape"
 ```
 
@@ -1402,8 +1402,8 @@ git commit -m "feat(alerts): migrate stored indicator alerts to the registry sha
 ### Task 5: Hub one-off values
 
 **Files:**
-- Modify: `backend/auto_trader/core/alert_indicators.py` (new `peek`)
-- Modify: `backend/auto_trader/core/alert_engine.py` (new `peek_values`)
+- Modify: `backend/chartkar/core/alert_indicators.py` (new `peek`)
+- Modify: `backend/chartkar/core/alert_engine.py` (new `peek_values`)
 - Test: `backend/tests/test_alert_indicators.py`
 
 **Interfaces:**
@@ -1414,8 +1414,8 @@ git commit -m "feat(alerts): migrate stored indicator alerts to the registry sha
 Add to `test_alert_indicators.py` (it already defines `H`, `KEY`, `c()`, `FakeLoader`, `make()` and imports `Sample`; Task 3 converted its `SMA3`/`SMA5` keys):
 
 ```python
-from auto_trader.core.alert_kinds import upgrade_params
-from auto_trader.indicators.alert_series import key_of
+from chartkar.core.alert_kinds import upgrade_params
+from chartkar.indicators.alert_series import key_of
 
 RSI3 = key_of(upgrade_params({"indicator": "RSI", "calcParams": [3], "config": {"source": "close"},
                               "line": "value", "timeframe": "HOUR"}))
@@ -1519,7 +1519,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/alert_indicators.py backend/auto_trader/core/alert_engine.py backend/tests/test_alert_indicators.py
+git add backend/chartkar/core/alert_indicators.py backend/chartkar/core/alert_engine.py backend/tests/test_alert_indicators.py
 git commit -m "feat(alerts): one-off indicator values from the alert hub"
 ```
 
@@ -1528,8 +1528,8 @@ git commit -m "feat(alerts): one-off indicator values from the alert hub"
 ### Task 6: API: describe, alertable types, labels, patch semantics
 
 **Files:**
-- Modify: `backend/auto_trader/api/routers/alerts.py`
-- Modify: `backend/auto_trader/api/schemas.py` (if request bodies live there; else define in the router like the existing bodies)
+- Modify: `backend/chartkar/api/routers/alerts.py`
+- Modify: `backend/chartkar/api/schemas.py` (if request bodies live there; else define in the router like the existing bodies)
 - Modify: `backend/scripts/alert_probe.py:76-86`
 - Modify: `CLAUDE.md` (## Alerts)
 - Test: `backend/tests/test_alerts_api.py`
@@ -1632,10 +1632,10 @@ Expected: the new tests FAIL (404 on `/api/alerts/indicators` and `/describe`, n
 In `api/routers/alerts.py`:
 
 ```python
-from auto_trader.core.alert_kinds import INDICATOR, upgrade_params
-from auto_trader.indicators.alert_series import IndicatorKey, config_json, config_of
-from auto_trader.indicators.alert_specs import ALERT_SPECS
-from auto_trader.indicators.registry import SERIES_INDICATORS
+from chartkar.core.alert_kinds import INDICATOR, upgrade_params
+from chartkar.indicators.alert_series import IndicatorKey, config_json, config_of
+from chartkar.indicators.alert_specs import ALERT_SPECS
+from chartkar.indicators.registry import SERIES_INDICATORS
 
 
 def _decorate(row: dict) -> dict:
@@ -1706,7 +1706,7 @@ async def describe_alert(request: Request, body: DescribeBody) -> dict[str, Any]
     }
 ```
 
-Use the module's existing imports for `_tf` (`auto_trader.core.timeframe`), `resolution_seconds`, `log` and `json` (add any that are missing). Register the two new routes ABOVE `@router.patch("/api/alerts/{alert_id}")` and `@router.delete(...)` so the path parameter route cannot shadow them.
+Use the module's existing imports for `_tf` (`chartkar.core.timeframe`), `resolution_seconds`, `log` and `json` (add any that are missing). Register the two new routes ABOVE `@router.patch("/api/alerts/{alert_id}")` and `@router.delete(...)` so the path parameter route cannot shadow them.
 
 Wrap the return value of `list_alerts` rows, `create_alert` and `patch_alert` with `_decorate(...)`.
 
@@ -1759,8 +1759,8 @@ Expected: PASS.
 - [ ] **Step 7: Commit**
 
 ```bash
-git add backend/auto_trader/api/routers/alerts.py backend/scripts/alert_probe.py backend/tests/test_alerts_api.py CLAUDE.md
-# plus backend/auto_trader/api/schemas.py if you put DescribeBody there
+git add backend/chartkar/api/routers/alerts.py backend/scripts/alert_probe.py backend/tests/test_alerts_api.py CLAUDE.md
+# plus backend/chartkar/api/schemas.py if you put DescribeBody there
 git commit -m "feat(alerts): describe endpoint, alertable types and labels for indicator alerts"
 ```
 

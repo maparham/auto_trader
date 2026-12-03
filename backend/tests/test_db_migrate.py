@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from auto_trader.core.db_migrate import run_migrations, table_columns
+from chartkar.core.db_migrate import run_migrations, table_columns
 
 
 def _mem() -> sqlite3.Connection:

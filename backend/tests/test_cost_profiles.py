@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from auto_trader.core.cost_profiles import CostProfileStore
+from chartkar.core.cost_profiles import CostProfileStore
 
 
 @pytest.fixture

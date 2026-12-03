@@ -1,8 +1,8 @@
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle
-from auto_trader.strategy.expr.evaluate import compile_row
-from auto_trader.strategy.expr.parser import parse
+from chartkar.core.models import Candle
+from chartkar.strategy.expr.evaluate import compile_row
+from chartkar.strategy.expr.parser import parse
 
 
 def _candles(closes):

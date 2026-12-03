@@ -12,9 +12,9 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-import auto_trader.api.routers.backtest as bt
-from auto_trader.api.app import app
-from auto_trader.core.wfo_store import WfoStore
+import chartkar.api.routers.backtest as bt
+from chartkar.api.app import app
+from chartkar.core.wfo_store import WfoStore
 
 client = TestClient(app)
 

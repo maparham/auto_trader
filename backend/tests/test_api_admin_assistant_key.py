@@ -9,11 +9,11 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-import auto_trader.api.routers.admin as admin_router
-import auto_trader.core.assistant_key_store as key_store_mod
-from auto_trader.api.app import app
-from auto_trader.config import AssistantConfig
-from auto_trader.core.assistant_client import AssistantClient
+import chartkar.api.routers.admin as admin_router
+import chartkar.core.assistant_key_store as key_store_mod
+from chartkar.api.app import app
+from chartkar.config import AssistantConfig
+from chartkar.core.assistant_client import AssistantClient
 
 client = TestClient(app)
 
@@ -144,7 +144,7 @@ def test_override_enables_a_server_with_no_env_key():
 
 
 def test_non_admin_is_refused(monkeypatch):
-    from auto_trader.api import deps
+    from chartkar.api import deps
 
     monkeypatch.setattr(deps, "request_is_admin", lambda request: False)
     assert client.get("/api/admin/assistant").status_code == 403

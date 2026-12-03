@@ -1,7 +1,7 @@
 """OOS stitching, walk-forward efficiency, and the aggregate robustness block."""
 import datetime as dt
 
-from auto_trader.api.wfo_stitch import aggregate, annualized_rate, fold_wfe, stitch
+from chartkar.api.wfo_stitch import aggregate, annualized_rate, fold_wfe, stitch
 
 YEAR = 31_557_600
 
@@ -59,14 +59,14 @@ def test_aggregate_block():
 
 
 def test_fold_excess_subtracts_null_return():
-    from auto_trader.api.wfo_stitch import fold_excess
+    from chartkar.api.wfo_stitch import fold_excess
 
     assert fold_excess({"return_pct": 5.0}, {"return_pct": 3.0}) == 2.0
     assert fold_excess({"return_pct": -1.0}, {"return_pct": 2.5}) == -3.5
 
 
 def test_fold_excess_none_when_either_missing():
-    from auto_trader.api.wfo_stitch import fold_excess
+    from chartkar.api.wfo_stitch import fold_excess
 
     assert fold_excess(None, {"return_pct": 3.0}) is None
     assert fold_excess({"return_pct": 5.0}, None) is None
@@ -84,7 +84,7 @@ def test_aggregate_excess_fields():
          "excess_return_pct": 4.0},
         {"oos_metrics": None, "wfe": None, "excess_return_pct": None},
     ]
-    from auto_trader.api.wfo_stitch import aggregate
+    from chartkar.api.wfo_stitch import aggregate
     block = aggregate(folds, {}, {}, None, oos_trades_total=0)
     assert block["median_fold_excess_pct"] == 2.0   # median of [2, -3, 4]
     assert block["pct_folds_beating_null"] == round(2 / 3, 4)  # None fold excluded
@@ -92,7 +92,7 @@ def test_aggregate_excess_fields():
 
 def test_aggregate_excess_fields_all_missing():
     folds = [{"oos_metrics": None, "wfe": None, "excess_return_pct": None}]
-    from auto_trader.api.wfo_stitch import aggregate
+    from chartkar.api.wfo_stitch import aggregate
     block = aggregate(folds, {}, {}, None, oos_trades_total=0)
     assert block["median_fold_excess_pct"] is None
     assert block["pct_folds_beating_null"] is None

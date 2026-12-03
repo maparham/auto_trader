@@ -3,7 +3,7 @@ import asyncio
 
 import pytest
 
-from auto_trader.core.pattern_preset_store import PatternPresetStore
+from chartkar.core.pattern_preset_store import PatternPresetStore
 
 BARS = [{"ts": 1000 + i * 60, "o": 1.0, "h": 2.0, "l": 0.5, "c": 1.5} for i in range(20)]
 

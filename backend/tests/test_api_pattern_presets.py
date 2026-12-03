@@ -7,11 +7,11 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from httpx import ASGITransport, AsyncClient
 
-from auto_trader.api.app import app
-from auto_trader.api.routers import pattern_presets
-from auto_trader.core import pattern_preset_store
-from auto_trader.core.pattern_scan import prefix_sums
-from auto_trader.core.pattern_series import PATTERN_SERIES, Series
+from chartkar.api.app import app
+from chartkar.api.routers import pattern_presets
+from chartkar.core import pattern_preset_store
+from chartkar.core.pattern_scan import prefix_sums
+from chartkar.core.pattern_series import PATTERN_SERIES, Series
 
 client = TestClient(app)
 
@@ -187,7 +187,7 @@ class TestScan:
         # reach the lock acquire before either finishes: exactly one must win
         # (200-shaped result) and the other must be bounced (409), never both.
         from starlette.requests import Request
-        from auto_trader.api.schemas import (
+        from chartkar.api.schemas import (
             PatternScanChartDTO, PatternScanFamilyDTO, PatternScanRequest,
         )
 

@@ -20,7 +20,7 @@
 - Visuals: light theme first, flat (no box-shadows), content-sized controls, dismiss-on-outside-click for menus/popovers.
 - Always use the shared `Tooltip` (`frontend/src/components/Tooltip.tsx`) / `InfoTip` components, never `title=`.
 - Preserve existing aria-labels and menu item names; tests select by them.
-- Test command: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run <file>`. Type check: `cd /Users/mahmoudparham/auto_trader/frontend && npx tsc -b`.
+- Test command: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run <file>`. Type check: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx tsc -b`.
 - `RuleGroupSection`, `RiskSection`, `StrategyParams` are also rendered by `LiveTradingPanel.tsx` (without the `sweep` prop). Never make `sweep` required; every change must keep the sweep-less render identical in behavior.
 - Commit trailer for every commit:
   `Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>`
@@ -100,7 +100,7 @@ Note: `NumberField` commits on change of its inner input; if the `From` assertio
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/components/RangeChip.test.tsx`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/components/RangeChip.test.tsx`
 Expected: FAIL — `Cannot find module './RangeChip'`.
 
 - [ ] **Step 3: Implement `RangeChip`**
@@ -262,13 +262,13 @@ Check `--accent-text`, `--surface-2`, `--neg` exist in `App.css` `:root` (they a
 
 - [ ] **Step 5: Run tests, verify pass**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/components/RangeChip.test.tsx`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/components/RangeChip.test.tsx`
 Expected: PASS (5 tests).
 
 - [ ] **Step 6: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader && git add frontend/src/components/RangeChip.tsx frontend/src/components/RangeChip.test.tsx frontend/src/App.css && git commit -m "feat(backtest-ui): RangeChip in-place swept-range editor"
+cd /Users/mahmoudparham/projects/chartkar && git add frontend/src/components/RangeChip.tsx frontend/src/components/RangeChip.test.tsx frontend/src/App.css && git commit -m "feat(backtest-ui): RangeChip in-place swept-range editor"
 ```
 
 ---
@@ -324,13 +324,13 @@ Open `frontend/src/components/StrategyParams.test.tsx`. Any assertion that finds
 
 - [ ] **Step 3: Run tests**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/components/StrategyParams.test.tsx src/components/RangeChip.test.tsx`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/components/StrategyParams.test.tsx src/components/RangeChip.test.tsx`
 Expected: PASS.
 
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader && git add -A frontend/src/components && git commit -m "feat(backtest-ui): strategy params sweep via RangeChip, no injected row"
+cd /Users/mahmoudparham/projects/chartkar && git add -A frontend/src/components && git commit -m "feat(backtest-ui): strategy params sweep via RangeChip, no injected row"
 ```
 
 ---
@@ -427,13 +427,13 @@ Keep the operator list-axis chips block above it (it is a `list` axis, not a ran
 
 - [ ] **Step 4: Run the modal tests**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/BacktestSettingsModal.test.tsx`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/BacktestSettingsModal.test.tsx`
 Expected: PASS. If a test asserted the old `sweep-axis-row` under a rule, update it to find the chip (`getByRole("button", { name: /sweep .*: .* to .* step/i })`).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader && git add frontend/src/BacktestSettingsModal.tsx frontend/src/BacktestSettingsModal.test.tsx && git commit -m "feat(backtest-ui): rule-field sweeps edit in place via RangeChip"
+cd /Users/mahmoudparham/projects/chartkar && git add frontend/src/BacktestSettingsModal.tsx frontend/src/BacktestSettingsModal.test.tsx && git commit -m "feat(backtest-ui): rule-field sweeps edit in place via RangeChip"
 ```
 
 ---
@@ -485,20 +485,20 @@ For ATR sites keep the length input rendered in both branches (only `mult` is sw
 - [ ] **Step 2: Delete `SweepAxisRow`**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader && grep -rn "SweepAxisRow" frontend/src --include='*.tsx' --include='*.ts'
+cd /Users/mahmoudparham/projects/chartkar && grep -rn "SweepAxisRow" frontend/src --include='*.tsx' --include='*.ts'
 ```
 
 Expected remaining hits: only the import in `BacktestSettingsModal.tsx` (line 63) and the file itself. Remove the import, then `git rm frontend/src/components/SweepAxisRow.tsx`. The `.sweep-axis-row` CSS class stays (the period-sweep row `bt-period-sweep`, time-window row, and operator-chips row still use it).
 
 - [ ] **Step 3: Type check + tests**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx tsc -b && npx vitest run src/BacktestSettingsModal.test.tsx src/components/StrategyParams.test.tsx`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx tsc -b && npx vitest run src/BacktestSettingsModal.test.tsx src/components/StrategyParams.test.tsx`
 Expected: clean build, tests PASS.
 
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader && git add -A frontend/src && git commit -m "feat(backtest-ui): risk sweeps via RangeChip; retire SweepAxisRow"
+cd /Users/mahmoudparham/projects/chartkar && git add -A frontend/src && git commit -m "feat(backtest-ui): risk sweeps via RangeChip; retire SweepAxisRow"
 ```
 
 ---
@@ -601,7 +601,7 @@ In `BacktestSettingsModal.test.tsx`:
 
 - [ ] **Step 5: Run tests**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/BacktestSettingsModal.test.tsx`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/BacktestSettingsModal.test.tsx`
 Expected: PASS.
 
 Also run the Live panel's tests (shared component): `npx vitest run src/LiveTradingPanel.test.tsx` (if the file exists; skip if not).
@@ -609,7 +609,7 @@ Also run the Live panel's tests (shared component): `npx vitest run src/LiveTrad
 - [ ] **Step 6: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader && git add -A frontend/src && git commit -m "feat(backtest-ui): two-line rule rows, actions consolidated into kebab"
+cd /Users/mahmoudparham/projects/chartkar && git add -A frontend/src && git commit -m "feat(backtest-ui): two-line rule rows, actions consolidated into kebab"
 ```
 
 ---
@@ -714,13 +714,13 @@ Add hover-reveal for the icon actions only (never hide the AND/OR state):
 
 - [ ] **Step 4: Tests + visual check**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/BacktestSettingsModal.test.tsx`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/BacktestSettingsModal.test.tsx`
 Expected: PASS. Tests that clicked the AND/OR buttons or the arm switch by role/name still pass (names unchanged: `role="switch"` + `Trade the long side`, buttons `AND`/`OR`).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader && git add -A frontend/src && git commit -m "feat(backtest-ui): compact segments, AND/OR in group header, inline arm switch"
+cd /Users/mahmoudparham/projects/chartkar && git add -A frontend/src && git commit -m "feat(backtest-ui): compact segments, AND/OR in group header, inline arm switch"
 ```
 
 ---
@@ -802,13 +802,13 @@ Replace the footer block with:
 - [ ] **Step 4: Update tests + run**
 
 Any test clicking the footer `Close` button must use the header close instead (`CloseButton` — find its aria-label in `components/` and target that). Then:
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/BacktestSettingsModal.test.tsx src/BacktestButton.test.tsx`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/BacktestSettingsModal.test.tsx src/BacktestButton.test.tsx`
 Expected: PASS (skip `BacktestButton.test.tsx` if it doesn't exist).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader && git add -A frontend/src && git commit -m "feat(backtest-ui): RunBar footer, primary Run, Close moves to header only"
+cd /Users/mahmoudparham/projects/chartkar && git add -A frontend/src && git commit -m "feat(backtest-ui): RunBar footer, primary Run, Close moves to header only"
 ```
 
 ---
@@ -908,13 +908,13 @@ Follow the existing `bt-split` splitter's pointer pattern if it differs (check `
 
 - [ ] **Step 4: Verify by hand + tests**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx tsc -b && npx vitest run src/BacktestSettingsModal.test.tsx`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx tsc -b && npx vitest run src/BacktestSettingsModal.test.tsx`
 Expected: clean, PASS. Then in the running dev app (do not start/kill the user's HMR servers if already running; use the existing one): open the backtest panel, drag the left edge both directions, double-click to reset, reload the page twice and confirm the width survives both reloads (the second reload is the prune trap).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader && git add -A frontend/src && git commit -m "feat(backtest-ui): drag left edge to resize panel, width persists device-local"
+cd /Users/mahmoudparham/projects/chartkar && git add -A frontend/src && git commit -m "feat(backtest-ui): drag left edge to resize panel, width persists device-local"
 ```
 
 ---
@@ -935,11 +935,11 @@ In the browser (existing dev server): configure 2 rule sweeps + 1 risk sweep, an
 
 - [ ] **Step 3: Full test suite + types**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx tsc -b && npx vitest run`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx tsc -b && npx vitest run`
 Expected: clean build, all tests PASS.
 
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader && git add -A frontend/src && git commit -m "polish(backtest-ui): results region typography + spacing consistency"
+cd /Users/mahmoudparham/projects/chartkar && git add -A frontend/src && git commit -m "polish(backtest-ui): results region typography + spacing consistency"
 ```

@@ -21,11 +21,11 @@
 ### Task 1: Aggregation core + derived registry (pure module)
 
 **Files:**
-- Create: `backend/auto_trader/core/candle_aggregate.py`
+- Create: `backend/chartkar/core/candle_aggregate.py`
 - Test: `backend/tests/test_candle_aggregate.py`
 
 **Interfaces:**
-- Consumes: `auto_trader.core.models.Candle`, `Resolution`.
+- Consumes: `chartkar.core.models.Candle`, `Resolution`.
 - Produces:
   - `BucketRule(base: Resolution, kind: str, group: int)` dataclass.
   - `DERIVED: dict[str, BucketRule]` — the seven tokens.
@@ -40,10 +40,10 @@
 # backend/tests/test_candle_aggregate.py
 from datetime import datetime, timezone
 
-from auto_trader.core.candle_aggregate import (
+from chartkar.core.candle_aggregate import (
     DERIVED, BucketRule, base_count_for, bucket_open, fold, is_derived,
 )
-from auto_trader.core.models import Candle, Resolution
+from chartkar.core.models import Candle, Resolution
 
 
 def _c(y, m, d, o, h, l, c, v=1.0):
@@ -134,12 +134,12 @@ def test_base_count_for():
 - [ ] **Step 2: Run tests to verify they fail**
 
 Run: `cd backend && python -m pytest tests/test_candle_aggregate.py -q`
-Expected: FAIL — `ModuleNotFoundError: auto_trader.core.candle_aggregate`.
+Expected: FAIL — `ModuleNotFoundError: chartkar.core.candle_aggregate`.
 
 - [ ] **Step 3: Write the module**
 
 ```python
-# backend/auto_trader/core/candle_aggregate.py
+# backend/chartkar/core/candle_aggregate.py
 """Aggregate native DAY/WEEK candles into higher "derived" timeframes.
 
 Derived resolutions (2W/3W/6W, 1M/2M/3M, 1Y) are NOT broker resolutions and
@@ -152,7 +152,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
-from auto_trader.core.models import Candle, Resolution
+from chartkar.core.models import Candle, Resolution
 
 _WEEK = 604800
 _MAX_BASE = 5000  # ceiling on a single base fetch (a derived chart never needs more)
@@ -245,7 +245,7 @@ Expected: PASS (10 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/candle_aggregate.py backend/tests/test_candle_aggregate.py
+git add backend/chartkar/core/candle_aggregate.py backend/tests/test_candle_aggregate.py
 git commit -m "feat(candles): pure aggregation core for derived timeframes"
 ```
 
@@ -254,7 +254,7 @@ git commit -m "feat(candles): pure aggregation core for derived timeframes"
 ### Task 2: Derived support in `/api/candles`
 
 **Files:**
-- Modify: `backend/auto_trader/api/app.py` (the `candles` handler, ~778-840)
+- Modify: `backend/chartkar/api/app.py` (the `candles` handler, ~778-840)
 - Test: `backend/tests/test_candles_derived.py`
 
 **Interfaces:**
@@ -268,8 +268,8 @@ git commit -m "feat(candles): pure aggregation core for derived timeframes"
 import asyncio
 from datetime import datetime, timezone
 
-from auto_trader.core.candle_aggregate import DERIVED, fold
-from auto_trader.core.models import Candle
+from chartkar.core.candle_aggregate import DERIVED, fold
+from chartkar.core.models import Candle
 
 
 def _day(y, m, d, o, h, l, c, v=1.0):
@@ -293,10 +293,10 @@ Expected: PASS for the anchor (it only imports Task 1). Then proceed to wire the
 
 - [ ] **Step 3: Wire the handler**
 
-In `backend/auto_trader/api/app.py`, add the import near the other core imports (top of file):
+In `backend/chartkar/api/app.py`, add the import near the other core imports (top of file):
 
 ```python
-from auto_trader.core.candle_aggregate import DERIVED, base_count_for, fold, is_derived
+from chartkar.core.candle_aggregate import DERIVED, base_count_for, fold, is_derived
 ```
 
 In the `candles` handler, immediately AFTER the `SECONDS_INTERVALS` block (line ~799) and BEFORE `resolution = _parse_resolution(resolution)`, insert the derived branch:
@@ -358,7 +358,7 @@ returns ≤12 monthly bars with calendar-month `time` values.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/app.py backend/tests/test_candles_derived.py
+git add backend/chartkar/api/app.py backend/tests/test_candles_derived.py
 git commit -m "feat(candles): serve derived timeframes from cached base bars"
 ```
 
@@ -367,8 +367,8 @@ git commit -m "feat(candles): serve derived timeframes from cached base bars"
 ### Task 3: Live streaming for derived timeframes
 
 **Files:**
-- Modify: `backend/auto_trader/core/candle_aggregate.py` (add streaming wrapper)
-- Modify: `backend/auto_trader/api/app.py` (the `ws_candles` handler, ~944-964)
+- Modify: `backend/chartkar/core/candle_aggregate.py` (add streaming wrapper)
+- Modify: `backend/chartkar/api/app.py` (the `ws_candles` handler, ~944-964)
 - Test: `backend/tests/test_candle_aggregate.py` (add stream tests)
 
 **Interfaces:**
@@ -381,7 +381,7 @@ git commit -m "feat(candles): serve derived timeframes from cached base bars"
 # append to backend/tests/test_candle_aggregate.py
 import pytest
 
-from auto_trader.core.candle_aggregate import aggregate_candle_stream
+from chartkar.core.candle_aggregate import aggregate_candle_stream
 
 
 class _Bar:  # stand-in for LiveBar (candle/bid/ask)
@@ -436,7 +436,7 @@ Expected: FAIL — `cannot import name 'aggregate_candle_stream'`.
 
 - [ ] **Step 3: Add the streaming wrapper**
 
-Append to `backend/auto_trader/core/candle_aggregate.py`:
+Append to `backend/chartkar/core/candle_aggregate.py`:
 
 ```python
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -483,10 +483,10 @@ Expected: PASS (all tests incl. the two stream tests).
 
 - [ ] **Step 5: Wire `ws_candles`**
 
-In `backend/auto_trader/api/app.py`, add to the existing aggregate import on the Task-2 line:
+In `backend/chartkar/api/app.py`, add to the existing aggregate import on the Task-2 line:
 
 ```python
-from auto_trader.core.candle_aggregate import (
+from chartkar.core.candle_aggregate import (
     DERIVED, aggregate_candle_stream, base_count_for, fold, is_derived,
 )
 ```
@@ -528,7 +528,7 @@ Expected: PASS, no regressions.
 - [ ] **Step 7: Commit**
 
 ```bash
-git add backend/auto_trader/core/candle_aggregate.py backend/auto_trader/api/app.py backend/tests/test_candle_aggregate.py
+git add backend/chartkar/core/candle_aggregate.py backend/chartkar/api/app.py backend/tests/test_candle_aggregate.py
 git commit -m "feat(candles): live streaming for derived timeframes"
 ```
 

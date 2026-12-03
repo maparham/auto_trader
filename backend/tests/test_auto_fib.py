@@ -7,8 +7,8 @@ from datetime import datetime, timezone
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.auto_fib import (
+from chartkar.core.models import Candle
+from chartkar.indicators.auto_fib import (
     AutoFibConfig,
     auto_fib_outputs,
     auto_fib_series,
@@ -18,7 +18,7 @@ from auto_trader.indicators.auto_fib import (
     fib_output_name,
     parse_auto_fib_config,
 )
-from auto_trader.indicators.registry import SERIES_INDICATORS
+from chartkar.indicators.registry import SERIES_INDICATORS
 
 
 def bar(close: float, i: int, open_: float | None = None, high: float | None = None,
@@ -147,7 +147,7 @@ def test_registry_entry_and_pin():
 def test_outputs_of_one_series_share_one_pair_walk(monkeypatch):
     """A rule reading several outputs (.high, .f0_618, ...) walks the pivots
     once per candle list, not once per output; a changed list walks again."""
-    import auto_trader.indicators.auto_fib as af
+    import chartkar.indicators.auto_fib as af
 
     calls = []
     real = af.compute_pairs

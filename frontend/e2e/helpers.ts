@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Workspace roots are per broker (`auto-trader.b.<broker>.*`, see persist/core.ts).
+// Workspace roots are per broker (`chartkar.b.<broker>.*`, see persist/core.ts).
 // The seeds write the device-local SCRATCH workspace of the broker the app boots
 // on (see e2eBroker), which is what the app shows when no named layout is active,
 // and which never mirrors to /api/state. An unprefixed key would be ignored and the
@@ -23,14 +23,14 @@ export type E2EBroker = { root: string; cache: string };
 export async function e2eBroker(page: Page): Promise<E2EBroker> {
   const info = (await (await page.request.get("/api/brokers")).json()) as { data: string[] };
   const broker = info.data.includes("capital") ? "capital" : info.data[0];
-  return { root: `auto-trader.b.${broker}`, cache: JSON.stringify(info) };
+  return { root: `chartkar.b.${broker}`, cache: JSON.stringify(info) };
 }
 
 // Some behaviour exists only on Capital: a live price stream, its symbol
 // catalogue. Skip such a test on a backend without Capital credentials (CI).
 export async function skipUnlessCapital(page: Page, why: string): Promise<void> {
   const { root } = await e2eBroker(page);
-  test.skip(root !== "auto-trader.b.capital", `needs Capital: ${why}`);
+  test.skip(root !== "chartkar.b.capital", `needs Capital: ${why}`);
 }
 
 async function seedScratchTabs(page: Page, tabs: SeedTab[]): Promise<void> {

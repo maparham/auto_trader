@@ -1,4 +1,4 @@
-// Mirror of the backend predicate (auto_trader/engine/schedule.py). Wire
+// Mirror of the backend predicate (chartkar/engine/schedule.py). Wire
 // conventions MUST match: daysOfWeek = JS getDay 0=Sun..6=Sat, monthsOfYear
 // 1=Jan..12=Dec, timeOfDay minutes-from-midnight in `tz`, half-open + wrap.
 // tz evaluation uses Intl (no external deps). Keep pure — pass timestamps in.

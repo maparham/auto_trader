@@ -17,7 +17,7 @@ server cannot answer any request while simulating).
 ## Phase 1 — Downloading data (candle-cache backfill)
 
 - Module-level registry of active backfills in
-  `backend/auto_trader/core/candle_cache.py`, updated at exactly the three
+  `backend/chartkar/core/candle_cache.py`, updated at exactly the three
   points that already emit log lines (start / per-chunk / finish), cleared in a
   `finally` so a failed walk can't strand an entry.
 - Entry fields: series label, `done_chunks`, `total_chunks`, `bars`,

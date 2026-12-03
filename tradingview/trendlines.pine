@@ -1,6 +1,6 @@
 // Port of Chartkar's TRENDLINES indicator
 // (frontend/src/lib/indicators/trendlines.ts, Python twin
-// backend/auto_trader/indicators/trendlines.py). Same detector, same step
+// backend/chartkar/indicators/trendlines.py). Same detector, same step
 // order, same cross-multiplied gates. Not ported: the MTF pin, line pins and
 // handles, dimming, legacy param migrations, the pivot-depth debug label.
 //

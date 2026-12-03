@@ -36,8 +36,8 @@
 ### Task 1: Backend `exclude_dates`
 
 **Files:**
-- Modify: `backend/auto_trader/engine/schedule.py` (dataclass + `is_active`)
-- Modify: `backend/auto_trader/api/schemas.py` (`RecurrenceMaskDTO` + `to_mask()`)
+- Modify: `backend/chartkar/engine/schedule.py` (dataclass + `is_active`)
+- Modify: `backend/chartkar/api/schemas.py` (`RecurrenceMaskDTO` + `to_mask()`)
 - Test: `backend/tests/test_schedule.py` (append), Create: `backend/tests/test_mask_dto.py`
 
 **Interfaces:**
@@ -75,7 +75,7 @@ def test_exclude_dates_default_empty_changes_nothing():
 Create `backend/tests/test_mask_dto.py`:
 
 ```python
-from auto_trader.api.schemas import RecurrenceMaskDTO
+from chartkar.api.schemas import RecurrenceMaskDTO
 
 
 def test_exclude_dates_round_trips_through_to_mask():
@@ -114,7 +114,7 @@ In `is_active`, after the `days_of_month` check (order matters only for symmetry
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/engine/schedule.py backend/auto_trader/api/schemas.py backend/tests/test_schedule.py backend/tests/test_mask_dto.py
+git add backend/chartkar/engine/schedule.py backend/chartkar/api/schemas.py backend/tests/test_schedule.py backend/tests/test_mask_dto.py
 git commit -m "feat(backtest): exclude_dates on the recurrence mask (backend)"
 ```
 

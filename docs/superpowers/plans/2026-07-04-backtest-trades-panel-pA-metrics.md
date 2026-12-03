@@ -22,8 +22,8 @@
 
 ## File Structure
 
-- Create `backend/auto_trader/engine/metrics.py` — `compute_metrics(...)` pure.
-- Modify `backend/auto_trader/api/app.py` — `metrics` on `BacktestResponse`, `reason` on `TradeDTO`, wire both in the handler.
+- Create `backend/chartkar/engine/metrics.py` — `compute_metrics(...)` pure.
+- Modify `backend/chartkar/api/app.py` — `metrics` on `BacktestResponse`, `reason` on `TradeDTO`, wire both in the handler.
 - Modify `frontend/src/api.ts` — `reason` on the `Trade` type, `metrics` on `BacktestResult`.
 - Tests: `backend/tests/test_metrics.py`; extend `backend/tests/test_api_backtest.py`.
 
@@ -32,7 +32,7 @@
 ### Task 1: `engine/metrics.py` (pure)
 
 **Files:**
-- Create: `backend/auto_trader/engine/metrics.py`
+- Create: `backend/chartkar/engine/metrics.py`
 - Test: `backend/tests/test_metrics.py`
 
 **Interfaces:**
@@ -46,9 +46,9 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Side, Trade
-from auto_trader.engine.backtest import EquityPoint
-from auto_trader.engine.metrics import compute_metrics
+from chartkar.core.models import Side, Trade
+from chartkar.engine.backtest import EquityPoint
+from chartkar.engine.metrics import compute_metrics
 
 T0 = datetime(2024, 1, 1, tzinfo=timezone.utc)
 
@@ -124,7 +124,7 @@ Expected: FAIL — module missing.
 - [ ] **Step 3: Write the module**
 
 ```python
-# backend/auto_trader/engine/metrics.py
+# backend/chartkar/engine/metrics.py
 """Pure backtest performance metrics, derived from the round-trip trades and the
 equity curve the engine already produced. No engine re-run; no indicator math.
 
@@ -200,7 +200,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/engine/metrics.py backend/tests/test_metrics.py
+git add backend/chartkar/engine/metrics.py backend/tests/test_metrics.py
 git commit -m "feat(backtest): pure performance-metrics module"  # + trailers
 ```
 
@@ -209,7 +209,7 @@ git commit -m "feat(backtest): pure performance-metrics module"  # + trailers
 ### Task 2: expose `reason` + `metrics` in the API
 
 **Files:**
-- Modify: `backend/auto_trader/api/app.py`
+- Modify: `backend/chartkar/api/app.py`
 - Test: `backend/tests/test_api_backtest.py`
 
 **Interfaces:**
@@ -249,11 +249,11 @@ Expected: FAIL — `metrics`/`reason` absent.
 
 - [ ] **Step 3: Add `reason` to `TradeDTO`, `metrics` to the response, wire the handler**
 
-In `backend/auto_trader/api/app.py`:
+In `backend/chartkar/api/app.py`:
 
 Add the import:
 ```python
-from auto_trader.engine.metrics import compute_metrics
+from chartkar.engine.metrics import compute_metrics
 ```
 
 Add `reason` to `TradeDTO` (find the class; it has side/quantity/entry_time/entry_price/exit_time/exit_price/pnl/leg):
@@ -283,7 +283,7 @@ Expected: PASS (all, incl. new). Then full suite `.venv/bin/python -m pytest -q`
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/app.py backend/tests/test_api_backtest.py
+git add backend/chartkar/api/app.py backend/tests/test_api_backtest.py
 git commit -m "feat(backtest): expose exit reason + metrics block in the API"  # + trailers
 ```
 

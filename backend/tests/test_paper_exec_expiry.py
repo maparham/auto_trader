@@ -5,8 +5,8 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.brokers.paper_exec import PaperExecutionBroker, expired_order_ids
-from auto_trader.core.models import Order, OrderType, Side, WorkingOrder
+from chartkar.brokers.paper_exec import PaperExecutionBroker, expired_order_ids
+from chartkar.core.models import Order, OrderType, Side, WorkingOrder
 
 
 class _FakeTicks:

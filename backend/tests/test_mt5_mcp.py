@@ -11,15 +11,15 @@ from datetime import datetime, timedelta, timezone
 import httpx
 import pytest
 
-from auto_trader.brokers.mt5_mcp import (
+from chartkar.brokers.mt5_mcp import (
     MCPAuthError,
     MCPToolError,
     MT5MCPBroker,
     MT5MCPClient,
     MT5MCPExecutionBroker,
 )
-from auto_trader.core.broker_health import BrokerLoggedOut, BrokerReconnecting
-from auto_trader.core.models import Order, OrderStatus, OrderType, Resolution, Side
+from chartkar.core.broker_health import BrokerLoggedOut, BrokerReconnecting
+from chartkar.core.models import Order, OrderStatus, OrderType, Resolution, Side
 
 
 def run(coro):
@@ -277,7 +277,7 @@ def test_trade_refusal_is_rejected_and_timeout_is_unknown():
     order = Order(epic="EURUSD", side=Side.BUY, quantity=1000.0, type=OrderType.MARKET, client_order_id="c2")
     assert run(ex.place_order(order)).status is OrderStatus.REJECTED
 
-    from auto_trader.core.broker_health import BrokerTimeout
+    from chartkar.core.broker_health import BrokerTimeout
     ex, _ = _exec({"trade_send_market_order": BrokerTimeout("slow")})
     order = Order(epic="EURUSD", side=Side.BUY, quantity=1000.0, type=OrderType.MARKET, client_order_id="c3")
     assert run(ex.place_order(order)).status is OrderStatus.UNKNOWN
@@ -317,7 +317,7 @@ def test_modify_sends_only_changed_levels():
 def test_history_still_loading_is_retried_until_complete(monkeypatch):
     """The terminal downloads history lazily: a first reply that starts weeks
     after the requested start (and after data_available_from) is retried."""
-    import auto_trader.brokers.mt5_mcp as mod
+    import chartkar.brokers.mt5_mcp as mod
 
     monkeypatch.setattr(mod, "_LOAD_WAIT", 0.0)
     replies = iter([
@@ -336,7 +336,7 @@ def test_history_still_loading_is_retried_until_complete(monkeypatch):
 def test_history_short_but_stable_is_what_the_terminal_has(monkeypatch):
     """data_available_from overstates depth (EURUSD says 1993, D1 starts 2011):
     a short reply that stops changing is accepted, not retried forever."""
-    import auto_trader.brokers.mt5_mcp as mod
+    import chartkar.brokers.mt5_mcp as mod
 
     monkeypatch.setattr(mod, "_LOAD_WAIT", 0.0)
     monkeypatch.setattr(mod, "_STABLE_FOR", 0.0)
@@ -349,7 +349,7 @@ def test_history_short_but_stable_is_what_the_terminal_has(monkeypatch):
 
 
 def test_history_still_moving_after_retries_is_retryable(monkeypatch):
-    import auto_trader.brokers.mt5_mcp as mod
+    import chartkar.brokers.mt5_mcp as mod
 
     monkeypatch.setattr(mod, "_LOAD_WAIT", 0.0)
     days = iter(range(30, 0, -1))
@@ -418,7 +418,7 @@ def _tick(t):
 def test_stale_m1_tail_is_retried_until_current(monkeypatch):
     """Right after the terminal starts, M1 ends where it was last saved (two
     days back) while ticks are current: retried until the tail catches up."""
-    import auto_trader.brokers.mt5_mcp as mod
+    import chartkar.brokers.mt5_mcp as mod
 
     monkeypatch.setattr(mod, "_LOAD_WAIT", 0.0)
     now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
@@ -431,7 +431,7 @@ def test_stale_m1_tail_is_retried_until_current(monkeypatch):
 def test_stale_m1_tail_that_holds_still_is_accepted(monkeypatch):
     """A tail that stops moving is what the terminal has (ticks without bars,
     say): accepted rather than retried forever."""
-    import auto_trader.brokers.mt5_mcp as mod
+    import chartkar.brokers.mt5_mcp as mod
 
     monkeypatch.setattr(mod, "_LOAD_WAIT", 0.0)
     monkeypatch.setattr(mod, "_STABLE_FOR", 0.0)
@@ -442,7 +442,7 @@ def test_stale_m1_tail_that_holds_still_is_accepted(monkeypatch):
 
 
 def test_stale_m1_tail_still_moving_is_retryable(monkeypatch):
-    import auto_trader.brokers.mt5_mcp as mod
+    import chartkar.brokers.mt5_mcp as mod
 
     monkeypatch.setattr(mod, "_LOAD_WAIT", 0.0)
     now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
@@ -490,7 +490,7 @@ def test_tick_poll_delivers_each_tick_once_and_idles_when_unsubscribed(monkeypat
     """Market Watch moves every round while the tick history keeps answering
     the same three ticks: each reaches the queue once. With the last consumer
     gone the poller exits on its own."""
-    import auto_trader.brokers.mt5_mcp as mod
+    import chartkar.brokers.mt5_mcp as mod
 
     monkeypatch.setattr(mod, "_POLL_INTERVAL", 0.0)
     now = datetime.now(timezone.utc).replace(microsecond=0)
@@ -521,7 +521,7 @@ def test_tick_poll_delivers_each_tick_once_and_idles_when_unsubscribed(monkeypat
 
 
 def test_tick_poll_reads_from_the_last_delivered_tick(monkeypatch):
-    import auto_trader.brokers.mt5_mcp as mod
+    import chartkar.brokers.mt5_mcp as mod
 
     monkeypatch.setattr(mod, "_POLL_INTERVAL", 0.0)
     now = datetime.now(timezone.utc).replace(microsecond=0)
@@ -562,8 +562,8 @@ def test_mt5_stream_folds_polled_ticks_unchanged(monkeypatch):
     """The fold (mt5_stream.stream_candles) runs on the local-terminal
     broker: seeded from the forming M1 bar, then the polled ticks move
     the close and stretch the range."""
-    import auto_trader.brokers.mt5_mcp as mod
-    from auto_trader.brokers import mt5_stream
+    import chartkar.brokers.mt5_mcp as mod
+    from chartkar.brokers import mt5_stream
 
     monkeypatch.setattr(mod, "_POLL_INTERVAL", 0.0)
     now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
@@ -689,8 +689,8 @@ def test_selector_label_is_the_short_broker_name(name, short):
 
 
 def test_history_for_a_symbol_the_terminal_lacks_is_unknown_epic():
-    from auto_trader.brokers.mt5_mcp import MCPUnknownSymbol
-    from auto_trader.core.broker_health import UnknownEpic
+    from chartkar.brokers.mt5_mcp import MCPUnknownSymbol
+    from chartkar.core.broker_health import UnknownEpic
 
     b = _broker({"get_chart_history": MCPToolError("Tool 'get_chart_history' symbol not found"),
                  "add_marketwatch_symbol": MCPToolError("Tool 'add_marketwatch_symbol' symbol not found")})
@@ -701,7 +701,7 @@ def test_history_for_a_symbol_the_terminal_lacks_is_unknown_epic():
 
 
 def test_other_select_errors_stay_plain_tool_errors():
-    from auto_trader.core.broker_health import UnknownEpic
+    from chartkar.core.broker_health import UnknownEpic
 
     b = _broker({"add_marketwatch_symbol": MCPToolError("trade disabled")})
     with pytest.raises(MCPToolError) as e:

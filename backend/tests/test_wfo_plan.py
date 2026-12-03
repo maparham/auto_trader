@@ -1,7 +1,7 @@
 """Fold planning: backwards tiling from the range end, rolling and anchored."""
 import pytest
 
-from auto_trader.api.wfo_plan import Fold, WfoPlanError, parse_span, plan
+from chartkar.api.wfo_plan import Fold, WfoPlanError, parse_span, plan
 
 D = 86400
 

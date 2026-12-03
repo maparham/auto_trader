@@ -1,7 +1,7 @@
 """_configure_logging: third-party request-log noise is capped at WARNING."""
 import logging
 
-from auto_trader.api.app import _configure_logging
+from chartkar.api.app import _configure_logging
 
 
 def test_httpx_request_lines_are_silenced():

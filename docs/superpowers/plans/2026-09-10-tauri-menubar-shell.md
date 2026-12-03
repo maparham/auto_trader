@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Ship a always-running macOS menu-bar app that hosts the existing auto_trader UI in a WKWebView so the browser-driven live engine cannot be killed by a stray ⌘W or a closed browser.
+**Goal:** Ship a always-running macOS menu-bar app that hosts the existing chartkar UI in a WKWebView so the browser-driven live engine cannot be killed by a stray ⌘W or a closed browser.
 
 **Architecture:** A new `tauri-shell/` Tauri v2 project, sibling to `frontend/` and `backend/`, loads a user-settable URL (default `http://localhost:5173`). The shell owns the tray icon, the global hotkey, close-to-hide, autostart, the settings store, the connection splash, the dock badge and the App Nap assertion. The web app stays a plain web app: two guarded seams in `frontend/src/lib/` (native notifications, live-engine status glyph) call into the shell only when it is present.
 
@@ -57,7 +57,7 @@ Do not use `create-tauri-app`: it wants to own a frontend, and ours is served by
 
 ```toml
 [package]
-name = "auto-trader-shell"
+name = "chartkar-shell"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.77"
@@ -88,16 +88,16 @@ fn main() {
 ```json
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Auto Trader",
+  "productName": "Chartkar",
   "version": "0.1.0",
-  "identifier": "com.mahan.autotrader.shell",
+  "identifier": "com.mahan.chartkar.shell",
   "build": {},
   "app": {
     "withGlobalTauri": true,
     "windows": [
       {
         "label": "main",
-        "title": "Auto Trader",
+        "title": "Chartkar",
         "url": "http://localhost:5173",
         "width": 1440,
         "height": 900,
@@ -123,7 +123,7 @@ fn main() {
 fn main() {
     tauri::Builder::default()
         .run(tauri::generate_context!())
-        .expect("error while running auto-trader shell");
+        .expect("error while running chartkar shell");
 }
 ```
 
@@ -151,7 +151,7 @@ If `cargo tauri icon` rejects the SVG, export it to a 1024x1024 PNG first with `
 cd tauri-shell/src-tauri && cargo tauri dev
 ```
 
-Expected: a 1440x900 window titled "Auto Trader" showing the live app.
+Expected: a 1440x900 window titled "Chartkar" showing the live app.
 
 - [ ] **Step 5: GATE. Eyeball klinecharts in WKWebView**
 
@@ -167,7 +167,7 @@ Verify by hand, with the user present:
 
 - [ ] **Step 6: Write the README**
 
-`tauri-shell/README.md` documents: what the shell is, that it does not start the backend or Vite, `cargo tauri dev` to run, `cargo tauri build` to produce `src-tauri/target/release/bundle/macos/Auto Trader.app`, and the WKWebView-vs-Blink caveat with the Electron fallback pointer.
+`tauri-shell/README.md` documents: what the shell is, that it does not start the backend or Vite, `cargo tauri dev` to run, `cargo tauri build` to produce `src-tauri/target/release/bundle/macos/Chartkar.app`, and the WKWebView-vs-Blink caveat with the Electron fallback pointer.
 
 - [ ] **Step 7: Commit**
 
@@ -252,7 +252,7 @@ fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![ping])
         .run(tauri::generate_context!())
-        .expect("error while running auto-trader shell");
+        .expect("error while running chartkar shell");
 }
 ```
 
@@ -415,7 +415,7 @@ fn main() {
             // app submenu without it: hiding is the only keystroke-reachable
             // exit, so nothing reflexive can kill the live engine. Cmd+W is
             // handled by the close-request interceptor below.
-            let app_menu = SubmenuBuilder::new(app, "Auto Trader")
+            let app_menu = SubmenuBuilder::new(app, "Chartkar")
                 .about(Some(AboutMetadata::default()))
                 .separator()
                 .hide()
@@ -445,7 +445,7 @@ fn main() {
             }
         })
         .run(tauri::generate_context!())
-        .expect("error while running auto-trader shell");
+        .expect("error while running chartkar shell");
 }
 ```
 
@@ -568,7 +568,7 @@ TrayIconBuilder::with_id("main-tray")
 1. Launch. A grey glyph appears in the menu bar.
 2. Left-click while the window is frontmost: it hides. Left-click again: it shows and takes focus.
 3. Right-click: the menu shows all five items. Show, Hide and Reload behave. Reload re-navigates the UI.
-4. Quit is the only item that ends the process. Confirm with `ps aux | grep auto-trader-shell` after clicking it.
+4. Quit is the only item that ends the process. Confirm with `ps aux | grep chartkar-shell` after clicking it.
 
 - [ ] **Step 4: Commit**
 
@@ -824,7 +824,7 @@ Register both in `generate_handler!`, add the autostart plugin to the builder wi
             "settings",
             tauri::WebviewUrl::App("settings.html".into()),
         )
-        .title("Auto Trader Settings")
+        .title("Chartkar Settings")
         .inner_size(420.0, 220.0)
         .resizable(false)
         .build();
@@ -1371,7 +1371,7 @@ This is the only task with real Cocoa FFI, and it is the one correctness-critica
 Tauri merges a `src-tauri/Info.plist` into the bundled app automatically. Confirm the merge after a `cargo tauri build` with:
 
 ```bash
-plutil -p "tauri-shell/src-tauri/target/release/bundle/macos/Auto Trader.app/Contents/Info.plist" | grep -i appsleep
+plutil -p "tauri-shell/src-tauri/target/release/bundle/macos/Chartkar.app/Contents/Info.plist" | grep -i appsleep
 ```
 
 Expected: `"NSAppSleepDisabled" => 1`.
@@ -1400,7 +1400,7 @@ pub fn hold_activity_assertion() {
     use objc2_foundation::{NSActivityOptions, NSProcessInfo, NSString};
 
     let info = NSProcessInfo::processInfo();
-    let reason = NSString::from_str("auto_trader live engine runs while hidden");
+    let reason = NSString::from_str("chartkar live engine runs while hidden");
     let options = NSActivityOptions::UserInitiated
         | NSActivityOptions::IdleSystemSleepDisabled
         | NSActivityOptions::LatencyCritical;
@@ -1422,7 +1422,7 @@ Add `mod appnap;` to `main.rs` and call `appnap::hold_activity_assertion();` at 
 ```bash
 cargo tauri dev &
 # with the app running:
-pmset -g assertions | grep -i "auto_trader\|PreventUserIdleSystemSleep"
+pmset -g assertions | grep -i "chartkar\|PreventUserIdleSystemSleep"
 ```
 
 Expected: an assertion attributed to the shell process.
@@ -1461,7 +1461,7 @@ cd tauri-shell/src-tauri && cargo tauri build
 open target/release/bundle/macos/
 ```
 
-Expected: `Auto Trader.app`, a few MB, launches by double-click with no dev server of its own.
+Expected: `Chartkar.app`, a few MB, launches by double-click with no dev server of its own.
 
 - [ ] **Step 2: Walk the spec's 12 verification points against the built app**
 
@@ -1478,7 +1478,7 @@ Expected: all pass, no type errors. Do not run the full suite.
 
 - [ ] **Step 4: Finish the README**
 
-Cover: what it is, that the backend and Vite start separately as before, `cargo tauri dev` and `cargo tauri build`, where settings live (`~/Library/Application Support/com.mahan.autotrader.shell/settings.json`), how to change the UI URL, the hotkey, that only tray Quit exits, and the WebKit-vs-Blink caveat with the Electron fallback.
+Cover: what it is, that the backend and Vite start separately as before, `cargo tauri dev` and `cargo tauri build`, where settings live (`~/Library/Application Support/com.mahan.chartkar.shell/settings.json`), how to change the UI URL, the hotkey, that only tray Quit exits, and the WebKit-vs-Blink caveat with the Electron fallback.
 
 - [ ] **Step 5: Retire the backlog entry**
 

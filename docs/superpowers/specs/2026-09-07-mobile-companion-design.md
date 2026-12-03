@@ -5,7 +5,7 @@
 
 ## Goal
 
-A phone-friendly companion surface for auto_trader, delivered as an
+A phone-friendly companion surface for chartkar, delivered as an
 installable PWA inside the existing frontend codebase. It is a focused
 monitoring-and-action surface: live charts (with indicators and drawing
 tools), alerts, positions & P&L, and a simple order ticket. Backtesting,

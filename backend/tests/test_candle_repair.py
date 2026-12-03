@@ -4,10 +4,10 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, timezone
 
-from auto_trader.api.candle_repair import make_repair_hook
-from auto_trader.core.candle_cache import CandleCache
-from auto_trader.core.candle_clean import Split
-from auto_trader.core.models import Candle
+from chartkar.api.candle_repair import make_repair_hook
+from chartkar.core.candle_cache import CandleCache
+from chartkar.core.candle_clean import Split
+from chartkar.core.models import Candle
 
 DAY = 86_400
 T_APR2 = 1775088000

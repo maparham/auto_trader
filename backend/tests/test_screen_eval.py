@@ -2,11 +2,11 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.core.screen_eval import (
+from chartkar.core.models import Candle
+from chartkar.core.screen_eval import (
     ScreenSpecError, bars_needed, closed_bars, compile_screen, judge,
 )
-from auto_trader.strategy.expr.warmup import warmup_bars
+from chartkar.strategy.expr.warmup import warmup_bars
 
 T0 = datetime(2026, 1, 5, tzinfo=timezone.utc)  # a Monday
 

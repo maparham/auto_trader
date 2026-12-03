@@ -2,8 +2,8 @@ from datetime import datetime, timezone
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.core.position_alert_kind import (
+from chartkar.core.models import Candle
+from chartkar.core.position_alert_kind import (
     POSITION_KIND, atr, data_broker_of, headline, step, watched_price,
 )
 

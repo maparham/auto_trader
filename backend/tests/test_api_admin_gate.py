@@ -5,9 +5,9 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from auto_trader.api import auth, deps
-from auto_trader.api.app import app
-from auto_trader.brokers.registry import BrokerRegistry
+from chartkar.api import auth, deps
+from chartkar.api.app import app
+from chartkar.brokers.registry import BrokerRegistry
 from tests import clerk_fake
 
 

@@ -5,10 +5,10 @@ from __future__ import annotations
 import asyncio
 from dataclasses import replace
 
-from auto_trader.core import move_rules as mr
-from auto_trader.core.alert_store import AlertStore
-from auto_trader.core.models import OrderResult, OrderStatus, Position, Side
-from auto_trader.core.move_rules import MoveRules
+from chartkar.core import move_rules as mr
+from chartkar.core.alert_store import AlertStore
+from chartkar.core.models import OrderResult, OrderStatus, Position, Side
+from chartkar.core.move_rules import MoveRules
 
 ACCT = "capital:demo"
 NOW = 1_700_000_000.0
@@ -203,7 +203,7 @@ def test_rejected_is_not_retried_and_notifies_all(tmp_path):
 
 def test_broker_blocked_is_not_retried(tmp_path):
     async def main():
-        from auto_trader.core.broker_health import BrokerBlocked
+        from chartkar.core.broker_health import BrokerBlocked
         h = Harness(tmp_path)
         h.exec.modify_plan = [BrokerBlocked("blocked network")]
         row = await h.add()
@@ -492,7 +492,7 @@ def test_slow_modify_is_cut_at_remaining_budget(tmp_path, monkeypatch):
 
 def test_alert_engine_pending_action_tasks():
     async def main():
-        from auto_trader.core.alert_engine import AlertEngine
+        from chartkar.core.alert_engine import AlertEngine
         eng = AlertEngine()
         gate = asyncio.Event()
         t = asyncio.ensure_future(gate.wait())
@@ -506,7 +506,7 @@ def test_alert_engine_pending_action_tasks():
 
 def test_stop_unhooks_engine_so_rule_stays_stored(tmp_path):
     async def main():
-        from auto_trader.core.alert_engine import AlertEngine
+        from chartkar.core.alert_engine import AlertEngine
         store = AlertStore(str(tmp_path / "alerts.db"))
 
         async def bcast(uid, msg):
@@ -546,8 +546,8 @@ def test_stop_unhooks_engine_so_rule_stays_stored(tmp_path):
 def test_manual_modify_is_serialized_with_a_move(tmp_path, monkeypatch):
     """The PUT /api/positions route takes the same per-deal lock as a move,
     so Capital's read-both/write-both modify cannot revert either change."""
-    from auto_trader.api.routers import trading
-    from auto_trader.api.schemas import LevelsRequest
+    from chartkar.api.routers import trading
+    from chartkar.api.schemas import LevelsRequest
 
     async def main():
         h = Harness(tmp_path)

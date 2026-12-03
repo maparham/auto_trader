@@ -14,8 +14,8 @@ import time
 
 import pytest
 
-from auto_trader.brokers.capital_stream import _TickBar
-from auto_trader.core.tick_store import RETENTION_MS, TickStore, aggregate_ticks
+from chartkar.brokers.capital_stream import _TickBar
+from chartkar.core.tick_store import RETENTION_MS, TickStore, aggregate_ticks
 
 
 # --- aggregate_ticks ---------------------------------------------------------

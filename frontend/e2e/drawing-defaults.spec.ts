@@ -3,7 +3,7 @@ import { seedSingleChartDefault } from "./helpers";
 
 // Global per-drawing defaults (TradingView "Defaults"): saving a drawing type's
 // default via the settings modal must (a) persist under
-// `auto-trader.drawingDefault.<overlayName>` and (b) seed freshly-DRAWN overlays of
+// `chartkar.drawingDefault.<overlayName>` and (b) seed freshly-DRAWN overlays of
 // that same name. We drive the single-click Horizontal line tool (overlay name
 // `horizontalStraightLine`) — the same headless-reliable interaction tab-drawings
 // uses — because two-click draws (segment) don't finalize under headless synthetic
@@ -95,7 +95,7 @@ test("saving a drawing default persists it and seeds freshly-drawn overlays", as
 
   // (a) Persisted under the overlay-name key, with priceLabels captured false.
   const stored = await page.evaluate(() =>
-    localStorage.getItem("auto-trader.drawingDefault.horizontalStraightLine"),
+    localStorage.getItem("chartkar.drawingDefault.horizontalStraightLine"),
   );
   expect(stored).not.toBeNull();
   expect(JSON.parse(stored!).priceLabels).toBe(false);
@@ -108,7 +108,7 @@ test("saving a drawing default persists it and seeds freshly-drawn overlays", as
   await nameInput.fill("Red");
   await nameInput.press("Enter");
   const presets = await page.evaluate(() =>
-    localStorage.getItem("auto-trader.drawingPresets.horizontalStraightLine"),
+    localStorage.getItem("chartkar.drawingPresets.horizontalStraightLine"),
   );
   expect(presets).not.toBeNull();
   expect(Object.keys(JSON.parse(presets!))).toContain("Red");

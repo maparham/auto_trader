@@ -11,11 +11,11 @@ import json
 import httpx
 import pytest
 
-from auto_trader.brokers import ig
-from auto_trader.brokers import _dealing
-from auto_trader.config import IGSettings
-from auto_trader.brokers.ig import IGBroker, IGExecutionBroker
-from auto_trader.core.models import Order, OrderStatus, OrderType, Resolution, Side
+from chartkar.brokers import ig
+from chartkar.brokers import _dealing
+from chartkar.config import IGSettings
+from chartkar.brokers.ig import IGBroker, IGExecutionBroker
+from chartkar.core.models import Order, OrderStatus, OrderType, Resolution, Side
 
 
 def _broker(handler, monkeypatch) -> IGBroker:
@@ -129,7 +129,7 @@ def test_exhausted_allowance_raises_ig_allowance_exceeded(monkeypatch) -> None:
     """A 403 'exceeded-account-historical-data-allowance' from /prices is a quota
     signal, not a 404 (empty) or a generic error — it surfaces as its own type so
     the route can show a clear 'limit reached' message and the breaker stays closed."""
-    from auto_trader.brokers.ig import IGAllowanceExceeded
+    from chartkar.brokers.ig import IGAllowanceExceeded
 
     def handler(req: httpx.Request) -> httpx.Response:
         if req.url.path == "/session":

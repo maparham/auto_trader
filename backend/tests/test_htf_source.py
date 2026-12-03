@@ -3,14 +3,14 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from auto_trader.api import deps
-from auto_trader.api.htf_source import (
+from chartkar.api import deps
+from chartkar.api.htf_source import (
     HtfNeed, HtfShortfall, closed_before, fetch_htf, htf_needs, source_htf, warm_window,
 )
-from auto_trader.core.models import Candle
-from auto_trader.indicators.registry import resolve_instances
-from auto_trader.strategy.expr.parser import parse
-from auto_trader.strategy.expr.warmup import warmup_bars
+from chartkar.core.models import Candle
+from chartkar.indicators.registry import resolve_instances
+from chartkar.strategy.expr.parser import parse
+from chartkar.strategy.expr.warmup import warmup_bars
 
 T0 = datetime(2026, 1, 5, tzinfo=timezone.utc)  # a Monday
 WEEK = 7 * 86400
@@ -127,7 +127,7 @@ def test_needs_merge_spellings_of_one_resolution():
 def test_fetch_discovered_warms_up_300_bars_and_422s_on_empty(monkeypatch):
     from fastapi import HTTPException
 
-    from auto_trader.api.htf_source import fetch_discovered
+    from chartkar.api.htf_source import fetch_discovered
     calls = []
 
     async def fake(broker, epic, resolution, bars, from_ts, to_ts, side):

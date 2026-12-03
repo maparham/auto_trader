@@ -4,8 +4,8 @@ exercising the compiled-once ExprRuleStrategy replay across windows."""
 
 import math
 
-from auto_trader.api import wfo_worker, sweep_worker
-from auto_trader.api.wfo_worker import _window_is_clean
+from chartkar.api import wfo_worker, sweep_worker
+from chartkar.api.wfo_worker import _window_is_clean
 
 H = 3600
 T0 = 0

@@ -4,7 +4,7 @@
 
 **Goal:** Add Yahoo Finance (`yfinance`) as a credential-free, data-only broker giving decades of daily history plus US stocks/ETFs and crypto, following the Dukascopy pattern.
 
-**Architecture:** One new module `backend/auto_trader/brokers/yfinance.py` implementing the existing `MarketDataBroker` ABC, registered data-only in `build_registry()`. The broker-keyed sqlite candle cache, `/api/candles` route, circuit breaker, and frontend data-only account handling all work unchanged.
+**Architecture:** One new module `backend/chartkar/brokers/yfinance.py` implementing the existing `MarketDataBroker` ABC, registered data-only in `build_registry()`. The broker-keyed sqlite candle cache, `/api/candles` route, circuit breaker, and frontend data-only account handling all work unchanged.
 
 **Tech Stack:** Python 3.12, FastAPI backend, `yfinance` (sync, wrapped in `asyncio.to_thread`), pandas (comes with yfinance), pytest.
 
@@ -26,7 +26,7 @@
 
 **Files:**
 - Modify: `backend/pyproject.toml` (dependencies list, after `"dukascopy-python>=4.0.1",`)
-- Create: `backend/auto_trader/brokers/yfinance.py`
+- Create: `backend/chartkar/brokers/yfinance.py`
 - Create: `backend/tests/test_broker_yfinance.py`
 
 **Interfaces:**
@@ -40,7 +40,7 @@ In `backend/pyproject.toml` add to `dependencies`:
     "yfinance>=0.2.50",
 ```
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && uv sync --extra dev`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && uv sync --extra dev`
 Expected: resolves and installs yfinance (+ pandas).
 
 - [ ] **Step 2: Write failing tests for the maps**
@@ -52,11 +52,11 @@ Create `backend/tests/test_broker_yfinance.py`:
 
 import pytest
 
-from auto_trader.core.models import Resolution
+from chartkar.core.models import Resolution
 
 
 def test_curated_epics_map_to_yahoo_tickers():
-    from auto_trader.brokers.yfinance import _ticker_for
+    from chartkar.brokers.yfinance import _ticker_for
 
     assert _ticker_for("EURUSD") == "EURUSD=X"
     assert _ticker_for("US500") == "^GSPC"
@@ -66,13 +66,13 @@ def test_curated_epics_map_to_yahoo_tickers():
 
 
 def test_uncurated_epic_passes_through_verbatim():
-    from auto_trader.brokers.yfinance import _ticker_for
+    from chartkar.brokers.yfinance import _ticker_for
 
     assert _ticker_for("SHOP") == "SHOP"  # not in the curated map
 
 
 def test_interval_map_covers_all_resolutions_except_hour4_directly():
-    from auto_trader.brokers.yfinance import _INTERVALS, _interval_for
+    from chartkar.brokers.yfinance import _INTERVALS, _interval_for
 
     assert _interval_for(Resolution.MINUTE) == "1m"
     assert _interval_for(Resolution.HOUR) == "1h"
@@ -85,11 +85,11 @@ def test_interval_map_covers_all_resolutions_except_hour4_directly():
 - [ ] **Step 3: Run tests, verify they fail**
 
 Run: `uv run pytest tests/test_broker_yfinance.py -v`
-Expected: FAIL with `ModuleNotFoundError: No module named 'auto_trader.brokers.yfinance'`
+Expected: FAIL with `ModuleNotFoundError: No module named 'chartkar.brokers.yfinance'`
 
 - [ ] **Step 4: Create the module skeleton**
 
-Create `backend/auto_trader/brokers/yfinance.py`:
+Create `backend/chartkar/brokers/yfinance.py`:
 
 ```python
 """Yahoo Finance historical candles as a read-only data broker.
@@ -118,8 +118,8 @@ from datetime import datetime, timedelta, timezone
 
 import yfinance as yf
 
-from auto_trader.brokers.base import MarketDataBroker
-from auto_trader.core.models import Candle, Resolution
+from chartkar.brokers.base import MarketDataBroker
+from chartkar.core.models import Candle, Resolution
 
 
 @dataclass(frozen=True)
@@ -199,7 +199,7 @@ Expected: 3 PASS
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/pyproject.toml backend/uv.lock backend/auto_trader/brokers/yfinance.py backend/tests/test_broker_yfinance.py
+git add backend/pyproject.toml backend/uv.lock backend/chartkar/brokers/yfinance.py backend/tests/test_broker_yfinance.py
 git commit -m "feat(yfinance): dependency, instrument catalogue, interval map"
 ```
 
@@ -208,7 +208,7 @@ git commit -m "feat(yfinance): dependency, instrument catalogue, interval map"
 ### Task 2: DataFrame → Candle conversion, forming-bar drop, 4h resample
 
 **Files:**
-- Modify: `backend/auto_trader/brokers/yfinance.py` (append)
+- Modify: `backend/chartkar/brokers/yfinance.py` (append)
 - Modify: `backend/tests/test_broker_yfinance.py` (append)
 
 **Interfaces:**
@@ -242,7 +242,7 @@ def _frame(times, tz="UTC"):
 
 
 def test_df_to_candles_converts_and_sorts_utc():
-    from auto_trader.brokers.yfinance import _df_to_candles
+    from chartkar.brokers.yfinance import _df_to_candles
 
     df = _frame(["2020-01-02", "2020-01-01"])
     now = datetime(2020, 6, 1, tzinfo=timezone.utc)
@@ -255,7 +255,7 @@ def test_df_to_candles_converts_and_sorts_utc():
 
 
 def test_df_to_candles_converts_exchange_tz_to_utc():
-    from auto_trader.brokers.yfinance import _df_to_candles
+    from chartkar.brokers.yfinance import _df_to_candles
 
     df = _frame(["2020-01-01 09:30"], tz="America/New_York")
     now = datetime(2020, 6, 1, tzinfo=timezone.utc)
@@ -264,7 +264,7 @@ def test_df_to_candles_converts_exchange_tz_to_utc():
 
 
 def test_df_to_candles_drops_forming_bar():
-    from auto_trader.brokers.yfinance import _df_to_candles
+    from chartkar.brokers.yfinance import _df_to_candles
 
     df = _frame(["2020-01-01 10:00", "2020-01-01 11:00"])
     # 11:00 bar closes at 12:00, "now" is 11:30 → still forming, must drop
@@ -276,14 +276,14 @@ def test_df_to_candles_drops_forming_bar():
 
 
 def test_df_to_candles_empty_and_none():
-    from auto_trader.brokers.yfinance import _df_to_candles
+    from chartkar.brokers.yfinance import _df_to_candles
 
     assert _df_to_candles(None, Resolution.DAY) == []
     assert _df_to_candles(_frame([]), Resolution.DAY) == []
 
 
 def test_resample_4h_epoch_aligned_ohlcv():
-    from auto_trader.brokers.yfinance import _resample_4h
+    from chartkar.brokers.yfinance import _resample_4h
 
     hours = [f"2020-01-01 {h:02d}:00" for h in range(0, 8)]
     df = _frame(hours)
@@ -306,7 +306,7 @@ Expected: new tests FAIL with `ImportError: cannot import name '_df_to_candles'`
 
 - [ ] **Step 3: Implement**
 
-Append to `backend/auto_trader/brokers/yfinance.py`:
+Append to `backend/chartkar/brokers/yfinance.py`:
 
 ```python
 def _df_to_candles(df, resolution: Resolution, now: datetime | None = None) -> list[Candle]:
@@ -368,7 +368,7 @@ Expected: all PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/brokers/yfinance.py backend/tests/test_broker_yfinance.py
+git add backend/chartkar/brokers/yfinance.py backend/tests/test_broker_yfinance.py
 git commit -m "feat(yfinance): frame->candle conversion, forming-bar drop, 4h resample"
 ```
 
@@ -377,7 +377,7 @@ git commit -m "feat(yfinance): frame->candle conversion, forming-bar drop, 4h re
 ### Task 3: Broker class — get_candles / get_recent_candles / get_quote
 
 **Files:**
-- Modify: `backend/auto_trader/brokers/yfinance.py` (append)
+- Modify: `backend/chartkar/brokers/yfinance.py` (append)
 - Modify: `backend/tests/test_broker_yfinance.py` (append)
 
 **Interfaces:**
@@ -393,7 +393,7 @@ import asyncio
 
 
 def test_get_candles_fetches_and_converts(monkeypatch):
-    import auto_trader.brokers.yfinance as yfb
+    import chartkar.brokers.yfinance as yfb
 
     calls = []
 
@@ -412,7 +412,7 @@ def test_get_candles_fetches_and_converts(monkeypatch):
 
 
 def test_get_candles_hour4_fetches_1h_and_resamples(monkeypatch):
-    import auto_trader.brokers.yfinance as yfb
+    import chartkar.brokers.yfinance as yfb
 
     calls = []
 
@@ -430,7 +430,7 @@ def test_get_candles_hour4_fetches_1h_and_resamples(monkeypatch):
 
 
 def test_get_recent_candles_returns_last_n(monkeypatch):
-    import auto_trader.brokers.yfinance as yfb
+    import chartkar.brokers.yfinance as yfb
 
     def fake_fetch(ticker, interval, start, end):
         return _frame([f"2020-01-{d:02d}" for d in range(1, 21)])
@@ -444,13 +444,13 @@ def test_get_recent_candles_returns_last_n(monkeypatch):
 
 
 def test_get_recent_candles_zero_count():
-    import auto_trader.brokers.yfinance as yfb
+    import chartkar.brokers.yfinance as yfb
 
     assert asyncio.run(yfb.YFinanceBroker().get_recent_candles("AAPL", Resolution.DAY, 0)) == []
 
 
 def test_get_quote_is_none_none():
-    import auto_trader.brokers.yfinance as yfb
+    import chartkar.brokers.yfinance as yfb
 
     assert asyncio.run(yfb.YFinanceBroker().get_quote("AAPL")) == (None, None)
 ```
@@ -462,7 +462,7 @@ Expected: new tests FAIL with `AttributeError` (no `_fetch_history` / `YFinanceB
 
 - [ ] **Step 3: Implement**
 
-Append to `backend/auto_trader/brokers/yfinance.py`:
+Append to `backend/chartkar/brokers/yfinance.py`:
 
 ```python
 def _fetch_history(ticker: str, interval: str, start: datetime, end: datetime):
@@ -533,7 +533,7 @@ Expected: all PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/brokers/yfinance.py backend/tests/test_broker_yfinance.py
+git add backend/chartkar/brokers/yfinance.py backend/tests/test_broker_yfinance.py
 git commit -m "feat(yfinance): candle fetching (incl. 4h synth) and recent-N"
 ```
 
@@ -542,7 +542,7 @@ git commit -m "feat(yfinance): candle fetching (incl. 4h synth) and recent-N"
 ### Task 4: Catalogue — market rows, all_markets, live search, meta/detail
 
 **Files:**
-- Modify: `backend/auto_trader/brokers/yfinance.py` (append methods inside `YFinanceBroker`, helpers at module level)
+- Modify: `backend/chartkar/brokers/yfinance.py` (append methods inside `YFinanceBroker`, helpers at module level)
 - Modify: `backend/tests/test_broker_yfinance.py` (append)
 
 **Interfaces:**
@@ -555,7 +555,7 @@ Append to `backend/tests/test_broker_yfinance.py`:
 
 ```python
 def test_all_markets_rows_use_price_precision_key():
-    import auto_trader.brokers.yfinance as yfb
+    import chartkar.brokers.yfinance as yfb
 
     rows = asyncio.run(yfb.YFinanceBroker().all_markets())
     assert len(rows) == len(yfb._INSTRUMENT_LIST)
@@ -566,7 +566,7 @@ def test_all_markets_rows_use_price_precision_key():
 
 
 def test_search_merges_curated_and_yahoo(monkeypatch):
-    import auto_trader.brokers.yfinance as yfb
+    import chartkar.brokers.yfinance as yfb
 
     def fake_search(query, limit):
         return [
@@ -586,7 +586,7 @@ def test_search_merges_curated_and_yahoo(monkeypatch):
 
 
 def test_search_survives_yahoo_failure(monkeypatch):
-    import auto_trader.brokers.yfinance as yfb
+    import chartkar.brokers.yfinance as yfb
 
     def boom(query, limit):
         raise RuntimeError("yahoo down")
@@ -597,7 +597,7 @@ def test_search_survives_yahoo_failure(monkeypatch):
 
 
 def test_market_meta_curated_and_fallback():
-    import auto_trader.brokers.yfinance as yfb
+    import chartkar.brokers.yfinance as yfb
 
     broker = yfb.YFinanceBroker()
     meta = asyncio.run(broker.get_market_meta("US500"))
@@ -614,7 +614,7 @@ Expected: new tests FAIL (`all_markets` returns `[]` from the ABC default / miss
 
 - [ ] **Step 3: Implement**
 
-Append to `backend/auto_trader/brokers/yfinance.py` — module-level helper:
+Append to `backend/chartkar/brokers/yfinance.py` — module-level helper:
 
 ```python
 def _search_yahoo(query: str, limit: int) -> list[dict]:
@@ -697,7 +697,7 @@ Expected: all PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/brokers/yfinance.py backend/tests/test_broker_yfinance.py
+git add backend/chartkar/brokers/yfinance.py backend/tests/test_broker_yfinance.py
 git commit -m "feat(yfinance): catalogue + live Yahoo symbol search"
 ```
 
@@ -706,8 +706,8 @@ git commit -m "feat(yfinance): catalogue + live Yahoo symbol search"
 ### Task 5: Registration, gated live smoke test, full suite
 
 **Files:**
-- Modify: `backend/auto_trader/brokers/yfinance.py` (append `register`)
-- Modify: `backend/auto_trader/brokers/registry.py` (in `build_registry()`: import line ~107, register next to dukascopy ~115)
+- Modify: `backend/chartkar/brokers/yfinance.py` (append `register`)
+- Modify: `backend/chartkar/brokers/registry.py` (in `build_registry()`: import line ~107, register next to dukascopy ~115)
 - Modify: `backend/tests/test_broker_yfinance.py` (append)
 
 **Interfaces:**
@@ -723,10 +723,10 @@ import os
 
 
 def test_registered_in_build_registry():
-    from auto_trader.brokers.registry import build_registry
+    from chartkar.brokers.registry import build_registry
 
     registry = build_registry()
-    from auto_trader.brokers.yfinance import YFinanceBroker
+    from chartkar.brokers.yfinance import YFinanceBroker
 
     assert isinstance(registry.data.get("yfinance"), YFinanceBroker)
 
@@ -736,7 +736,7 @@ def test_registered_in_build_registry():
 )
 def test_live_daily_eurusd_smoke():
     """Gated live smoke: a few real daily candles for EURUSD=X."""
-    import auto_trader.brokers.yfinance as yfb
+    import chartkar.brokers.yfinance as yfb
 
     start = datetime(2024, 1, 1, tzinfo=timezone.utc)
     end = datetime(2024, 1, 15, tzinfo=timezone.utc)
@@ -754,7 +754,7 @@ Expected: FAIL (`registry.data.get("yfinance")` is None)
 
 - [ ] **Step 3: Implement registration**
 
-Append to `backend/auto_trader/brokers/yfinance.py`:
+Append to `backend/chartkar/brokers/yfinance.py`:
 
 ```python
 def register(registry) -> YFinanceBroker:
@@ -766,8 +766,8 @@ def register(registry) -> YFinanceBroker:
     return broker
 ```
 
-In `backend/auto_trader/brokers/registry.py`, `build_registry()`:
-- extend the import: `from auto_trader.brokers import capital, dukascopy, ig, mt5, yfinance`
+In `backend/chartkar/brokers/registry.py`, `build_registry()`:
+- extend the import: `from chartkar.brokers import capital, dukascopy, ig, mt5, yfinance`
 - after `dukascopy.register(registry)` add:
 
 ```python
@@ -794,6 +794,6 @@ Expected: all PASS (registry-touching tests still green)
 - [ ] **Step 7: Commit**
 
 ```bash
-git add backend/auto_trader/brokers/yfinance.py backend/auto_trader/brokers/registry.py backend/tests/test_broker_yfinance.py
+git add backend/chartkar/brokers/yfinance.py backend/chartkar/brokers/registry.py backend/tests/test_broker_yfinance.py
 git commit -m "feat(yfinance): register data-only broker in build_registry"
 ```

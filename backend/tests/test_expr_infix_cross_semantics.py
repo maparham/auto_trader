@@ -1,12 +1,12 @@
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle
-from auto_trader.strategy.expr.closeness import Norm, row_closeness
-from auto_trader.strategy.expr.evaluate import compile_row
-from auto_trader.strategy.expr.literals import literals
-from auto_trader.strategy.expr.parser import parse
-from auto_trader.strategy.expr.validate import validate
-from auto_trader.strategy.expr.warmup import warmup_bars
+from chartkar.core.models import Candle
+from chartkar.strategy.expr.closeness import Norm, row_closeness
+from chartkar.strategy.expr.evaluate import compile_row
+from chartkar.strategy.expr.literals import literals
+from chartkar.strategy.expr.parser import parse
+from chartkar.strategy.expr.validate import validate
+from chartkar.strategy.expr.warmup import warmup_bars
 
 
 def _candles(closes, resolution_s=3600):

@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from auto_trader.engine.backtest import Position
+from chartkar.engine.backtest import Position
 
 
 def test_position_defaults():

@@ -277,7 +277,7 @@ Append to `backend/tests/test_api_guard.py`:
 ```python
 def test_cors_origins_accepts_the_android_app_origin(monkeypatch):
     monkeypatch.setenv("CORS_ORIGINS", "https://chartkar.app,http://tauri.localhost")
-    from auto_trader.api.guard import cors_origins
+    from chartkar.api.guard import cors_origins
 
     origins = cors_origins()
     assert "http://tauri.localhost" in origins
@@ -311,7 +311,7 @@ git commit -m "test(auth): pin exact-origin matching for the Android app origin"
 
 - [ ] **Step 4: Production config (user action, after Task 3 picks the origin)**
 
-Ask the user to append the chosen origin to both `CORS_ORIGINS` and `CLERK_AUTHORIZED_PARTIES` in `/etc/auto-trader/demo.env` on the box and restart the backend service. Show the exact lines. Do not do this yourself.
+Ask the user to append the chosen origin to both `CORS_ORIGINS` and `CLERK_AUTHORIZED_PARTIES` in `/etc/chartkar/demo.env` on the box and restart the backend service. Show the exact lines. Do not do this yourself.
 
 ---
 

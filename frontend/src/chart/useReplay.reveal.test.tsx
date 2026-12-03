@@ -120,8 +120,8 @@ function flushFrames(): void {
 const CURSOR = BASE + 6 * MIN; // bars 0..5 revealed
 const SCOPE = "tab1.cellReveal";
 const EPIC = "US100";
-const REPLAY_KEY = "auto-trader.replaySessions";
-const BACKTEST_KEY = `auto-trader.${SCOPE}.backtest.${EPIC}`;
+const REPLAY_KEY = "chartkar.replaySessions";
+const BACKTEST_KEY = `chartkar.${SCOPE}.backtest.${EPIC}`;
 
 const S = (ms: number) => Math.floor(ms / 1000);
 

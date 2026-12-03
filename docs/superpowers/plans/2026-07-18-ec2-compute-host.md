@@ -16,7 +16,7 @@
 - Transport: plain HTTP on port 8000; security group restricted to the user's public IP; no TLS, no domain.
 - Idle watchdog: 15 min idle threshold, 10 min boot grace, never stops while a job runs. Lives on the instance, not in the local backend.
 - Env names: `COMPUTE_HOST_URL`, `COMPUTE_HOST_TOKEN` (existing, unchanged), `COMPUTE_EC2_INSTANCE_ID`, `COMPUTE_EC2_REGION` (new, local backend only).
-- Config is read per request via `pydantic_settings.BaseSettings` with `.env` fallback, matching `backend/auto_trader/api/routers/compute.py`.
+- Config is read per request via `pydantic_settings.BaseSettings` with `.env` fallback, matching `backend/chartkar/api/routers/compute.py`.
 - No dual-host support: Fly is destroyed at the end, `fly.toml` removed.
 - Backend tests: `cd backend && uv run pytest`. Frontend tests: `cd frontend && npx vitest run <file>`.
 - Commit directly to `main` after each task.
@@ -28,9 +28,9 @@
 The watchdog needs one signal: "is anything using this host?" That is (a) a running sweep job, (b) any recent API request (someone polling results or fetching prices counts as activity). Requests to the activity endpoint itself must NOT count, or the watchdog keeps the box alive forever.
 
 **Files:**
-- Create: `backend/auto_trader/api/activity.py`
-- Modify: `backend/auto_trader/api/routers/compute.py` (add endpoint)
-- Modify: `backend/auto_trader/api/app.py` (register middleware)
+- Create: `backend/chartkar/api/activity.py`
+- Modify: `backend/chartkar/api/routers/compute.py` (add endpoint)
+- Modify: `backend/chartkar/api/app.py` (register middleware)
 - Test: `backend/tests/test_api_compute_activity.py`
 
 **Interfaces:**
@@ -47,8 +47,8 @@ import time
 
 from fastapi.testclient import TestClient
 
-from auto_trader.api import activity
-from auto_trader.api.app import app
+from chartkar.api import activity
+from chartkar.api.app import app
 
 
 def test_activity_reports_idle_and_jobs(monkeypatch):
@@ -66,7 +66,7 @@ def test_activity_reports_idle_and_jobs(monkeypatch):
 
 
 def test_activity_counts_running_jobs(monkeypatch):
-    from auto_trader.api import sweep_jobs
+    from chartkar.api import sweep_jobs
 
     class _Job:
         running = True
@@ -77,7 +77,7 @@ def test_activity_counts_running_jobs(monkeypatch):
     assert body["activeJobs"] == 1
 ```
 
-Note for the implementer: open `backend/auto_trader/api/sweep_jobs.py` and check the
+Note for the implementer: open `backend/chartkar/api/sweep_jobs.py` and check the
 actual name of the internal job dict on the `JOBS` registry (the test above assumes
 `_jobs`; use the real attribute and, if there is already a public "count running"
 helper, use that instead of monkeypatching internals).
@@ -90,7 +90,7 @@ Expected: FAIL (404 on `/api/compute/activity`)
 - [ ] **Step 3: Implement**
 
 ```python
-# backend/auto_trader/api/activity.py
+# backend/chartkar/api/activity.py
 """Last-request tracking for the compute host's idle watchdog.
 
 A tiny module-level clock updated by an http middleware; the watchdog decides
@@ -112,7 +112,7 @@ def idle_seconds() -> float:
     return time.monotonic() - _last_request
 ```
 
-In `backend/auto_trader/api/routers/compute.py` add:
+In `backend/chartkar/api/routers/compute.py` add:
 
 ```python
 @router.get("/api/compute/activity")
@@ -137,7 +137,7 @@ def running_count(self) -> int:
         return sum(1 for j in self._jobs.values() if j.running)
 ```
 
-In `backend/auto_trader/api/app.py`, after the CORS middleware block:
+In `backend/chartkar/api/app.py`, after the CORS middleware block:
 
 ```python
 from . import activity
@@ -160,7 +160,7 @@ Expected: PASS (proxy tests prove no regression)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/activity.py backend/auto_trader/api/routers/compute.py backend/auto_trader/api/app.py backend/tests/test_api_compute_activity.py
+git add backend/chartkar/api/activity.py backend/chartkar/api/routers/compute.py backend/chartkar/api/app.py backend/tests/test_api_compute_activity.py
 git commit -m "feat(compute): activity endpoint + request tracking for idle watchdog"
 ```
 
@@ -170,7 +170,7 @@ git commit -m "feat(compute): activity endpoint + request tracking for idle watc
 
 **Files:**
 - Modify: `backend/pyproject.toml` (add `boto3` dependency, then `uv lock`)
-- Modify: `backend/auto_trader/api/routers/compute.py`
+- Modify: `backend/chartkar/api/routers/compute.py`
 - Test: `backend/tests/test_api_compute_host.py`
 
 **Interfaces:**
@@ -194,7 +194,7 @@ from unittest.mock import MagicMock, patch
 
 from fastapi.testclient import TestClient
 
-from auto_trader.api.app import app
+from chartkar.api.app import app
 
 client = TestClient(app)
 
@@ -215,7 +215,7 @@ def test_host_unconfigured(monkeypatch):
 def test_host_stopped(monkeypatch):
     monkeypatch.setenv("COMPUTE_EC2_INSTANCE_ID", "i-abc")
     monkeypatch.setenv("COMPUTE_EC2_REGION", "eu-central-1")
-    with patch("auto_trader.api.routers.compute._ec2_client", return_value=_ec2_state("stopped")):
+    with patch("chartkar.api.routers.compute._ec2_client", return_value=_ec2_state("stopped")):
         assert client.get("/api/compute/host").json()["state"] == "stopped"
 
 
@@ -224,16 +224,16 @@ def test_host_running_probe_fails_is_booting(monkeypatch):
     monkeypatch.setenv("COMPUTE_EC2_REGION", "eu-central-1")
     monkeypatch.setenv("COMPUTE_HOST_URL", "http://192.0.2.1:8000")
     monkeypatch.setenv("COMPUTE_HOST_TOKEN", "t")
-    with patch("auto_trader.api.routers.compute._ec2_client", return_value=_ec2_state("running")), \
-         patch("auto_trader.api.routers.compute._probe_ready", return_value=False):
+    with patch("chartkar.api.routers.compute._ec2_client", return_value=_ec2_state("running")), \
+         patch("chartkar.api.routers.compute._probe_ready", return_value=False):
         assert client.get("/api/compute/host").json()["state"] == "booting"
 
 
 def test_host_ready(monkeypatch):
     monkeypatch.setenv("COMPUTE_EC2_INSTANCE_ID", "i-abc")
     monkeypatch.setenv("COMPUTE_EC2_REGION", "eu-central-1")
-    with patch("auto_trader.api.routers.compute._ec2_client", return_value=_ec2_state("running")), \
-         patch("auto_trader.api.routers.compute._probe_ready", return_value=True):
+    with patch("chartkar.api.routers.compute._ec2_client", return_value=_ec2_state("running")), \
+         patch("chartkar.api.routers.compute._probe_ready", return_value=True):
         assert client.get("/api/compute/host").json()["state"] == "ready"
 
 
@@ -241,7 +241,7 @@ def test_start_calls_boto(monkeypatch):
     monkeypatch.setenv("COMPUTE_EC2_INSTANCE_ID", "i-abc")
     monkeypatch.setenv("COMPUTE_EC2_REGION", "eu-central-1")
     ec2 = _ec2_state("stopped")
-    with patch("auto_trader.api.routers.compute._ec2_client", return_value=ec2):
+    with patch("chartkar.api.routers.compute._ec2_client", return_value=ec2):
         body = client.post("/api/compute/host/start").json()
     ec2.start_instances.assert_called_once_with(InstanceIds=["i-abc"])
     assert body["state"] == "booting"
@@ -327,7 +327,7 @@ Expected: PASS
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/pyproject.toml backend/uv.lock backend/auto_trader/api/routers/compute.py backend/tests/test_api_compute_host.py
+git add backend/pyproject.toml backend/uv.lock backend/chartkar/api/routers/compute.py backend/tests/test_api_compute_host.py
 git commit -m "feat(compute): EC2 host lifecycle endpoints (state + start)"
 ```
 
@@ -407,35 +407,35 @@ git commit -m "feat(sweep): compute-host start button + status chip"
 All files that live ON the instance, committed under `deploy/ec2/` and rsynced by `deploy-ec2.sh` (Task 5). No unit tests; verification is on-box in Task 6.
 
 **Files:**
-- Create: `deploy/ec2/auto-trader-compute.service`
-- Create: `deploy/ec2/auto-trader-idle-stop.service`
-- Create: `deploy/ec2/auto-trader-idle-stop.timer`
+- Create: `deploy/ec2/chartkar-compute.service`
+- Create: `deploy/ec2/chartkar-idle-stop.service`
+- Create: `deploy/ec2/chartkar-idle-stop.timer`
 - Create: `deploy/ec2/idle-stop.sh`
 - Create: `deploy/ec2/compute.env.example`
 
 **Interfaces:**
 - Consumes: `GET localhost:8000/api/compute/activity` with bearer token (Task 1).
-- Produces: paths Task 5's deploy script installs: units to `/etc/systemd/system/`, `idle-stop.sh` to `/usr/local/bin/`, env at `/etc/auto-trader/compute.env`.
+- Produces: paths Task 5's deploy script installs: units to `/etc/systemd/system/`, `idle-stop.sh` to `/usr/local/bin/`, env at `/etc/chartkar/compute.env`.
 
 - [ ] **Step 1: Write the container unit**
 
 ```ini
-# deploy/ec2/auto-trader-compute.service
+# deploy/ec2/chartkar-compute.service
 # Runs the compute-host container. Installed to /etc/systemd/system/ by
 # scripts/deploy-ec2.sh; image is built on the box from the rsynced source.
 [Unit]
-Description=auto-trader compute host container
+Description=chartkar compute host container
 After=docker.service network-online.target
 Requires=docker.service
 
 [Service]
 Restart=always
 RestartSec=3
-ExecStartPre=-/usr/bin/docker rm -f auto-trader-compute
-ExecStart=/usr/bin/docker run --rm --name auto-trader-compute \
-  --env-file /etc/auto-trader/compute.env \
-  -v /data:/data -p 8000:8000 auto-trader-compute:latest
-ExecStop=/usr/bin/docker stop auto-trader-compute
+ExecStartPre=-/usr/bin/docker rm -f chartkar-compute
+ExecStart=/usr/bin/docker run --rm --name chartkar-compute \
+  --env-file /etc/chartkar/compute.env \
+  -v /data:/data -p 8000:8000 chartkar-compute:latest
+ExecStop=/usr/bin/docker stop chartkar-compute
 
 [Install]
 WantedBy=multi-user.target
@@ -458,7 +458,7 @@ BOOT_GRACE=600          # never stop in the first 10 min after boot
 UPTIME=$(awk '{print int($1)}' /proc/uptime)
 [ "$UPTIME" -lt "$BOOT_GRACE" ] && exit 0
 
-source /etc/auto-trader/compute.env   # for API_TOKEN
+source /etc/chartkar/compute.env   # for API_TOKEN
 
 # App unreachable (deploy in progress, container restarting): do nothing.
 BODY=$(curl -sf -m 5 -H "Authorization: Bearer ${API_TOKEN}" \
@@ -468,7 +468,7 @@ ACTIVE=$(echo "$BODY" | python3 -c 'import json,sys; print(json.load(sys.stdin)[
 IDLE=$(echo "$BODY" | python3 -c 'import json,sys; print(int(json.load(sys.stdin)["idleSeconds"]))')
 
 if [ "$ACTIVE" -eq 0 ] && [ "$IDLE" -gt "$IDLE_LIMIT" ]; then
-  logger -t auto-trader-idle-stop "idle ${IDLE}s with 0 jobs; stopping instance"
+  logger -t chartkar-idle-stop "idle ${IDLE}s with 0 jobs; stopping instance"
   shutdown -h now
 fi
 ```
@@ -476,9 +476,9 @@ fi
 - [ ] **Step 3: Write the watchdog units**
 
 ```ini
-# deploy/ec2/auto-trader-idle-stop.service
+# deploy/ec2/chartkar-idle-stop.service
 [Unit]
-Description=auto-trader idle shutdown check
+Description=chartkar idle shutdown check
 
 [Service]
 Type=oneshot
@@ -486,9 +486,9 @@ ExecStart=/usr/local/bin/idle-stop.sh
 ```
 
 ```ini
-# deploy/ec2/auto-trader-idle-stop.timer
+# deploy/ec2/chartkar-idle-stop.timer
 [Unit]
-Description=auto-trader idle shutdown timer (1 min cadence)
+Description=chartkar idle shutdown timer (1 min cadence)
 
 [Timer]
 OnBootSec=2min
@@ -502,7 +502,7 @@ WantedBy=timers.target
 
 ```bash
 # deploy/ec2/compute.env.example
-# Copy to /etc/auto-trader/compute.env on the instance and fill in. Never commit
+# Copy to /etc/chartkar/compute.env on the instance and fill in. Never commit
 # the filled file. Same variables the Fly host had as secrets (docs/deploy-compute.md).
 REQUIRE_API_TOKEN=1
 COMPUTE_ONLY=1
@@ -532,20 +532,20 @@ git commit -m "feat(compute): EC2 instance assets (systemd units + idle watchdog
 - Consumes: `deploy/ec2/*` assets (Task 4), existing `backend/Dockerfile` (build context = repo root, unchanged).
 - Produces: a running instance whose ID/IP the user puts into `backend/.env` as `COMPUTE_EC2_INSTANCE_ID` / `COMPUTE_HOST_URL`.
 
-All three scripts share conventions: `set -euo pipefail`, `REGION=eu-central-1`, resources tagged/named `auto-trader-compute`, and they print what they created. They are idempotent where cheap (look up existing resource by name before creating).
+All three scripts share conventions: `set -euo pipefail`, `REGION=eu-central-1`, resources tagged/named `chartkar-compute`, and they print what they created. They are idempotent where cheap (look up existing resource by name before creating).
 
 - [ ] **Step 1: Write `scripts/ec2-provision.sh`**
 
 ```bash
 #!/usr/bin/env bash
-# One-time provisioning of the auto-trader EC2 compute host.
+# One-time provisioning of the chartkar EC2 compute host.
 # Prereqs: aws CLI v2 authenticated; 64-vCPU on-demand quota in eu-central-1
 # (check: aws service-quotas get-service-quota --service-code ec2 \
 #   --quota-code L-1216C47A --region eu-central-1  → Value >= 64).
 set -euo pipefail
 
 REGION=eu-central-1
-NAME=auto-trader-compute
+NAME=chartkar-compute
 TYPE=c8a.16xlarge
 KEY=~/.ssh/${NAME}.pem
 
@@ -565,7 +565,7 @@ SG=$(aws ec2 describe-security-groups --region $REGION \
   --query 'SecurityGroups[0].GroupId' --output text)
 if [ "$SG" = "None" ]; then
   SG=$(aws ec2 create-security-group --region $REGION --group-name $NAME \
-    --description "auto-trader compute host" --query 'GroupId' --output text)
+    --description "chartkar compute host" --query 'GroupId' --output text)
   aws ec2 authorize-security-group-ingress --region $REGION --group-id $SG \
     --protocol tcp --port 22 --cidr "$MY_IP"
   aws ec2 authorize-security-group-ingress --region $REGION --group-id $SG \
@@ -588,7 +588,7 @@ ID=$(aws ec2 run-instances --region $REGION \
   --user-data '#!/bin/bash
 dnf install -y docker rsync
 systemctl enable --now docker
-mkdir -p /data /etc/auto-trader' \
+mkdir -p /data /etc/chartkar' \
   --query 'Instances[0].InstanceId' --output text)
 echo "instance: $ID"
 aws ec2 wait instance-running --region $REGION --instance-ids "$ID"
@@ -605,11 +605,11 @@ cat <<EOF
 
 Provisioned. Add to backend/.env:
   COMPUTE_HOST_URL=http://${IP}:8000
-  COMPUTE_HOST_TOKEN=<same API_TOKEN you will put in /etc/auto-trader/compute.env>
+  COMPUTE_HOST_TOKEN=<same API_TOKEN you will put in /etc/chartkar/compute.env>
   COMPUTE_EC2_INSTANCE_ID=${ID}
   COMPUTE_EC2_REGION=${REGION}
 
-Next: fill /etc/auto-trader/compute.env on the box (template deploy/ec2/compute.env.example),
+Next: fill /etc/chartkar/compute.env on the box (template deploy/ec2/compute.env.example),
 then run scripts/deploy-ec2.sh
 EOF
 ```
@@ -620,7 +620,7 @@ EOF
 #!/usr/bin/env bash
 set -euo pipefail
 REGION=eu-central-1
-NAME=auto-trader-compute
+NAME=chartkar-compute
 MY_IP=$(curl -sf https://checkip.amazonaws.com)/32
 SG=$(aws ec2 describe-security-groups --region $REGION \
   --filters Name=group-name,Values=$NAME --query 'SecurityGroups[0].GroupId' --output text)
@@ -648,7 +648,7 @@ echo "security group $SG now allows $MY_IP on 22/8000"
 set -euo pipefail
 
 REGION=eu-central-1
-NAME=auto-trader-compute
+NAME=chartkar-compute
 KEY=~/.ssh/${NAME}.pem
 
 ID=$(aws ec2 describe-instances --region $REGION \
@@ -667,23 +667,23 @@ SSH="ssh -i $KEY -o StrictHostKeyChecking=accept-new ec2-user@$IP"
 # Source + assets. The Dockerfile expects repo-root context with backend/ prefix.
 rsync -az --delete -e "ssh -i $KEY -o StrictHostKeyChecking=accept-new" \
   backend/Dockerfile backend/pyproject.toml backend/uv.lock \
-  backend/auto_trader backend/strategies "ec2-user@$IP:/home/ec2-user/src/backend/"
+  backend/chartkar backend/strategies "ec2-user@$IP:/home/ec2-user/src/backend/"
 rsync -az -e "ssh -i $KEY -o StrictHostKeyChecking=accept-new" \
   deploy/ec2/ "ec2-user@$IP:/home/ec2-user/deploy/"
 
 $SSH sudo bash -s <<'REMOTE'
 set -euo pipefail
 install -m 755 /home/ec2-user/deploy/idle-stop.sh /usr/local/bin/idle-stop.sh
-install -m 644 /home/ec2-user/deploy/auto-trader-compute.service \
-               /home/ec2-user/deploy/auto-trader-idle-stop.service \
-               /home/ec2-user/deploy/auto-trader-idle-stop.timer \
+install -m 644 /home/ec2-user/deploy/chartkar-compute.service \
+               /home/ec2-user/deploy/chartkar-idle-stop.service \
+               /home/ec2-user/deploy/chartkar-idle-stop.timer \
                /etc/systemd/system/
-[ -f /etc/auto-trader/compute.env ] || { echo "FILL /etc/auto-trader/compute.env first (see deploy/compute.env.example)"; exit 1; }
+[ -f /etc/chartkar/compute.env ] || { echo "FILL /etc/chartkar/compute.env first (see deploy/compute.env.example)"; exit 1; }
 cd /home/ec2-user/src
-docker build -f backend/Dockerfile -t auto-trader-compute:latest .
+docker build -f backend/Dockerfile -t chartkar-compute:latest .
 systemctl daemon-reload
-systemctl enable --now auto-trader-compute.service auto-trader-idle-stop.timer
-systemctl restart auto-trader-compute.service
+systemctl enable --now chartkar-compute.service chartkar-idle-stop.timer
+systemctl restart chartkar-compute.service
 REMOTE
 
 echo "deployed to http://$IP:8000"
@@ -707,7 +707,7 @@ No code. Requires the user's AWS credentials; pause and coordinate.
 
 - [ ] **Step 1:** Verify quota: `aws service-quotas get-service-quota --service-code ec2 --quota-code L-1216C47A --region eu-central-1` shows Value >= 64. If not, request the increase and stop here until granted.
 - [ ] **Step 2:** Run `scripts/ec2-provision.sh`. Record instance ID + Elastic IP.
-- [ ] **Step 3:** SSH in, copy `compute.env.example` to `/etc/auto-trader/compute.env`, fill `API_TOKEN` (reuse the Fly token) and broker credentials (copy values from `fly secrets list` names / local `.env`).
+- [ ] **Step 3:** SSH in, copy `compute.env.example` to `/etc/chartkar/compute.env`, fill `API_TOKEN` (reuse the Fly token) and broker credentials (copy values from `fly secrets list` names / local `.env`).
 - [ ] **Step 4:** Run `scripts/deploy-ec2.sh`.
 - [ ] **Step 5:** Verify from the Mac:
 
@@ -729,7 +729,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://$IP:8000/api/compute/activity  #
 - [ ] **Step 1:** In the UI: open sweep settings, target Remote, confirm the chip shows Host ready (or Start it).
 - [ ] **Step 2:** Run the same sweep three ways (local, EC2) that was previously benchmarked on Fly; record wall-clock each way.
 - [ ] **Step 3:** Confirm results land identically (same rows/metrics as a local run of the same grid).
-- [ ] **Step 4:** Confirm process-pool saturation on the box during the sweep: `ssh … top -b -n1 | head -20` shows ~64 busy cores. If the pool caps below 64, find the worker-count derivation in `backend/auto_trader` (`os.cpu_count()` vs a hardcoded cap) and fix it.
+- [ ] **Step 4:** Confirm process-pool saturation on the box during the sweep: `ssh … top -b -n1 | head -20` shows ~64 busy cores. If the pool caps below 64, find the worker-count derivation in `backend/chartkar` (`os.cpu_count()` vs a hardcoded cap) and fix it.
 - [ ] **Step 5:** After 15 idle minutes, confirm the instance stopped itself.
 
 ---
@@ -741,9 +741,9 @@ Only after Task 7 passes.
 **Files:**
 - Delete: `fly.toml`
 - Modify: `docs/deploy-compute.md` (rewrite for EC2: provisioning, env, deploy, allow-me, costs, teardown)
-- Modify: `backend/auto_trader/api/routers/compute.py:5` and `backend/Dockerfile:1` (docstring/comment references to Fly → EC2)
+- Modify: `backend/chartkar/api/routers/compute.py:5` and `backend/Dockerfile:1` (docstring/comment references to Fly → EC2)
 
-- [ ] **Step 1:** `fly apps destroy auto-trader-compute` (confirm with the user first; this deletes the Fly volume and its candle cache).
+- [ ] **Step 1:** `fly apps destroy chartkar-compute` (confirm with the user first; this deletes the Fly volume and its candle cache).
 - [ ] **Step 2:** Rewrite `docs/deploy-compute.md` for the EC2 flow; delete `fly.toml`; update the two Fly comment references.
 - [ ] **Step 3:** Run full backend + frontend test suites.
 

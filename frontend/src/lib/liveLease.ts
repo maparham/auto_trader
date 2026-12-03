@@ -19,7 +19,7 @@ export function acquireLease(
   opts?: { channel?: BroadcastChannelLike },
 ): Lease {
   const ch: BroadcastChannelLike =
-    opts?.channel ?? (new BroadcastChannel(`auto-trader.live.lease`) as BroadcastChannelLike);
+    opts?.channel ?? (new BroadcastChannel(`chartkar.live.lease`) as BroadcastChannelLike);
   const lostCbs: Array<() => void> = [];
   const lease: Lease = {
     held: true,

@@ -4,13 +4,13 @@ from pathlib import Path
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.alert_series import (
+from chartkar.core.models import Candle
+from chartkar.indicators.alert_series import (
     MAX_WARMUP, IndicatorKey, compute, config_json, config_of, heavy, key_of, line_key, min_bars,
     projects_intrabar, sparse, warmup,
 )
-from auto_trader.indicators.alert_specs import ALERT_SPECS
-from auto_trader.indicators.registry import SERIES_INDICATORS
+from chartkar.indicators.alert_specs import ALERT_SPECS
+from chartkar.indicators.registry import SERIES_INDICATORS
 
 _VALUES = json.loads((Path(__file__).parent / "fixtures" / "indicator_parity" / "values.json").read_text())
 CANDLES = [

@@ -254,7 +254,7 @@ export function useIndicatorCommands(handle: ChartHandle, deps: IndicatorCommand
     if (refuseCopyWhileMasked()) return;
     const snap = liveIndicatorConfig(paneId, name);
     if (!snap) return;
-    const payload = { __autoTraderIndicator: 1 as const, type: snap.type, config: snap.config };
+    const payload = { __chartkarIndicator: 1 as const, type: snap.type, config: snap.config };
     const json = JSON.stringify(payload, null, 2);
     navigator.clipboard?.writeText(json).then(
       () => toast(`Copied ${snap.label} settings`),
@@ -273,7 +273,7 @@ export function useIndicatorCommands(handle: ChartHandle, deps: IndicatorCommand
         .filter((s): s is NonNullable<typeof s> => s != null);
       if (!snaps.length) return;
       const payload = {
-        __autoTraderIndicator: 1 as const,
+        __chartkarIndicator: 1 as const,
         items: snaps.map((s) => ({ type: s.type, config: s.config })),
       };
       const json = JSON.stringify(payload, null, 2);
@@ -317,7 +317,7 @@ export function useIndicatorCommands(handle: ChartHandle, deps: IndicatorCommand
       return;
     }
     let parsed: {
-      __autoTraderIndicator?: number;
+      __chartkarIndicator?: number;
       type?: string;
       config?: SavedIndicatorConfig;
       items?: { type?: string; config?: SavedIndicatorConfig }[];
@@ -335,7 +335,7 @@ export function useIndicatorCommands(handle: ChartHandle, deps: IndicatorCommand
       : parsed.type
         ? [{ type: parsed.type, config: parsed.config }]
         : [];
-    if (parsed.__autoTraderIndicator !== 1 || !items.length) {
+    if (parsed.__chartkarIndicator !== 1 || !items.length) {
       toast("Clipboard has no indicator to paste");
       return;
     }
@@ -374,7 +374,7 @@ export function useIndicatorCommands(handle: ChartHandle, deps: IndicatorCommand
     const d = overlays.getDrawing(id);
     if (!d) return false;
     const payload = {
-      __autoTraderDrawing: 1 as const,
+      __chartkarDrawing: 1 as const,
       name: d.name,
       points: d.points,
       styles: d.styles,
@@ -402,7 +402,7 @@ export function useIndicatorCommands(handle: ChartHandle, deps: IndicatorCommand
       return false;
     }
     let parsed: {
-      __autoTraderDrawing?: number;
+      __chartkarDrawing?: number;
       name?: string;
       points?: Array<{ timestamp?: number; value?: number }>;
       styles?: unknown;
@@ -415,7 +415,7 @@ export function useIndicatorCommands(handle: ChartHandle, deps: IndicatorCommand
     } catch {
       return false;
     }
-    if (parsed.__autoTraderDrawing !== 1 || !parsed.name || !parsed.points) return false;
+    if (parsed.__chartkarDrawing !== 1 || !parsed.name || !parsed.points) return false;
     // Offset: +2 bars on the time axis, −0.25% on price, so the paste doesn't land
     // exactly on top of the original. barMs from the smallest adjacent-bar gap.
     const dl = c.getDataList();

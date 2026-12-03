@@ -368,11 +368,11 @@ test("Undo restores the pre-merge tabs with content back under the old scope", a
   await expect
     .poll(() =>
       page.evaluate(() => {
-        const ws = JSON.parse(localStorage.getItem("auto-trader.b.capital.scratch") || "null");
+        const ws = JSON.parse(localStorage.getItem("chartkar.b.capital.scratch") || "null");
         return {
           tabCount: ws?.tabs?.length,
-          restored: localStorage.getItem("auto-trader.tab.t2.drawings.OIL_CRUDE") != null,
-          purged: localStorage.getItem("auto-trader.tab.t1.cell.t2-c0.drawings.OIL_CRUDE") == null,
+          restored: localStorage.getItem("chartkar.tab.t2.drawings.OIL_CRUDE") != null,
+          purged: localStorage.getItem("chartkar.tab.t1.cell.t2-c0.drawings.OIL_CRUDE") == null,
         };
       }),
     )
@@ -427,7 +427,7 @@ Run: `npx tsc -b` → no new errors.
 `git add frontend/src/App.css` would sweep another session's uncommitted work. Stage the snackbar hunk alone:
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
+cd /Users/mahmoudparham/projects/chartkar
 python3 - <<'EOF'
 import subprocess
 diff = subprocess.run(["git", "diff", "-U3", "--", "frontend/src/App.css"],

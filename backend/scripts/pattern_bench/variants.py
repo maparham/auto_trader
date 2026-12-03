@@ -9,8 +9,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from auto_trader.core.pattern_dtw import refine as dtw_refine
-from auto_trader.core.pattern_scan import DEFAULT_SCALES, Match, prefix_sums, scan
+from chartkar.core.pattern_dtw import refine as dtw_refine
+from chartkar.core.pattern_scan import DEFAULT_SCALES, Match, prefix_sums, scan
 
 from .experimental import query_kernel, rescore, smooth_close
 

@@ -25,11 +25,11 @@
 ### Task 1: Baseline request synthesis (`baselines.py`)
 
 **Files:**
-- Create: `backend/auto_trader/api/baselines.py`
+- Create: `backend/chartkar/api/baselines.py`
 - Test: `backend/tests/test_baselines.py`
 
 **Interfaces:**
-- Consumes: `auto_trader.api.schemas.ExprBacktestRequest`, `ExprRowDTO`.
+- Consumes: `chartkar.api.schemas.ExprBacktestRequest`, `ExprRowDTO`.
 - Produces: `null_request(req: ExprBacktestRequest) -> ExprBacktestRequest` and `hold_request(req: ExprBacktestRequest) -> ExprBacktestRequest`. Both return NEW model instances (deep copy); the input is never mutated. Tasks 3 and 5 call these.
 
 - [ ] **Step 1: Write the failing tests**
@@ -39,8 +39,8 @@
 """null_request / hold_request: synthesize baseline variants of an expr
 backtest request. Null keeps everything but the entry signal; Hold strips
 exits, risk, scaling, and the session mask so one position rides per side."""
-from auto_trader.api.baselines import hold_request, null_request
-from auto_trader.api.schemas import ExprBacktestRequest
+from chartkar.api.baselines import hold_request, null_request
+from chartkar.api.schemas import ExprBacktestRequest
 
 
 def _req(**over):
@@ -107,12 +107,12 @@ def test_input_not_mutated():
 - [ ] **Step 2: Run tests to verify they fail**
 
 Run: `cd backend && python -m pytest tests/test_baselines.py -q`
-Expected: FAIL with `ModuleNotFoundError: auto_trader.api.baselines`
+Expected: FAIL with `ModuleNotFoundError: chartkar.api.baselines`
 
 - [ ] **Step 3: Implement the module**
 
 ```python
-# backend/auto_trader/api/baselines.py
+# backend/chartkar/api/baselines.py
 """Baseline variants of an expression backtest request.
 
 Null: entry rules replaced by `1==1` on each ENABLED side; everything else
@@ -128,7 +128,7 @@ Both strip sweep/walkforward sub-objects: a baseline is always a single run.
 """
 from __future__ import annotations
 
-from auto_trader.api.schemas import ExprBacktestRequest, ExprRowDTO
+from chartkar.api.schemas import ExprBacktestRequest, ExprRowDTO
 
 _ALWAYS = [ExprRowDTO(expr="1==1", enabled=True)]
 
@@ -171,7 +171,7 @@ Expected: 4 passed
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/baselines.py backend/tests/test_baselines.py
+git add backend/chartkar/api/baselines.py backend/tests/test_baselines.py
 git commit -m "feat(baselines): null/hold request synthesis for expr backtests"
 ```
 
@@ -203,9 +203,9 @@ the first tradeable bar (no indicator warmup), and a Hold-shaped request
 it to the end of the window."""
 from fastapi.testclient import TestClient
 
-from auto_trader.api.app import app
-from auto_trader.api.baselines import hold_request, null_request
-from auto_trader.api.schemas import ExprBacktestRequest
+from chartkar.api.app import app
+from chartkar.api.baselines import hold_request, null_request
+from chartkar.api.schemas import ExprBacktestRequest
 
 client = TestClient(app)
 
@@ -288,8 +288,8 @@ git commit -m "test(baselines): pin 1==1 entry and hold-to-end engine behavior"
 ### Task 3: Baselines on the expr backtest route
 
 **Files:**
-- Modify: `backend/auto_trader/api/schemas.py` (ExprBacktestRequest + BacktestResponse)
-- Modify: `backend/auto_trader/api/routers/expr.py` (route `expr_backtest`, line ~219)
+- Modify: `backend/chartkar/api/schemas.py` (ExprBacktestRequest + BacktestResponse)
+- Modify: `backend/chartkar/api/routers/expr.py` (route `expr_backtest`, line ~219)
 - Test: `backend/tests/test_api_expr_baselines.py`
 
 **Interfaces:**
@@ -310,7 +310,7 @@ each baseline's full metrics dict; omitting the field keeps the response
 unchanged (None)."""
 from fastapi.testclient import TestClient
 
-from auto_trader.api.app import app
+from chartkar.api.app import app
 
 client = TestClient(app)
 
@@ -371,7 +371,7 @@ response field, depending on model strictness).
 
 - [ ] **Step 3: Add the schema fields**
 
-In `backend/auto_trader/api/schemas.py`:
+In `backend/chartkar/api/schemas.py`:
 
 On `ExprBacktestRequest` (next to `progressId`):
 
@@ -393,7 +393,7 @@ On `BacktestResponse`:
 
 - [ ] **Step 4: Refactor the route and run the baselines**
 
-In `backend/auto_trader/api/routers/expr.py`, the body of `expr_backtest`
+In `backend/chartkar/api/routers/expr.py`, the body of `expr_backtest`
 from "groups = [" through the `engine.run(...)`/response return currently
 builds parsed groups, the strategy, the engine, and the response inline.
 Extract the per-request compile-and-run into a local async helper so the
@@ -422,7 +422,7 @@ call), add:
 ```python
     baselines_out = None
     if req.baselines:
-        from auto_trader.api.baselines import hold_request, null_request
+        from chartkar.api.baselines import hold_request, null_request
         synth = {"null": null_request, "hold": hold_request}
         baselines_out = {"null": None, "hold": None}
         for kind in req.baselines:
@@ -445,7 +445,7 @@ Expected: all pass (the refactor must not change existing route behavior).
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/api/schemas.py backend/auto_trader/api/routers/expr.py backend/tests/test_api_expr_baselines.py
+git add backend/chartkar/api/schemas.py backend/chartkar/api/routers/expr.py backend/tests/test_api_expr_baselines.py
 git commit -m "feat(baselines): null/hold companion runs on POST /api/expr/backtest"
 ```
 
@@ -454,7 +454,7 @@ git commit -m "feat(baselines): null/hold companion runs on POST /api/expr/backt
 ### Task 4: Excess math and aggregate fields (`wfo_stitch`)
 
 **Files:**
-- Modify: `backend/auto_trader/api/wfo_stitch.py`
+- Modify: `backend/chartkar/api/wfo_stitch.py`
 - Test: `backend/tests/test_wfo_stitch.py` (append)
 
 **Interfaces:**
@@ -471,7 +471,7 @@ git commit -m "feat(baselines): null/hold companion runs on POST /api/expr/backt
 Append to `backend/tests/test_wfo_stitch.py`:
 
 ```python
-from auto_trader.api.wfo_stitch import fold_excess
+from chartkar.api.wfo_stitch import fold_excess
 
 
 def test_fold_excess_subtracts_null_return():
@@ -496,7 +496,7 @@ def test_aggregate_excess_fields():
          "excess_return_pct": 4.0},
         {"oos_metrics": None, "wfe": None, "excess_return_pct": None},
     ]
-    from auto_trader.api.wfo_stitch import aggregate
+    from chartkar.api.wfo_stitch import aggregate
     block = aggregate(folds, {}, {}, None, oos_trades_total=0)
     assert block["median_fold_excess_pct"] == 2.0   # median of [2, -3, 4]
     assert block["pct_folds_beating_null"] == round(2 / 3, 4)  # None fold excluded
@@ -504,7 +504,7 @@ def test_aggregate_excess_fields():
 
 def test_aggregate_excess_fields_all_missing():
     folds = [{"oos_metrics": None, "wfe": None, "excess_return_pct": None}]
-    from auto_trader.api.wfo_stitch import aggregate
+    from chartkar.api.wfo_stitch import aggregate
     block = aggregate(folds, {}, {}, None, oos_trades_total=0)
     assert block["median_fold_excess_pct"] is None
     assert block["pct_folds_beating_null"] is None
@@ -517,7 +517,7 @@ Expected: FAIL with `ImportError: cannot import name 'fold_excess'`
 
 - [ ] **Step 3: Implement**
 
-In `backend/auto_trader/api/wfo_stitch.py` add below `fold_wfe`:
+In `backend/chartkar/api/wfo_stitch.py` add below `fold_wfe`:
 
 ```python
 def fold_excess(oos_metrics: dict | None, null_metrics: dict | None) -> float | None:
@@ -554,7 +554,7 @@ Expected: all pass (old tests unaffected: `aggregate` gains keys, loses none).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/wfo_stitch.py backend/tests/test_wfo_stitch.py
+git add backend/chartkar/api/wfo_stitch.py backend/tests/test_wfo_stitch.py
 git commit -m "feat(wfo): fold_excess and excess aggregate fields"
 ```
 
@@ -563,9 +563,9 @@ git commit -m "feat(wfo): fold_excess and excess aggregate fields"
 ### Task 5: Baseline runs inside the WFO job
 
 **Files:**
-- Modify: `backend/auto_trader/api/schemas.py` (WalkForwardDTO + the fold DTO)
-- Modify: `backend/auto_trader/api/wfo_worker.py`
-- Modify: `backend/auto_trader/api/wfo_jobs.py`
+- Modify: `backend/chartkar/api/schemas.py` (WalkForwardDTO + the fold DTO)
+- Modify: `backend/chartkar/api/wfo_worker.py`
+- Modify: `backend/chartkar/api/wfo_jobs.py`
 - Test: `backend/tests/test_expr_wfo.py` (append one test)
 
 **Interfaces:**
@@ -627,7 +627,7 @@ KeyError `null_metrics`).
 
 - [ ] **Step 3: Schema fields**
 
-In `backend/auto_trader/api/schemas.py`:
+In `backend/chartkar/api/schemas.py`:
 
 - `WalkForwardDTO` gains (same doc-comment style as its neighbors):
 
@@ -649,8 +649,8 @@ In `backend/auto_trader/api/schemas.py`:
 
 - [ ] **Step 4: Worker `run_baseline`**
 
-In `backend/auto_trader/api/wfo_worker.py` (imports at top:
-`from auto_trader.api import baselines as baselines_mod`):
+In `backend/chartkar/api/wfo_worker.py` (imports at top:
+`from chartkar.api import baselines as baselines_mod`):
 
 ```python
 _BASELINE_REQS: dict[str, object] = {}
@@ -690,7 +690,7 @@ must only ever be dispatched for expr jobs (Step 5 gates it), so
 
 - [ ] **Step 5: Jobs dispatch and aggregation**
 
-In `backend/auto_trader/api/wfo_jobs.py`:
+In `backend/chartkar/api/wfo_jobs.py`:
 
 1. Where the test phase builds `test_payloads` (line ~194: one payload per
    selected fold winner with `key`/`combo`/`test_from`/`test_to`), also build
@@ -751,7 +751,7 @@ Expected: all pass, including the two new tests.
 - [ ] **Step 7: Commit**
 
 ```bash
-git add backend/auto_trader/api/schemas.py backend/auto_trader/api/wfo_worker.py backend/auto_trader/api/wfo_jobs.py backend/tests/test_expr_wfo.py
+git add backend/chartkar/api/schemas.py backend/chartkar/api/wfo_worker.py backend/chartkar/api/wfo_jobs.py backend/tests/test_expr_wfo.py
 git commit -m "feat(wfo): per-fold null/hold baseline runs and excess fields"
 ```
 

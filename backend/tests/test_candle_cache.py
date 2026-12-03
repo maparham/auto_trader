@@ -6,8 +6,8 @@ from datetime import datetime, timezone
 
 import pytest
 
-from auto_trader.core.candle_cache import CandleCache, CandleKey
-from auto_trader.core.models import Candle
+from chartkar.core.candle_cache import CandleCache, CandleKey
+from chartkar.core.models import Candle
 
 
 def _c(ts: int, close: float) -> Candle:
@@ -1127,12 +1127,12 @@ def test_backfill_error_does_not_set_floor(tmp_path):
 
 
 def test_active_backfills_empty_when_idle(tmp_path):
-    from auto_trader.core import candle_cache as cc
+    from chartkar.core import candle_cache as cc
     assert cc.active_backfills() == []
 
 
 def test_window_multi_chunk_publishes_and_clears_progress(tmp_path):
-    from auto_trader.core import candle_cache as cc
+    from chartkar.core import candle_cache as cc
 
     cache = CandleCache(str(tmp_path / "c.db"))
     src = [_c(t, float(t)) for t in range(0, 601, 60)]
@@ -1158,7 +1158,7 @@ def test_window_multi_chunk_publishes_and_clears_progress(tmp_path):
 
 
 def test_window_failed_fetch_clears_progress(tmp_path):
-    from auto_trader.core import candle_cache as cc
+    from chartkar.core import candle_cache as cc
 
     cache = CandleCache(str(tmp_path / "c.db"))
 
@@ -1174,7 +1174,7 @@ def test_window_failed_fetch_clears_progress(tmp_path):
 
 
 def test_active_backfills_drops_stale_entries(tmp_path):
-    from auto_trader.core import candle_cache as cc
+    from chartkar.core import candle_cache as cc
     cc._ACTIVE_BACKFILLS["stale-key"] = {
         "label": "x", "done_chunks": 1, "total_chunks": 5, "bars": 10,
         "elapsed_s": 1.0, "eta_s": 4.0, "at": "", "updated_at": 100.0,

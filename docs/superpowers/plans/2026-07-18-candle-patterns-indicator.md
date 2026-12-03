@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Engulfing uses the ANALYSIS definition (body-engulf, `backend/auto_trader/engine/context_features.py::classify_candle`), NOT the TV script's stricter one.
+- Engulfing uses the ANALYSIS definition (body-engulf, `backend/chartkar/engine/context_features.py::classify_candle`), NOT the TV script's stricter one.
 - TV exact-equality conditions become `|a-b| <= eps` with `eps = 0.05 * ATR14` (SMA of true range, 14; fallback `1e-4 * close` while fewer than 14 TRs exist).
 - Closed bars only, no lookahead; a pattern needing N prior bars yields 0 for the first N bars.
 - Canonical pattern order (below) is the operand `line` index — it must NEVER depend on the enable-set.

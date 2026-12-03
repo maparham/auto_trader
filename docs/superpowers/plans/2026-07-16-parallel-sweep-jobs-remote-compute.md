@@ -25,12 +25,12 @@
 Pure refactor: move the per-combo patch helpers and the engine-run bodies out of the router into an importable module with no FastAPI-handler coupling, so worker processes can use them. The router keeps thin async wrappers (they own HTF fetching).
 
 **Files:**
-- Create: `backend/auto_trader/api/sweep_apply.py`
-- Modify: `backend/auto_trader/api/routers/backtest.py` (delete moved code, import instead)
+- Create: `backend/chartkar/api/sweep_apply.py`
+- Modify: `backend/chartkar/api/routers/backtest.py` (delete moved code, import instead)
 - Test: existing `backend/tests/test_api_backtest_sweep.py`, `test_api_backtest_rule_sweep.py`, `test_api_backtest.py` (behavior must not change)
 
 **Interfaces:**
-- Produces (all in `auto_trader.api.sweep_apply`):
+- Produces (all in `chartkar.api.sweep_apply`):
   - `apply_combo(req: BacktestRequest, combo: dict) -> tuple[dict, RiskConfigDTO | None, RiskConfigDTO | None]` (was `_apply_combo`)
   - `apply_rule_combo(req: BacktestRequest, combo: dict) -> BacktestRequest` (was `_apply_rule_combo`)
   - `split_env_combo(combo: dict) -> tuple[dict, dict]` (was `_split_env_combo`)
@@ -50,7 +50,7 @@ Expected: all PASS (record the count).
 
 - [ ] **Step 2: Create `sweep_apply.py`**
 
-Move the functions listed under Interfaces from `routers/backtest.py` (they live between lines ~78-135 and ~530-720) into `backend/auto_trader/api/sweep_apply.py`. Keep their docstrings. Replace every `raise HTTPException(code, msg)` inside the moved helpers with `raise SweepValidationError(code, msg)`:
+Move the functions listed under Interfaces from `routers/backtest.py` (they live between lines ~78-135 and ~530-720) into `backend/chartkar/api/sweep_apply.py`. Keep their docstrings. Replace every `raise HTTPException(code, msg)` inside the moved helpers with `raise SweepValidationError(code, msg)`:
 
 ```python
 """Per-combo request patching + synchronous engine-run cores.
@@ -63,12 +63,12 @@ from __future__ import annotations
 import re
 from zoneinfo import ZoneInfo
 
-from auto_trader.core.models import Candle
-from auto_trader.core.resolutions import resolution_seconds  # match router's current import path
-from auto_trader.engine.backtest import BacktestEngine, BacktestResult
-from auto_trader.engine.metrics import compute_metrics, window_metrics  # match router's current import path
-from auto_trader.strategy.rule import RuleStrategy, series_name
-from auto_trader.strategy.rule_series import build_rule_series
+from chartkar.core.models import Candle
+from chartkar.core.resolutions import resolution_seconds  # match router's current import path
+from chartkar.engine.backtest import BacktestEngine, BacktestResult
+from chartkar.engine.metrics import compute_metrics, window_metrics  # match router's current import path
+from chartkar.strategy.rule import RuleStrategy, series_name
+from chartkar.strategy.rule_series import build_rule_series
 # ... plus the DTO imports the moved code already uses (schemas module)
 
 
@@ -128,7 +128,7 @@ Expected: same pass count as the baseline, zero failures.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/sweep_apply.py backend/auto_trader/api/routers/backtest.py
+git add backend/chartkar/api/sweep_apply.py backend/chartkar/api/routers/backtest.py
 git commit -m "refactor(backtest): extract combo-apply + sync run cores into sweep_apply"
 ```
 
@@ -137,11 +137,11 @@ git commit -m "refactor(backtest): extract combo-apply + sync run cores into swe
 ### Task 2: Worker module (`sweep_worker.py`) + determinism test
 
 **Files:**
-- Create: `backend/auto_trader/api/sweep_worker.py`
+- Create: `backend/chartkar/api/sweep_worker.py`
 - Test: `backend/tests/test_sweep_worker.py`
 
 **Interfaces:**
-- Produces (in `auto_trader.api.sweep_worker`):
+- Produces (in `chartkar.api.sweep_worker`):
   - `worker_init(req_dict: dict, htf_candles: dict[str, list[Candle]], strategies_dir: str | None, windows: list[int] | None) -> None`: pool initializer; builds module-global `_STATE`.
   - `run_combo(combo: dict) -> dict`: runs one combo against `_STATE`, returns `SweepRowDTO(...).model_dump()`. Never raises: any exception becomes `{"combo": combo, "metrics": None, "windows": None, "error": str(e)}`.
 - Consumes: everything from Task 1's `sweep_apply`.
@@ -155,9 +155,9 @@ git commit -m "refactor(backtest): extract combo-apply + sync run cores into swe
 import pytest
 from concurrent.futures import ProcessPoolExecutor
 
-import auto_trader.strategy.loader as loader
-from auto_trader.api import sweep_worker
-from auto_trader.api.schemas import BacktestRequest
+import chartkar.strategy.loader as loader
+from chartkar.api import sweep_worker
+from chartkar.api.schemas import BacktestRequest
 
 from test_api_backtest_coded import base_request, make_candles
 
@@ -222,7 +222,7 @@ def test_missing_htf_is_error_row_not_crash(strat_dir, tmp_path):
     assert row["error"] is not None and "1h" in row["error"]
 ```
 
-Before finalizing, check the real HTF accessor name used by coded strategies: `grep -n 'NeedTimeframe' backend/auto_trader/strategy/*.py` and mirror an existing MTF test from `tests/test_api_backtest_coded.py`.
+Before finalizing, check the real HTF accessor name used by coded strategies: `grep -n 'NeedTimeframe' backend/chartkar/strategy/*.py` and mirror an existing MTF test from `tests/test_api_backtest_coded.py`.
 
 - [ ] **Step 2: Run tests to verify they fail**
 
@@ -243,11 +243,11 @@ from __future__ import annotations
 from pathlib import Path
 from types import ModuleType
 
-from auto_trader.core.models import Candle
-from auto_trader.api.schemas import BacktestRequest
-from auto_trader.api import sweep_apply as sa
-import auto_trader.strategy.loader as loader
-from auto_trader.strategy.params import resolve_params, validate_params_schema  # match router's import
+from chartkar.core.models import Candle
+from chartkar.api.schemas import BacktestRequest
+from chartkar.api import sweep_apply as sa
+import chartkar.strategy.loader as loader
+from chartkar.strategy.params import resolve_params, validate_params_schema  # match router's import
 
 
 class _State:
@@ -307,7 +307,7 @@ Expected: PASS (the pool test proves spawn-safety and determinism).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/sweep_worker.py backend/tests/test_sweep_worker.py
+git add backend/chartkar/api/sweep_worker.py backend/tests/test_sweep_worker.py
 git commit -m "feat(sweep): process-pool worker with init-once state and error-row isolation"
 ```
 
@@ -316,11 +316,11 @@ git commit -m "feat(sweep): process-pool worker with init-once state and error-r
 ### Task 3: Job manager (`sweep_jobs.py`)
 
 **Files:**
-- Create: `backend/auto_trader/api/sweep_jobs.py`
+- Create: `backend/chartkar/api/sweep_jobs.py`
 - Test: `backend/tests/test_sweep_jobs.py`
 
 **Interfaces:**
-- Produces (in `auto_trader.api.sweep_jobs`):
+- Produces (in `chartkar.api.sweep_jobs`):
 
 ```python
 @dataclass
@@ -367,7 +367,7 @@ pool with the tiny coded fixture (fast: 30 candles, 4 combos)."""
 import time
 import pytest
 
-from auto_trader.api.sweep_jobs import SweepJobManager
+from chartkar.api.sweep_jobs import SweepJobManager
 from test_api_backtest_coded import base_request, make_candles
 from test_sweep_worker import STRAT, COMBOS  # reuse fixture strategy + combos
 
@@ -479,7 +479,7 @@ Expected: PASS. The cancel test is timing-based; if flaky, raise the sleep in th
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/sweep_jobs.py backend/tests/test_sweep_jobs.py
+git add backend/chartkar/api/sweep_jobs.py backend/tests/test_sweep_jobs.py
 git commit -m "feat(sweep): job manager with process pool, FIFO gate, cancel + ETA"
 ```
 
@@ -488,8 +488,8 @@ git commit -m "feat(sweep): job manager with process pool, FIFO gate, cancel + E
 ### Task 4: Job API endpoints, delete the chunk endpoint, port tests
 
 **Files:**
-- Modify: `backend/auto_trader/api/routers/backtest.py` (delete `backtest_sweep` handler + `_SWEEP_MAX_COMBOS`; add 4 job handlers)
-- Modify: `backend/auto_trader/api/schemas.py` (add job DTOs; delete `SweepResponse`; remove `done`/`total` from `SweepDTO`)
+- Modify: `backend/chartkar/api/routers/backtest.py` (delete `backtest_sweep` handler + `_SWEEP_MAX_COMBOS`; add 4 job handlers)
+- Modify: `backend/chartkar/api/schemas.py` (add job DTOs; delete `SweepResponse`; remove `done`/`total` from `SweepDTO`)
 - Modify: `backend/tests/test_api_backtest_sweep.py`, `test_api_backtest_rule_sweep.py`, `test_api_backtest_sweep_dims.py` (port to job API)
 - Test: same files
 
@@ -551,7 +551,7 @@ Expected: PASS; `grep -rn "api/backtest/sweep\"" backend/` finds no leftover chu
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api backend/tests
+git add backend/chartkar/api backend/tests
 git commit -m "feat(sweep): job API replaces the chunked sweep endpoint"
 ```
 
@@ -755,12 +755,12 @@ git commit -m "feat(sweep): runtime estimate replaces combo cap, compute target 
 ### Task 9: Token gate + compute-only middleware
 
 **Files:**
-- Modify: `backend/auto_trader/api/app.py` (register middleware after CORS)
-- Create: `backend/auto_trader/api/guard.py`
+- Modify: `backend/chartkar/api/app.py` (register middleware after CORS)
+- Create: `backend/chartkar/api/guard.py`
 - Test: `backend/tests/test_api_guard.py`
 
 **Interfaces:**
-- Produces (`auto_trader/api/guard.py`):
+- Produces (`chartkar/api/guard.py`):
 
 ```python
 API_TOKEN_ENV = "API_TOKEN"            # the token value
@@ -782,7 +782,7 @@ def install_guards(app: FastAPI) -> None   # adds one http middleware reading en
 ```python
 """REQUIRE_API_TOKEN + COMPUTE_ONLY guards."""
 from fastapi.testclient import TestClient
-from auto_trader.api.app import app
+from chartkar.api.app import app
 
 client = TestClient(app)
 
@@ -814,9 +814,9 @@ def test_compute_only_blocks_dealing(monkeypatch):
 ### Task 10: `/api/compute/status` + remote proxy (`?target=remote`)
 
 **Files:**
-- Create: `backend/auto_trader/api/routers/compute.py` (status endpoint + proxy helper)
-- Modify: `backend/auto_trader/api/app.py` (include router)
-- Modify: `backend/auto_trader/api/routers/backtest.py` (job handlers honor `target=remote`)
+- Create: `backend/chartkar/api/routers/compute.py` (status endpoint + proxy helper)
+- Modify: `backend/chartkar/api/app.py` (include router)
+- Modify: `backend/chartkar/api/routers/backtest.py` (job handlers honor `target=remote`)
 - Test: `backend/tests/test_api_compute_proxy.py`
 
 **Interfaces:**
@@ -848,20 +848,20 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
-COPY auto_trader ./auto_trader
+COPY chartkar ./chartkar
 COPY strategies ./strategies
 RUN uv sync --frozen --no-dev
 ENV SQLITE_DIR=/data
 EXPOSE 8000
-CMD ["uv", "run", "uvicorn", "auto_trader.api.app:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uv", "run", "uvicorn", "chartkar.api.app:app", "--host", "0.0.0.0", "--port", "8000"]
 ```
 
-Check how the backend locates its sqlite files first (`grep -rn "candle_history.db" backend/auto_trader | head`): if paths are cwd-relative, add an env override or set `WORKDIR /data` symlinks in the Dockerfile so the DBs land on the volume. Match the Python version to `backend/pyproject.toml`'s `requires-python`.
+Check how the backend locates its sqlite files first (`grep -rn "candle_history.db" backend/chartkar | head`): if paths are cwd-relative, add an env override or set `WORKDIR /data` symlinks in the Dockerfile so the DBs land on the volume. Match the Python version to `backend/pyproject.toml`'s `requires-python`.
 
 - [ ] **Step 2: Write `fly.toml`**
 
 ```toml
-app = "auto-trader-compute"
+app = "chartkar-compute"
 primary_region = "fra"
 
 [build]
@@ -886,11 +886,11 @@ primary_region = "fra"
   size = "performance-8x"
 ```
 
-- [ ] **Step 3: Write `docs/deploy-compute.md`**: fly launch/deploy steps, `fly secrets set API_TOKEN=... CAPITAL_API_KEY=... <the broker envs the backend reads>` (enumerate them from `grep -rn 'os.environ\|getenv' backend/auto_trader/api/deps.py backend/auto_trader/brokers/ | head -30`), volume create command, resize command (`fly scale vm performance-16x`), and the local side: `COMPUTE_HOST_URL=https://auto-trader-compute.fly.dev COMPUTE_HOST_TOKEN=...` in the backend env.
+- [ ] **Step 3: Write `docs/deploy-compute.md`**: fly launch/deploy steps, `fly secrets set API_TOKEN=... CAPITAL_API_KEY=... <the broker envs the backend reads>` (enumerate them from `grep -rn 'os.environ\|getenv' backend/chartkar/api/deps.py backend/chartkar/brokers/ | head -30`), volume create command, resize command (`fly scale vm performance-16x`), and the local side: `COMPUTE_HOST_URL=https://chartkar-compute.fly.dev COMPUTE_HOST_TOKEN=...` in the backend env.
 
 - [ ] **Step 4: Verify the image builds**
 
-Run: `cd backend && docker build -t at-compute . && docker run --rm at-compute uv run python -c "import auto_trader.api.app"` (build only; do NOT run the server in docker locally, per user constraint this container is deploy packaging only).
+Run: `cd backend && docker build -t at-compute . && docker run --rm at-compute uv run python -c "import chartkar.api.app"` (build only; do NOT run the server in docker locally, per user constraint this container is deploy packaging only).
 Expected: build succeeds, import succeeds. If Docker isn't installed locally, note it and rely on `fly deploy --build-only` at rollout.
 
 - [ ] **Step 5: Commit** `feat(deploy): Dockerfile, fly.toml and compute-host runbook`.

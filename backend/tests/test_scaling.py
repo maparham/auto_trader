@@ -1,4 +1,4 @@
-from auto_trader.engine.scaling import SpacingSpec, ScalingConfig, spacing_ok
+from chartkar.engine.scaling import SpacingSpec, ScalingConfig, spacing_ok
 
 
 def test_no_spec_or_no_prior_open_always_ok():

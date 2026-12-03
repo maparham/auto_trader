@@ -34,7 +34,7 @@ code:
    A redirect, not fetch: top-level navigation from https to a loopback http
    address is not blocked by mixed-content rules, a fetch would be.
 4. The listener validates `state`, replies with a tiny "Signed in, return to
-   Auto Trader" page, shuts down, and navigates the main window to
+   Chartkar" page, shuts down, and navigates the main window to
    `<configured-url>?__clerk_ticket=<token>`.
 5. In the webview, the signed-out branch sees `__clerk_ticket` and consumes it
    explicitly (`signIn.create({ strategy: "ticket", ticket })` then
@@ -46,7 +46,7 @@ code:
 
 ### Backend: `POST /api/auth/shell-token`
 
-- New router `backend/auto_trader/api/routers/shell_auth.py`, registered in
+- New router `backend/chartkar/api/routers/shell_auth.py`, registered in
   `app.py`'s router loop.
 - Authenticated by the existing Clerk JWT middleware; reads the caller's id via
   `deps.current_user`. It can only mint a token for the user who is already
@@ -96,7 +96,7 @@ code:
   - Callback parsing: pull `ticket` and `state` from the request line of the
     single accepted HTTP request; wrong or missing state gets a 403 body and
     the listener keeps waiting until the deadline (the attacker must not be
-    able to burn the slot). Correct state gets a 200 "return to Auto Trader"
+    able to burn the slot). Correct state gets a 200 "return to Chartkar"
     page, then the main window navigates to
     `<configured-url>?__clerk_ticket=<ticket>`.
   - A second `browser_sign_in` while one is pending cancels the old listener

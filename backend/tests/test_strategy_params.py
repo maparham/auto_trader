@@ -4,7 +4,7 @@ from types import ModuleType
 
 import pytest
 
-from auto_trader.strategy.params import resolve_params, validate_params_schema
+from chartkar.strategy.params import resolve_params, validate_params_schema
 
 
 def spec(**kw):

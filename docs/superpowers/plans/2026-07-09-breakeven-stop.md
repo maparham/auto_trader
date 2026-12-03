@@ -154,7 +154,7 @@ Expected: PASS (all existing + new tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
+cd /Users/mahmoudparham/projects/chartkar
 git add frontend/src/lib/trading.ts frontend/src/lib/trading.test.ts
 git commit -m "feat(trading): isBreakeven + breakevenEligible helpers"
 ```
@@ -284,7 +284,7 @@ Expected: PASS (existing + new).
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
+cd /Users/mahmoudparham/projects/chartkar
 git add frontend/src/lib/positionLines.ts frontend/src/lib/positionLines.test.ts
 git commit -m "feat(chart): merge entry+SL into one breakeven line at same price"
 ```
@@ -385,7 +385,7 @@ Expected: PASS (no type errors).
 - [ ] **Step 7: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
+cd /Users/mahmoudparham/projects/chartkar
 git add frontend/src/ChartCore.tsx frontend/src/App.css
 git commit -m "feat(chart): merged breakeven pill (drop SL pill, add BE chip)"
 ```
@@ -495,7 +495,7 @@ Expected: PASS.
 - [ ] **Step 6: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
+cd /Users/mahmoudparham/projects/chartkar
 git add frontend/src/OrderTicket.tsx frontend/src/App.css
 git commit -m "feat(trading): Set-to-breakeven button in the position edit form"
 ```

@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.sweep import SWEEP_OUTPUTS, parse_sweep_config, sweep_series
+from chartkar.core.models import Candle
+from chartkar.indicators.sweep import SWEEP_OUTPUTS, parse_sweep_config, sweep_series
 
 _DATA = json.loads((Path(__file__).parent / "fixtures" / "sweep_golden.json").read_text())
 CANDLES = [

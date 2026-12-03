@@ -10,7 +10,7 @@
 
 **Spec:** docs/superpowers/specs/2026-11-12-equal-width-days-design.md
 
-**Spike (reference only, do not merge):** worktree `../auto_trader-gaps`, branch `spike/gap-slots`: `docs/superpowers/spike/gap-slots-klinecharts.diff` (the store patch to start from) and `frontend/src/lib/gapSlots.ts` (the grid to start from), plus `/tmp/ghost-spike/shot.py`-style headless screenshots.
+**Spike (reference only, do not merge):** worktree `../chartkar-gaps`, branch `spike/gap-slots`: `docs/superpowers/spike/gap-slots-klinecharts.diff` (the store patch to start from) and `frontend/src/lib/gapSlots.ts` (the grid to start from), plus `/tmp/ghost-spike/shot.py`-style headless screenshots.
 
 ## Global Constraints
 

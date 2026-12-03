@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import asyncio
 
-import auto_trader.api.routers.markets as markets
-from auto_trader.core.candle_clean import Split
+import chartkar.api.routers.markets as markets
+from chartkar.core.candle_clean import Split
 
 
 class FakeBroker:

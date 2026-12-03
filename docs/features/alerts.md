@@ -1,7 +1,7 @@
 # Alerts
 
 Price alerts are backend-owned: every alert is evaluated server-side in
-`backend/auto_trader/core/alert_engine.py` off one live feed per (broker,
+`backend/chartkar/core/alert_engine.py` off one live feed per (broker,
 epic), independent of any open browser tab. CRUD is `/api/alerts` (create,
 list, patch, delete) plus `/api/alerts/triggered` for fired history; delivery
 fans out to `/ws/state`, web push, and Telegram. `TELEGRAM_BOT_TOKEN` in the

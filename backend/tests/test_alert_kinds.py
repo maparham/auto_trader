@@ -3,11 +3,11 @@ from datetime import datetime, timezone
 
 import pytest
 
-from auto_trader.core.alert_kinds import INDICATOR, KINDS, LINE, PRICE_LEVEL, kind_of, upgrade_params
-from auto_trader.core.models import Candle
-from auto_trader.indicators.alert_series import config_json
-from auto_trader.indicators.registry import SERIES_INDICATORS
-from auto_trader.indicators.trendlines import TL_DEFAULT_PARAMS
+from chartkar.core.alert_kinds import INDICATOR, KINDS, LINE, PRICE_LEVEL, kind_of, upgrade_params
+from chartkar.core.models import Candle
+from chartkar.indicators.alert_series import config_json
+from chartkar.indicators.registry import SERIES_INDICATORS
+from chartkar.indicators.trendlines import TL_DEFAULT_PARAMS
 
 STREAMS = lambda: True  # noqa: E731
 POLLS = lambda: False  # noqa: E731
@@ -275,7 +275,7 @@ def test_upgrade_unknown_legacy_indicator_is_a_value_error():
 
 def test_step_level_close_cross_is_prev_close_vs_prev_value():
     from datetime import datetime, timezone
-    from auto_trader.core.models import Candle
+    from chartkar.core.models import Candle
     p = _new("SR_LEVELS", (), {}, "support", target="price", value=None)
     INDICATOR.validate(p, lambda: True)
     t = datetime(2026, 1, 1, tzinfo=timezone.utc)

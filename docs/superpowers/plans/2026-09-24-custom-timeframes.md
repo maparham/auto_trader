@@ -4,7 +4,7 @@
 
 **Goal:** Users define their own candle timeframes (7m, 90m, 6H, 2D, 5W, 4M) and use them on charts, indicators, backtests, sweeps, rule pins, alerts and the agent bridge.
 
-**Architecture:** A stateless `UNIT_N` naming grammar parsed identically by `backend/auto_trader/core/timeframe.py` and `frontend/src/lib/timeframe.ts`, pinned together by one shared JSON corpus. The backend's hard-coded `DERIVED` table becomes a computed mapping over that grammar, so every existing fold/cache/stream path serves any valid timeframe. The frontend's `RESOLUTION_SECONDS` becomes a grammar-backed lookup and `periodByResolution` synthesizes a `Period` for any valid timeframe, so the ~40 existing call sites work unchanged. A per-user saved list feeds a "Custom" dropdown group.
+**Architecture:** A stateless `UNIT_N` naming grammar parsed identically by `backend/chartkar/core/timeframe.py` and `frontend/src/lib/timeframe.ts`, pinned together by one shared JSON corpus. The backend's hard-coded `DERIVED` table becomes a computed mapping over that grammar, so every existing fold/cache/stream path serves any valid timeframe. The frontend's `RESOLUTION_SECONDS` becomes a grammar-backed lookup and `periodByResolution` synthesizes a `Period` for any valid timeframe, so the ~40 existing call sites work unchanged. A per-user saved list feeds a "Custom" dropdown group.
 
 **Tech Stack:** Python 3 / FastAPI / numpy / pytest (backend), React + TypeScript / vitest (frontend).
 
@@ -36,7 +36,7 @@
 ### Task 1: Backend timeframe grammar + shared corpus
 
 **Files:**
-- Create: `backend/auto_trader/core/timeframe.py`
+- Create: `backend/chartkar/core/timeframe.py`
 - Create: `frontend/src/lib/timeframes.corpus.json`
 - Test: `backend/tests/test_timeframe.py`
 
@@ -113,8 +113,8 @@ import pathlib
 
 import pytest
 
-from auto_trader.brokers.capital_stream import SECONDS_INTERVALS
-from auto_trader.core import timeframe as tf
+from chartkar.brokers.capital_stream import SECONDS_INTERVALS
+from chartkar.core import timeframe as tf
 
 CORPUS = json.loads(
     (pathlib.Path(__file__).parents[2] / "frontend/src/lib/timeframes.corpus.json").read_text()
@@ -155,9 +155,9 @@ def test_is_native():
 - [ ] **Step 3: Run it to verify it fails**
 
 Run: `cd backend && .venv/bin/pytest tests/test_timeframe.py -q`
-Expected: FAIL, `ModuleNotFoundError: auto_trader.core.timeframe`.
+Expected: FAIL, `ModuleNotFoundError: chartkar.core.timeframe`.
 
-- [ ] **Step 4: Implement** `backend/auto_trader/core/timeframe.py`
+- [ ] **Step 4: Implement** `backend/chartkar/core/timeframe.py`
 
 ```python
 """Timeframe grammar: parse, canonicalize, size and label any candle resolution.
@@ -285,7 +285,7 @@ Expected: PASS (all corpus rows).
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/core/timeframe.py backend/tests/test_timeframe.py frontend/src/lib/timeframes.corpus.json
+git add backend/chartkar/core/timeframe.py backend/tests/test_timeframe.py frontend/src/lib/timeframes.corpus.json
 git commit -m "feat(timeframes): shared timeframe grammar and corpus"
 ```
 
@@ -294,8 +294,8 @@ git commit -m "feat(timeframes): shared timeframe grammar and corpus"
 ### Task 2: Generalize folding (candle_aggregate + pattern_series)
 
 **Files:**
-- Modify: `backend/auto_trader/core/candle_aggregate.py` (module docstring, `DERIVED`/`is_derived`/`resolution_seconds` at :40-80, `bucket_open`/`bucket_end` at :84-122, `base_count_for` at :150)
-- Modify: `backend/auto_trader/core/pattern_series.py:31-60` (`fold_arrays`)
+- Modify: `backend/chartkar/core/candle_aggregate.py` (module docstring, `DERIVED`/`is_derived`/`resolution_seconds` at :40-80, `bucket_open`/`bucket_end` at :84-122, `base_count_for` at :150)
+- Modify: `backend/chartkar/core/pattern_series.py:31-60` (`fold_arrays`)
 - Test: `backend/tests/test_candle_aggregate.py`, `backend/tests/test_api_patterns.py` (parity)
 
 **Interfaces:**
@@ -309,7 +309,7 @@ git commit -m "feat(timeframes): shared timeframe grammar and corpus"
 - [ ] **Step 1: Write the failing tests** (append to `backend/tests/test_candle_aggregate.py`; the existing tests stay and must keep passing)
 
 ```python
-from auto_trader.core.candle_aggregate import rule_for
+from chartkar.core.candle_aggregate import rule_for
 
 
 def _tsh(y, mo, d, h, mi=0):
@@ -404,7 +404,7 @@ def test_base_count_for_custom_kinds():
 
 def test_resolution_seconds_rejects_garbage():
     import pytest
-    from auto_trader.core.timeframe import TimeframeError
+    from chartkar.core.timeframe import TimeframeError
 
     assert resolution_seconds("HOUR_6") == 21600
     with pytest.raises(TimeframeError):
@@ -416,8 +416,8 @@ And the parity test, appended to `backend/tests/test_api_patterns.py` next to th
 ```python
 def test_fold_arrays_matches_bucket_open_for_custom_kinds():
     import numpy as np
-    from auto_trader.core.candle_aggregate import bucket_open, rule_for
-    from auto_trader.core.pattern_series import fold_arrays
+    from chartkar.core.candle_aggregate import bucket_open, rule_for
+    from chartkar.core.pattern_series import fold_arrays
 
     # 1m bars across two midnights, and daily bars across two years.
     minute_ts = np.arange(1_751_760_000 - 3600, 1_751_760_000 + 86400 + 3600, 60, dtype=np.int64)
@@ -444,7 +444,7 @@ Replace the `DERIVED` dict (:40-56), `is_derived` and `resolution_seconds` with:
 from collections.abc import Iterator, Mapping
 from functools import lru_cache
 
-from auto_trader.core import timeframe as _tf
+from chartkar.core import timeframe as _tf
 
 _DAY = 86400
 
@@ -520,7 +520,7 @@ def resolution_seconds(res: str) -> int:
     return _tf.seconds(res)
 ```
 
-Update the `BucketRule.kind` comment to `# "minute" (daily-reset intraday, group = span in minutes) | "day" | "week" | "month" | "year"` and the `group` comment to `# minute: span in minutes (6H -> 360); others: multiplier`. Drop the now-unused `_MONTH`/`_YEAR` constants only if nothing else imports them (`grep -rn "_MONTH\|_YEAR" backend/auto_trader`).
+Update the `BucketRule.kind` comment to `# "minute" (daily-reset intraday, group = span in minutes) | "day" | "week" | "month" | "year"` and the `group` comment to `# minute: span in minutes (6H -> 360); others: multiplier`. Drop the now-unused `_MONTH`/`_YEAR` constants only if nothing else imports them (`grep -rn "_MONTH\|_YEAR" backend/chartkar`).
 
 Replace the minute/week branches of `bucket_open` and all of `bucket_end`:
 
@@ -620,7 +620,7 @@ Expected: PASS. If `test_registry_covers_eight_tokens` or any existing minute te
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/core/candle_aggregate.py backend/auto_trader/core/pattern_series.py backend/tests/test_candle_aggregate.py backend/tests/test_api_patterns.py
+git add backend/chartkar/core/candle_aggregate.py backend/chartkar/core/pattern_series.py backend/tests/test_candle_aggregate.py backend/tests/test_api_patterns.py
 git commit -m "feat(timeframes): fold any grammar timeframe with daily-reset intraday buckets"
 ```
 
@@ -629,13 +629,13 @@ git commit -m "feat(timeframes): fold any grammar timeframe with daily-reset int
 ### Task 3: Backend boundaries (canonicalize, 422s, pins, labels)
 
 **Files:**
-- Modify: `backend/auto_trader/api/app.py` (after `app = FastAPI(...)` at :197)
-- Modify: `backend/auto_trader/api/deps.py:316-323` (`_parse_resolution`) and `:375-386` (`_fetch_symbol_candles` entry)
-- Modify: `backend/auto_trader/api/routers/charts.py:198-206` (`_base_resolution`)
-- Modify: `backend/auto_trader/api/routers/stream.py:72` (read of `res_raw`) and after `_fatal` is defined (:112)
-- Modify: `backend/auto_trader/strategy/expr/tfs.py`
-- Modify: `backend/auto_trader/strategy/expr/validate.py:45-49` and `:188-192`
-- Modify: `backend/auto_trader/core/telegram_notify.py:74-77, 339`
+- Modify: `backend/chartkar/api/app.py` (after `app = FastAPI(...)` at :197)
+- Modify: `backend/chartkar/api/deps.py:316-323` (`_parse_resolution`) and `:375-386` (`_fetch_symbol_candles` entry)
+- Modify: `backend/chartkar/api/routers/charts.py:198-206` (`_base_resolution`)
+- Modify: `backend/chartkar/api/routers/stream.py:72` (read of `res_raw`) and after `_fatal` is defined (:112)
+- Modify: `backend/chartkar/strategy/expr/tfs.py`
+- Modify: `backend/chartkar/strategy/expr/validate.py:45-49` and `:188-192`
+- Modify: `backend/chartkar/core/telegram_notify.py:74-77, 339`
 - Test: `backend/tests/test_timeframe_api.py` (new)
 
 **Interfaces:**
@@ -648,11 +648,11 @@ git commit -m "feat(timeframes): fold any grammar timeframe with daily-reset int
 - [ ] **Step 1: Write the failing tests** `backend/tests/test_timeframe_api.py`
 
 ```python
-from auto_trader.api.deps import _parse_resolution
-from auto_trader.core.telegram_notify import _timeframe_label
-from auto_trader.strategy.expr.tfs import tf_resolution
-from auto_trader.strategy.expr.parser import parse
-from auto_trader.strategy.expr.validate import validate
+from chartkar.api.deps import _parse_resolution
+from chartkar.core.telegram_notify import _timeframe_label
+from chartkar.strategy.expr.tfs import tf_resolution
+from chartkar.strategy.expr.parser import parse
+from chartkar.strategy.expr.validate import validate
 
 
 def test_tf_resolution_accepts_grammar():
@@ -672,7 +672,7 @@ def test_pin_on_custom_timeframe_validates():
 
 def test_bad_pin_message_names_the_grammar():
     import pytest
-    from auto_trader.strategy.expr.errors import ExprError
+    from chartkar.strategy.expr.errors import ExprError
 
     with pytest.raises(ExprError, match="7m, 6H, 2D"):
         validate(parse("close@6h > close"), is_exit=False)
@@ -694,8 +694,8 @@ def test_invalid_candles_resolution_raises_timeframe_error():
 
     import pytest
 
-    import auto_trader.api.app as app_module
-    from auto_trader.core.timeframe import TimeframeError
+    import chartkar.api.app as app_module
+    from chartkar.core.timeframe import TimeframeError
 
     async def scenario():
         return await app_module.candles(
@@ -711,8 +711,8 @@ def test_timeframe_error_handler_is_422():
     import asyncio
     import json
 
-    from auto_trader.api.app import _timeframe_error
-    from auto_trader.core.timeframe import TimeframeError
+    from chartkar.api.app import _timeframe_error
+    from chartkar.core.timeframe import TimeframeError
 
     resp = asyncio.run(_timeframe_error(None, TimeframeError("hours must be between 1 and 24")))
     assert resp.status_code == 422
@@ -720,7 +720,7 @@ def test_timeframe_error_handler_is_422():
 
 
 def test_stream_resolution_canonicalizes_or_explains():
-    from auto_trader.api.routers.stream import _stream_resolution
+    from chartkar.api.routers.stream import _stream_resolution
 
     assert _stream_resolution("MINUTE_120") == ("HOUR_2", None)
     assert _stream_resolution("SECOND_5") == ("SECOND_5", None)
@@ -748,7 +748,7 @@ Expected: FAIL (`_timeframe_label` missing, `tf_resolution("6H")` is None, candl
 ```python
 from fastapi.responses import JSONResponse
 
-from auto_trader.core.timeframe import TimeframeError
+from chartkar.core.timeframe import TimeframeError
 
 
 @app.exception_handler(TimeframeError)
@@ -766,7 +766,7 @@ async def _timeframe_error(_request, exc: TimeframeError) -> JSONResponse:
     resolution = canonicalize(resolution)
 ```
 
-with `from auto_trader.core.timeframe import canonicalize` at the top. Update the derived-branch comment "3m, 2W/3W/6W, 1M/2M/3M, 1Y aren't native..." to "Non-native timeframes (3m, 6H, 2D, 2W, 4M, 1Y, ...) fold the cached base series on read". Leave `_parse_resolution` as is (natives only).
+with `from chartkar.core.timeframe import canonicalize` at the top. Update the derived-branch comment "3m, 2W/3W/6W, 1M/2M/3M, 1Y aren't native..." to "Non-native timeframes (3m, 6H, 2D, 2W, 4M, 1Y, ...) fold the cached base series on read". Leave `_parse_resolution` as is (natives only).
 
 `charts.py` `_base_resolution`: first line `resolution = canonicalize(resolution)` (same import).
 
@@ -791,12 +791,12 @@ and right after `_fatal` is defined (:112), before `is_ig`:
     res_raw = canon
 ```
 
-with `from auto_trader.core.timeframe import TimeframeError, canonicalize`. `_accum_params` is called later with the canonical `res_raw`; confirm with `grep -n "_accum_params(" backend/auto_trader/api/routers/stream.py` that its call site is below this point, and if not, move the canonicalize block above it.
+with `from chartkar.core.timeframe import TimeframeError, canonicalize`. `_accum_params` is called later with the canonical `res_raw`; confirm with `grep -n "_accum_params(" backend/chartkar/api/routers/stream.py` that its call site is below this point, and if not, move the canonicalize block above it.
 
 `tfs.py`: replace `tf_resolution`:
 
 ```python
-from auto_trader.core.timeframe import TimeframeError, canonicalize
+from chartkar.core.timeframe import TimeframeError, canonicalize
 
 
 def tf_resolution(alias: str) -> str | None:
@@ -830,7 +830,7 @@ f"Unknown timeframe {base.tf}. Use a number and a unit, like 7m, 6H, 2D, 3W or 2
             raise HTTPException(422, f"params.timeframe: {e}") from None
 ```
 
-(check the local name holding the params dict at that point and use it; import `TimeframeError, canonicalize` from `auto_trader.core.timeframe`). Add to `test_timeframe_api.py` a direct test of that validator if it is a standalone function, else of the route per the file's existing alerts tests (`grep -ln "params.timeframe" backend/tests`).
+(check the local name holding the params dict at that point and use it; import `TimeframeError, canonicalize` from `chartkar.core.timeframe`). Add to `test_timeframe_api.py` a direct test of that validator if it is a standalone function, else of the route per the file's existing alerts tests (`grep -ln "params.timeframe" backend/tests`).
 
 `telegram_notify.py`: keep the dict, add:
 
@@ -856,7 +856,7 @@ Expected: PASS. An expr test that asserted the old "Try one of" message text mus
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/app.py backend/auto_trader/api/deps.py backend/auto_trader/api/routers/charts.py backend/auto_trader/api/routers/stream.py backend/auto_trader/api/routers/alerts.py backend/auto_trader/strategy/expr/tfs.py backend/auto_trader/strategy/expr/validate.py backend/auto_trader/core/telegram_notify.py backend/tests/test_timeframe_api.py
+git add backend/chartkar/api/app.py backend/chartkar/api/deps.py backend/chartkar/api/routers/charts.py backend/chartkar/api/routers/stream.py backend/chartkar/api/routers/alerts.py backend/chartkar/strategy/expr/tfs.py backend/chartkar/strategy/expr/validate.py backend/chartkar/core/telegram_notify.py backend/tests/test_timeframe_api.py
 git commit -m "feat(timeframes): canonicalize at API boundaries, 422 on bad timeframes, grammar pins"
 ```
 
@@ -941,7 +941,7 @@ Expected: FAIL, cannot resolve `./timeframe`.
 
 ```ts
 // Timeframe grammar: parse, canonicalize, size and label any candle resolution.
-// Mirrors backend/auto_trader/core/timeframe.py; both are pinned by
+// Mirrors backend/chartkar/core/timeframe.py; both are pinned by
 // timeframes.corpus.json. A resolution is a native name (MINUTE, HOUR_4, DAY),
 // a fixed seconds key (SECOND_5, live only), YEAR, or UNIT_N. Labels (7m, 6H,
 // 2D, 3W, 4M, 1Y) and the D/W pin aliases parse too. Dependency-free on purpose:

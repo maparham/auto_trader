@@ -422,7 +422,7 @@ fn main() {
             }
         })
         .build(tauri::generate_context!())
-        .expect("error while building auto-trader shell")
+        .expect("error while building chartkar shell")
         .run(|app, event| {
             // Clicking the dock icon (or a notification banner) reopens rather
             // than launching a second instance: treat it as "show me".

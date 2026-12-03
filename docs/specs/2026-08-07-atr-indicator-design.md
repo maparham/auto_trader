@@ -19,8 +19,8 @@ switches over RMA/SMA/EMA/WMA. Plot color `#B71C1C`, separate pane
 
 `ATR(length)` already works as a rule-expression *function* (Wilder/RMA only):
 
-- Backend math: `backend/auto_trader/indicators/core.py` `atr_series`
-- Expr registry: `backend/auto_trader/strategy/expr/registry.py` `"ATR"`
+- Backend math: `backend/chartkar/indicators/core.py` `atr_series`
+- Expr registry: `backend/chartkar/strategy/expr/registry.py` `"ATR"`
 - Eval dispatch: `strategy/expr/evaluate.py::_indicator_raw`
 - Frontend catalog: `frontend/src/lib/expr/catalog.ts`
 - Frontend math: `frontend/src/lib/atr.ts` `atrSeries`
@@ -61,17 +61,17 @@ timeframes via `@4H` on plain `ATR(n)`. MTF pane support can be added later.
 
 ### 2. Backend instance refs (`ATR#id.<length>`)
 
-- Smoothing-aware math in `backend/auto_trader/indicators/core.py`: the RMA
+- Smoothing-aware math in `backend/chartkar/indicators/core.py`: the RMA
   branch delegates to the existing `atr_series` unchanged ("do NOT improve
   the arithmetic"); SMA/EMA/WMA smooth the same true-range series, ported
   operation-for-operation from the frontend.
-- New `backend/auto_trader/indicators/atr.py` with the five
+- New `backend/chartkar/indicators/atr.py` with the five
   `IndicatorSeriesSpec` callables (model: `indicators/slope.py`):
   `parse_atr_config(calcParams, extendData)`, `atr_outputs` (single output
   named by length, like SLOPE, so refs read `ATR#a1b2.14`), `atr_series`,
   `atr_warmup` (= length, matching the expr-level convention),
   `timeframe → None`.
-- One entry in `SERIES_INDICATORS` (`backend/auto_trader/indicators/registry.py`).
+- One entry in `SERIES_INDICATORS` (`backend/chartkar/indicators/registry.py`).
   Per the registry contract, no expression-layer edits are needed.
 - Frontend `frontend/src/lib/exprInstances.ts`: ATR branch so the expression
   editor offers pane instances and `collectExprInstances` builds the request's

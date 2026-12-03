@@ -3,7 +3,7 @@ a long random walk. The grammar must find what was planted and stay quiet on
 a planted lookalike (parallel channel) and on the raw walk itself."""
 import numpy as np
 
-from auto_trader.core.pattern_presets import resolve_params, scan_series
+from chartkar.core.pattern_presets import resolve_params, scan_series
 
 
 def bars_from_close(c, rng):

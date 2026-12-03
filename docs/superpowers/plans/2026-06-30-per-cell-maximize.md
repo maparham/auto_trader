@@ -216,13 +216,13 @@ In `frontend/src/App.css`, add after the `.chart-cell.focused::after { ... }` bl
 
 - [ ] **Step 8: Verify the build compiles**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx tsc --noEmit`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx tsc --noEmit`
 Expected: no errors. (If the dev server is running, HMR will also pick up changes — do not restart it.)
 
 - [ ] **Step 9: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
+cd /Users/mahmoudparham/projects/chartkar
 git add frontend/src/App.tsx frontend/src/ChartGrid.tsx frontend/src/App.css
 git commit -m "feat(chart): per-cell maximize in multi-chart layouts"
 ```

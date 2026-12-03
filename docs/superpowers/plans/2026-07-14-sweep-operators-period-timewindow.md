@@ -412,8 +412,8 @@ git commit -m "feat(sweep): SweepResults renders list-axis labels and ordinal he
 ### Task 3: Backend - operator sweep target (`op:`)
 
 **Files:**
-- Modify: `backend/auto_trader/api/routers/backtest.py` (`_apply_rule_combo`, new regex/constants near line 500)
-- Modify: `backend/auto_trader/api/schemas.py` (`SweepDTO` docstring, ~line 421)
+- Modify: `backend/chartkar/api/routers/backtest.py` (`_apply_rule_combo`, new regex/constants near line 500)
+- Modify: `backend/chartkar/api/schemas.py` (`SweepDTO` docstring, ~line 421)
 - Test: `backend/tests/test_api_backtest_sweep_dims.py` (new file)
 
 **Interfaces:**
@@ -432,8 +432,8 @@ const rules need no posted series: the backend recomputes natives)."""
 import pytest
 from fastapi.testclient import TestClient
 
-import auto_trader.strategy.loader as loader
-from auto_trader.api.app import app
+import chartkar.strategy.loader as loader
+from chartkar.api.app import app
 
 client = TestClient(app)
 
@@ -519,7 +519,7 @@ def test_op_sweep_index_out_of_range_422():
 Run: `cd backend && python -m pytest tests/test_api_backtest_sweep_dims.py -q`
 Expected: FAIL, all four tests, with 422 "bad sweep target 'op:long.entry.0'" on the first two.
 
-- [ ] **Step 3: Implement in `backend/auto_trader/api/routers/backtest.py`**
+- [ ] **Step 3: Implement in `backend/chartkar/api/routers/backtest.py`**
 
 Next to `_RULE_TARGET` (~line 501) add:
 
@@ -547,7 +547,7 @@ In `_apply_rule_combo` (~line 545), inside the `for target, value in combo.items
             continue
 ```
 
-Update `_apply_rule_combo`'s docstring to mention `op:`. In `backend/auto_trader/api/schemas.py`, extend the `SweepDTO` docstring key list with:
+Update `_apply_rule_combo`'s docstring to mention `op:`. In `backend/chartkar/api/schemas.py`, extend the `SweepDTO` docstring key list with:
 
 ```
     "op:<long|short>.<entry|exit>.<idx>" (operator patch, one of the 7 Rule ops),
@@ -561,7 +561,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/routers/backtest.py backend/auto_trader/api/schemas.py backend/tests/test_api_backtest_sweep_dims.py
+git add backend/chartkar/api/routers/backtest.py backend/chartkar/api/schemas.py backend/tests/test_api_backtest_sweep_dims.py
 git commit -m "feat(sweep): backend op:<side>.<group>.<idx> operator sweep target"
 ```
 
@@ -570,8 +570,8 @@ git commit -m "feat(sweep): backend op:<side>.<group>.<idx> operator sweep targe
 ### Task 4: Backend - period + timeWindow environment combos
 
 **Files:**
-- Modify: `backend/auto_trader/api/routers/backtest.py` (new `_split_env_combo` / `_apply_env_combo` near line 505; both sweep-loop branches in `backtest_sweep`)
-- Modify: `backend/auto_trader/api/schemas.py` (`SweepDTO` docstring)
+- Modify: `backend/chartkar/api/routers/backtest.py` (new `_split_env_combo` / `_apply_env_combo` near line 505; both sweep-loop branches in `backtest_sweep`)
+- Modify: `backend/chartkar/api/schemas.py` (`SweepDTO` docstring)
 - Test: `backend/tests/test_api_backtest_sweep_dims.py`
 
 **Interfaces:**
@@ -689,7 +689,7 @@ def test_op_target_in_coded_mode_422(coded_strategies):
 Run: `cd backend && python -m pytest tests/test_api_backtest_sweep_dims.py -q`
 Expected: the new tests FAIL with 422 "bad sweep target 'period:from'" etc.; `test_op_target_in_coded_mode_422` may already pass (fine).
 
-- [ ] **Step 3: Implement in `backend/auto_trader/api/routers/backtest.py`**
+- [ ] **Step 3: Implement in `backend/chartkar/api/routers/backtest.py`**
 
 Add `from zoneinfo import ZoneInfo` to the imports if not present. Near `_apply_combo` (~line 505) add:
 
@@ -806,7 +806,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/routers/backtest.py backend/auto_trader/api/schemas.py backend/tests/test_api_backtest_sweep_dims.py
+git add backend/chartkar/api/routers/backtest.py backend/chartkar/api/schemas.py backend/tests/test_api_backtest_sweep_dims.py
 git commit -m "feat(sweep): backend period and timeWindow environment combos in both sweep branches"
 ```
 

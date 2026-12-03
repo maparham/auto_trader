@@ -5,7 +5,7 @@ import pytest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
-from auto_trader.api.auth import (
+from chartkar.api.auth import (
     ADMIN_EMAILS_ENV,
     IMPERSONATE_HEADER,
     ImpersonationError,
@@ -99,7 +99,7 @@ def test_admin_router_refuses_an_impersonating_session(clerk):
     # against the real app so the router is actually in the graph.
     from fastapi.testclient import TestClient
 
-    from auto_trader.api.app import app
+    from chartkar.api.app import app
 
     r = TestClient(app).get(
         "/api/admin/whoami",
@@ -164,7 +164,7 @@ def test_middleware_write_403(clerk):
 
 
 def test_dev_mode_ignores_the_header(monkeypatch):
-    from auto_trader.api.auth import JWKS_URL_ENV
+    from chartkar.api.auth import JWKS_URL_ENV
 
     monkeypatch.delenv(JWKS_URL_ENV, raising=False)
     r = probe_app().get("/api/whoami", headers={IMPERSONATE_HEADER: "user_target"})
@@ -172,7 +172,7 @@ def test_dev_mode_ignores_the_header(monkeypatch):
 
 
 def test_render_token_rejects_the_header(clerk):
-    from auto_trader.api.auth import mint_render_token
+    from chartkar.api.auth import mint_render_token
 
     tok = mint_render_token("user_rendered")
     r = probe_app().get(
@@ -187,7 +187,7 @@ def test_render_token_rejects_the_header(clerk):
 
 
 def test_render_token_without_the_header_still_works(clerk):
-    from auto_trader.api.auth import mint_render_token
+    from chartkar.api.auth import mint_render_token
 
     tok = mint_render_token("user_rendered")
     r = probe_app().get("/api/whoami", headers={"Authorization": f"Bearer {tok}"})
@@ -217,10 +217,10 @@ def test_demo_rejects_the_header(clerk):
 def test_middleware_logs_the_session(clerk, caplog):
     import logging
 
-    from auto_trader.core import impersonation_audit
+    from chartkar.core import impersonation_audit
 
     impersonation_audit.reset()
-    with caplog.at_level(logging.INFO, logger="auto_trader.impersonation"):
+    with caplog.at_level(logging.INFO, logger="chartkar.impersonation"):
         probe_app().get(
             "/api/whoami",
             headers={
@@ -235,7 +235,7 @@ def test_middleware_logs_the_session(clerk, caplog):
 def test_middleware_logs_a_refusal(clerk, caplog):
     import logging
 
-    with caplog.at_level(logging.WARNING, logger="auto_trader.impersonation"):
+    with caplog.at_level(logging.WARNING, logger="chartkar.impersonation"):
         probe_app().get(
             "/api/whoami",
             headers={
@@ -252,10 +252,10 @@ def test_a_long_header_value_is_truncated_in_the_logged_refusal(clerk, caplog):
     # sending an arbitrarily long X-Impersonate-User value.
     import logging
 
-    from auto_trader.core.impersonation_audit import MAX_LOGGED_VALUE_LEN
+    from chartkar.core.impersonation_audit import MAX_LOGGED_VALUE_LEN
 
     long_value = "x" * 10_000
-    with caplog.at_level(logging.WARNING, logger="auto_trader.impersonation"):
+    with caplog.at_level(logging.WARNING, logger="chartkar.impersonation"):
         probe_app().get("/api/candles", headers={IMPERSONATE_HEADER: long_value})
     assert "impersonation refused" in caplog.text
     for record in caplog.records:

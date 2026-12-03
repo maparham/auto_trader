@@ -8,7 +8,7 @@ almost always in the code it points at, not here.
 
 Note on the `slope(x, n)` WRAPPER: it is a pre-existing expression-LANGUAGE
 builtin (`WRAPPERS = {"slope": 2, ...}`, evaluated via
-`auto_trader.indicators.mtf.slope_of`) and has nothing to do with the SLOPE
+`chartkar.indicators.mtf.slope_of`) and has nothing to do with the SLOPE
 chart indicator. Every pattern below is chosen so the wrapper's own vocabulary
 — `slope`, `slope_of`, `WRAPPERS`, `pctHr` (the wrapper's percent-per-hour
 units) — passes untouched, while the SLOPE *indicator*'s vocabulary trips it.
@@ -18,15 +18,15 @@ import ast
 from pathlib import Path
 
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
-EXPR_DIR = BACKEND_ROOT / "auto_trader" / "strategy" / "expr"
+EXPR_DIR = BACKEND_ROOT / "chartkar" / "strategy" / "expr"
 
-# The GENERIC seam. `auto_trader.indicators` submodules that expr/ may import:
+# The GENERIC seam. `chartkar.indicators` submodules that expr/ may import:
 # shared math and the descriptor registry, none of which name an indicator.
 # Anything else under that package is a concrete indicator module (today:
 # slope.py) and is exactly the coupling this guard exists to prevent.
 ALLOWED_INDICATOR_MODULES = frozenset({"core", "mtf", "candle_patterns", "registry"})
 
-INDICATORS_PKG = "auto_trader.indicators"
+INDICATORS_PKG = "chartkar.indicators"
 
 # Vocabulary that belongs to the SLOPE INDICATOR (its config keys, its config
 # parser, its output helper) or to a slope-specific branch. None of these are
@@ -58,7 +58,7 @@ def _expr_sources() -> list[Path]:
 
 def _package_of(path: Path) -> str:
     """The dotted package a source file lives in, e.g.
-    `auto_trader.strategy.expr`."""
+    `chartkar.strategy.expr`."""
     return ".".join(path.relative_to(BACKEND_ROOT).parts[:-1])
 
 
@@ -93,9 +93,9 @@ def _imported_indicator_modules(tree: ast.AST, path: Path) -> list[str]:
     """Every `indicators` submodule reached by `tree`, by name.
 
     Covers all four spellings, absolute and relative:
-      from auto_trader.indicators.slope import x   -> "slope"
-      from auto_trader.indicators import slope     -> "slope"
-      import auto_trader.indicators.slope          -> "slope"
+      from chartkar.indicators.slope import x   -> "slope"
+      from chartkar.indicators import slope     -> "slope"
+      import chartkar.indicators.slope          -> "slope"
       from ...indicators.slope import x            -> "slope"
 
     Relative imports are resolved against the file's own package, but the

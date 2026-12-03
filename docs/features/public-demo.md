@@ -50,7 +50,7 @@ list and `POST /rollback` are gone). "The layout" is the saved
 layout INDEX, the DEFAULT pointer and each layout BODY, plus every cell's
 scope content (drawings, indicators, indicatorConfig, avwap, view flags)
 under a `scope:` marker key that `demoSnapshot.ts` maps back to the
-unprefixed `auto-trader.<scope>.<suffix>` keys; run pointers
+unprefixed `chartkar.<scope>.<suffix>` keys; run pointers
 (`backtest.`/`sweep.`) and `snapshotMeta` are deliberately dropped, since a
 demo visitor cannot fetch them. Publishing is refused with no saved layout,
 with no default layout (a visitor's fresh browser falls through to
@@ -65,7 +65,7 @@ directly, and `?demo=preview` (Settings > Public demo > View) boots the same
 `DemoApp` for a SIGNED-IN admin, so checking a publish no longer means
 signing out. That is only safe because `lib/demoPreview.ts` moves the whole
 workspace namespace aside for the tab: `workspaceKeys.ts` picks
-`auto-trader-preview` over `auto-trader` when the param is present, decided
+`chartkar-preview` over `chartkar` when the param is present, decided
 at module-init time from the URL so every `${PREFIX}.x` constant in the app
 agrees. Seeding the demo layout therefore cannot land on the admin's real
 keys, exiting just deletes the preview namespace, and demo mode keeps the

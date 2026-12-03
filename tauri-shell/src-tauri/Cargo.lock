@@ -219,7 +219,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "auto-trader-shell"
+name = "chartkar-shell"
 version = "0.1.0"
 dependencies = [
  "block2",

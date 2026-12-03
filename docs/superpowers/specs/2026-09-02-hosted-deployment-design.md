@@ -12,11 +12,11 @@ demo goes away; the site requires sign-in.
 
 The demo infrastructure is reused as-is:
 
-- Backend: systemd unit `auto-trader-demo` (uvicorn on `127.0.0.1:8010`) on
+- Backend: systemd unit `chartkar-demo` (uvicorn on `127.0.0.1:8010`) on
   `ec2-user@3.139.146.5`, reached via the `aws-vps` Cloudflare Tunnel as
-  `https://trader-api.rahkar.pro`. Env file `/etc/auto-trader/demo.env`
+  `https://trader-api.rahkar.pro`. Env file `/etc/chartkar/demo.env`
   (intentionally NO broker credentials — dukascopy/yfinance only).
-- Frontend: Cloudflare Pages project `auto-trader-demo` → trader.rahkar.pro.
+- Frontend: Cloudflare Pages project `chartkar-demo` → trader.rahkar.pro.
 - Deploy: `scripts/deploy-demo.sh` (rsync backend, pip install, restart;
   vite build + wrangler pages deploy; smoke tests).
 
@@ -39,7 +39,7 @@ multi-tenancy: forwarded jobs carry no user identity, so any signed-in user
 could reach the operator's private compute box and other users' remote jobs
 (the recorded "target=remote owner-check bypass").
 
-- In `forward()` (`backend/auto_trader/api/routers/compute.py`): when
+- In `forward()` (`backend/chartkar/api/routers/compute.py`): when
   `auth_enabled()`, raise `HTTPException(403, "remote compute is not
   available on the hosted service")` before reading any config.
 - `GET /api/compute/status`: when `auth_enabled()`, return
@@ -89,17 +89,17 @@ after user A inherits A's device-local layout state — the recorded
 - New component `AccountGate` (`frontend/src/components/AccountGate.tsx`),
   rendered inside `<SignedIn>` wrapping `<App />` in `main.tsx`.
 - Uses Clerk's `useUser()`; compares `user.id` against
-  `localStorage["auto-trader.lastUserId"]` (raw string, not JSON).
+  `localStorage["chartkar.lastUserId"]` (raw string, not JSON).
   - Match → render children.
   - Mismatch or absent → synchronously (before children ever mount) remove
-    **every** localStorage key starting with `auto-trader.` (device-local
-    included), write `auto-trader.lastUserId = user.id`, then render
+    **every** localStorage key starting with `chartkar.` (device-local
+    included), write `chartkar.lastUserId = user.id`, then render
     children. Backend state is untouched — server data is already per-user.
 - The comparison and clear run during the first render (memo/layout-effect
   free: compute before returning JSX), so `App` — and the persist hydrate
   it triggers — never sees the stale keys.
 - Local dev (`CLERK_ENABLED` false): component never mounts; zero behavior
-  change. `auto-trader.lastUserId` is written only in hosted mode.
+  change. `chartkar.lastUserId` is written only in hosted mode.
 
 ### 5. Deploy: script, env, smoke tests (the production flip)
 
@@ -110,27 +110,27 @@ after user A inherits A's device-local layout state — the recorded
   (a constant in the script, like `API_BASE`); after the build, grep the
   bundle for the key and fail if absent (misconfigured build guard, same
   pattern as the existing `API_BASE` grep).
-- Pre-deploy guard: SSH `grep -q '^CLERK_JWKS_URL=' /etc/auto-trader/demo.env`
+- Pre-deploy guard: SSH `grep -q '^CLERK_JWKS_URL=' /etc/chartkar/demo.env`
   — fail before rsync if the box env is missing the Clerk vars, so a deploy
   can never bring up an unauthenticated backend by accident.
 - Smoke tests updated for auth-on:
   - `GET /health` → 200 (exempt).
   - `GET /api/brokers` unauthenticated → expect **401** (was 200).
   - Broker-leak check moves from the (now 401) response body to SSH:
-    `grep -Ei 'capital|^IG_|mt5' /etc/auto-trader/demo.env` must match
+    `grep -Ei 'capital|^IG_|mt5' /etc/chartkar/demo.env` must match
     nothing.
   - CORS preflight OPTIONS `/api/brokers` → 200 (OPTIONS exempt).
   - `https://trader.rahkar.pro/` → 200.
 
 One-time box config (runbook step, executed over SSH at deploy time, not in
-the script): append to `/etc/auto-trader/demo.env`:
+the script): append to `/etc/chartkar/demo.env`:
 
 ```
 CLERK_JWKS_URL=https://clerk.trader.rahkar.pro/.well-known/jwks.json
 CLERK_AUTHORIZED_PARTIES=https://trader.rahkar.pro
 ```
 
-Known consequence: the `auto-trader-demo.pages.dev` alias keeps serving the
+Known consequence: the `chartkar.pages.dev` alias keeps serving the
 frontend, but sign-in from it fails azp (`https://trader.rahkar.pro` is the
 only authorized party). Acceptable — the custom domain is the product URL.
 
@@ -157,7 +157,7 @@ only authorized party). Acceptable — the custom domain is the product URL.
     malformed records passed through.
   - to_thread change is covered by every existing hosted-mode auth test.
 - Frontend (vitest): AccountGate — match renders children with keys intact;
-  mismatch clears all `auto-trader.*` keys (device-local included), writes
+  mismatch clears all `chartkar.*` keys (device-local included), writes
   `lastUserId`, renders children; first-ever sign-in (no stored id) clears
   and stamps.
 - Deploy script: shellcheck + review only (it runs against production).
@@ -170,7 +170,7 @@ only authorized party). Acceptable — the custom domain is the product URL.
 1. Merge code changes to main (inert without env).
 2. **Explicit user OK required** — this flips trader.rahkar.pro from open
    demo to sign-in-required.
-3. SSH: add the two Clerk vars to `/etc/auto-trader/demo.env`.
+3. SSH: add the two Clerk vars to `/etc/chartkar/demo.env`.
 4. Run `scripts/deploy-demo.sh` (backend then frontend, smoke tests inline).
 5. Live verification (above). Rollback = remove the two env vars, restart
    the unit, redeploy the frontend from the pre-flip commit.

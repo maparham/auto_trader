@@ -1,6 +1,6 @@
 """wfo_worker: sliced grid metrics per train window and exact OOS test runs,
 driven in-process (no pool) via worker_init + run_* calls."""
-from auto_trader.api import wfo_worker
+from chartkar.api import wfo_worker
 from tests.wfo_fixtures import H, T0, make_req_dict, write_strategy
 
 

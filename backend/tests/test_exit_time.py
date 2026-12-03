@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from auto_trader.core.models import Candle
-from auto_trader.engine.exit_time import resolve_exit_time
+from chartkar.core.models import Candle
+from chartkar.engine.exit_time import resolve_exit_time
 
 
 def _c(ts: int, high: float, low: float) -> Candle:
@@ -80,8 +80,8 @@ def test_empty_minutes_returns_none():
 
 import asyncio
 
-from auto_trader.core.models import Side, Trade
-from auto_trader.engine.exit_time import attach_exit_times
+from chartkar.core.models import Side, Trade
+from chartkar.engine.exit_time import attach_exit_times
 
 
 def _trade(reason: str, exit_ts: int, *, stop=29533.99) -> Trade:

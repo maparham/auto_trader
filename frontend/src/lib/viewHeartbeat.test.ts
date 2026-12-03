@@ -21,7 +21,7 @@ describe("reportView", () => {
   it("keys under the exact backend-consumed format", () => {
     // Tasks 4/5 (backend snapshot reconstruction) read this literal key format —
     // pin it so a brokerRoot() refactor can't silently break the contract.
-    expect(viewKey("capital", "US100")).toBe("auto-trader.b.capital.view.US100");
+    expect(viewKey("capital", "US100")).toBe("chartkar.b.capital.view.US100");
   });
 
   it("flush writes pending views immediately", () => {
@@ -60,7 +60,7 @@ describe("reportView", () => {
       vi.advanceTimersByTime(2100); // commit this one before the next report
     }
     const keys = Object.keys(localStorage).filter((k) =>
-      k.startsWith("auto-trader.b.capital.view."),
+      k.startsWith("chartkar.b.capital.view."),
     );
     expect(keys.length).toBe(30);
     // Oldest 5 (E0..E4) pruned, newest 30 (E5..E34) kept.

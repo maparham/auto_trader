@@ -12,8 +12,8 @@
 
 ## Global Constraints
 
-- **`strategy/expr/` contains no slope math and no slope-specific branch.** It may import only from `auto_trader.indicators.registry`. A test enforces this (Task 13).
-- **Parity is operation-for-operation.** Do not "improve" arithmetic in the Python port — no replacing a running accumulator with `sum(window)/n`. Both runtimes are IEEE-754 float64 and identical operation order is what makes the parity suite exact. This convention is stated in `backend/auto_trader/indicators/core.py:1-16`; follow it.
+- **`strategy/expr/` contains no slope math and no slope-specific branch.** It may import only from `chartkar.indicators.registry`. A test enforces this (Task 13).
+- **Parity is operation-for-operation.** Do not "improve" arithmetic in the Python port — no replacing a running accumulator with `sum(window)/n`. Both runtimes are IEEE-754 float64 and identical operation order is what makes the parity suite exact. This convention is stated in `backend/chartkar/indicators/core.py:1-16`; follow it.
 - **Every ported function returns a list the same length as its input,** `None` where the TS emits `undefined`.
 - **No lookahead:** values at index `i` depend only on inputs `[0..i]`.
 - **`bar_hours` is nominal**, derived from the resolution (`resolution_seconds / 3600`) — never inferred from candle gaps, on either side.
@@ -24,8 +24,8 @@
 ## File Structure
 
 **Backend (new)**
-- `auto_trader/indicators/slope.py` — the entire slope pipeline + `SlopeConfig`. ~200 lines.
-- `auto_trader/indicators/registry.py` — `IndicatorSeriesSpec`, `SERIES_INDICATORS`. The only thing `strategy/expr/` imports. ~40 lines.
+- `chartkar/indicators/slope.py` — the entire slope pipeline + `SlopeConfig`. ~200 lines.
+- `chartkar/indicators/registry.py` — `IndicatorSeriesSpec`, `SERIES_INDICATORS`. The only thing `strategy/expr/` imports. ~40 lines.
 - `tests/test_slope_parity.py`, `tests/test_indicator_ref.py`, `tests/test_expr_boundary.py`.
 
 **Backend (modified)**
@@ -50,12 +50,12 @@
 Ports `mtf.ts::priceOf`, `vwma`, and `evwma`. No slope yet.
 
 **Files:**
-- Modify: `backend/auto_trader/indicators/core.py`
+- Modify: `backend/chartkar/indicators/core.py`
 - Test: `backend/tests/test_indicator_parity.py` (new cases appended in Task 3; unit tests here)
 - Create: `backend/tests/test_ma_kinds.py`
 
 **Interfaces:**
-- Consumes: `Candle` from `auto_trader.core.models` (fields `open/high/low/close/volume/time`).
+- Consumes: `Candle` from `chartkar.core.models` (fields `open/high/low/close/volume/time`).
 - Produces:
   - `price_of(c: Candle, src: str) -> float`
   - `PRICE_SOURCES: tuple[str, ...]`
@@ -69,8 +69,8 @@ Create `backend/tests/test_ma_kinds.py`:
 ```python
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.core import (
+from chartkar.core.models import Candle
+from chartkar.indicators.core import (
     PRICE_SOURCES, evwma_series, price_of, vwma_series,
 )
 
@@ -157,7 +157,7 @@ Expected: FAIL — `ImportError: cannot import name 'PRICE_SOURCES'`
 
 - [ ] **Step 3: Implement**
 
-Append to `backend/auto_trader/indicators/core.py`:
+Append to `backend/chartkar/indicators/core.py`:
 
 ```python
 # Price sources, ported from mtf.ts priceOf. Order matters only for the tuple's
@@ -262,7 +262,7 @@ Expected: PASS — no existing behavior changed, only additions.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/indicators/core.py backend/tests/test_ma_kinds.py
+git add backend/chartkar/indicators/core.py backend/tests/test_ma_kinds.py
 git commit -m "feat(indicators): price sources and volume-weighted MAs in Python"
 ```
 
@@ -273,7 +273,7 @@ git commit -m "feat(indicators): price sources and volume-weighted MAs in Python
 The whole indicator, ported. Still no expression-layer contact.
 
 **Files:**
-- Create: `backend/auto_trader/indicators/slope.py`
+- Create: `backend/chartkar/indicators/slope.py`
 - Create: `backend/tests/test_slope_indicator.py`
 
 **Interfaces:**
@@ -296,8 +296,8 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.slope import (
+from chartkar.core.models import Candle
+from chartkar.indicators.slope import (
     SlopeConfig, accel_series, parse_slope_config, slope_outputs,
     slope_series, slope_warmup, slope_with_units, smooth_series,
 )
@@ -455,11 +455,11 @@ def test_warmup_sums_the_pipeline_lengths():
 - [ ] **Step 2: Run the tests to verify they fail**
 
 Run: `cd backend && python -m pytest tests/test_slope_indicator.py -v`
-Expected: FAIL — `ModuleNotFoundError: No module named 'auto_trader.indicators.slope'`
+Expected: FAIL — `ModuleNotFoundError: No module named 'chartkar.indicators.slope'`
 
 - [ ] **Step 3: Implement**
 
-Create `backend/auto_trader/indicators/slope.py`:
+Create `backend/chartkar/indicators/slope.py`:
 
 ```python
 """Slope of a moving average, ported operation-for-operation from
@@ -484,8 +484,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.core import (
+from chartkar.core.models import Candle
+from chartkar.indicators.core import (
     ema_series, evwma_series, price_of, sma_series, vwma_series,
 )
 
@@ -739,7 +739,7 @@ Expected: PASS — all tests in the file
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/indicators/slope.py backend/tests/test_slope_indicator.py
+git add backend/chartkar/indicators/slope.py backend/tests/test_slope_indicator.py
 git commit -m "feat(indicators): Python slope pipeline ported from slope.ts"
 ```
 
@@ -939,8 +939,8 @@ from pathlib import Path
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.slope import (
+from chartkar.core.models import Candle
+from chartkar.indicators.slope import (
     SlopeConfig, accel_line_series, slope_line_series,
 )
 
@@ -1136,7 +1136,7 @@ git commit -m "fix(indicators): slope uses the nominal bar width, not an inferre
 The single import surface `strategy/expr/` is allowed.
 
 **Files:**
-- Create: `backend/auto_trader/indicators/registry.py`
+- Create: `backend/chartkar/indicators/registry.py`
 - Create: `backend/tests/test_indicator_registry.py`
 
 **Interfaces:**
@@ -1157,7 +1157,7 @@ Create `backend/tests/test_indicator_registry.py`:
 ```python
 import pytest
 
-from auto_trader.indicators.registry import (
+from chartkar.indicators.registry import (
     SERIES_INDICATORS, instance_type_of, resolve_instances,
 )
 
@@ -1195,11 +1195,11 @@ def test_resolve_skips_unregistered_types_rather_than_raising():
 - [ ] **Step 2: Run to verify it fails**
 
 Run: `cd backend && python -m pytest tests/test_indicator_registry.py -v`
-Expected: FAIL — `ModuleNotFoundError: No module named 'auto_trader.indicators.registry'`
+Expected: FAIL — `ModuleNotFoundError: No module named 'chartkar.indicators.registry'`
 
 - [ ] **Step 3: Implement**
 
-Create `backend/auto_trader/indicators/registry.py`:
+Create `backend/chartkar/indicators/registry.py`:
 
 ```python
 """Generic series-indicator descriptors. This module is the ONLY thing
@@ -1215,8 +1215,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators import slope as _slope
+from chartkar.core.models import Candle
+from chartkar.indicators import slope as _slope
 
 
 @dataclass(frozen=True, slots=True)
@@ -1281,7 +1281,7 @@ Expected: PASS — all tests in the file
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/indicators/registry.py backend/tests/test_indicator_registry.py
+git add backend/chartkar/indicators/registry.py backend/tests/test_indicator_registry.py
 git commit -m "feat(indicators): generic series-indicator descriptor registry"
 ```
 
@@ -1290,9 +1290,9 @@ git commit -m "feat(indicators): generic series-indicator descriptor registry"
 ### Task 6: Backend lexer, `IndicatorRef` node, and parsing
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/lexer.py`
-- Modify: `backend/auto_trader/strategy/expr/nodes.py`
-- Modify: `backend/auto_trader/strategy/expr/parser.py`
+- Modify: `backend/chartkar/strategy/expr/lexer.py`
+- Modify: `backend/chartkar/strategy/expr/nodes.py`
+- Modify: `backend/chartkar/strategy/expr/parser.py`
 - Create: `backend/tests/test_indicator_ref_parse.py`
 
 **Interfaces:**
@@ -1307,9 +1307,9 @@ Create `backend/tests/test_indicator_ref_parse.py`:
 ```python
 import pytest
 
-from auto_trader.strategy.expr import nodes as N
-from auto_trader.strategy.expr.errors import ExprError
-from auto_trader.strategy.expr.parser import parse
+from chartkar.strategy.expr import nodes as N
+from chartkar.strategy.expr.errors import ExprError
+from chartkar.strategy.expr.parser import parse
 
 
 def test_hash_is_legal_inside_a_name():
@@ -1368,7 +1368,7 @@ Expected: FAIL — `AttributeError: module ... has no attribute 'IndicatorRef'`
 
 - [ ] **Step 3: Lexer — allow `#` inside a name**
 
-In `backend/auto_trader/strategy/expr/lexer.py`, in the alpha branch (line 47-52), extend the continuation test. `#` is legal only *after* the first character, so a leading `#` still raises `bad_char`:
+In `backend/chartkar/strategy/expr/lexer.py`, in the alpha branch (line 47-52), extend the continuation test. `#` is legal only *after* the first character, so a leading `#` still raises `bad_char`:
 
 ```python
         if c.isalpha() or c == "_":
@@ -1439,9 +1439,9 @@ Expected: PASS. Rows referencing unknown names now reach validate as `IndicatorR
 - [ ] **Step 8: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/lexer.py \
-        backend/auto_trader/strategy/expr/nodes.py \
-        backend/auto_trader/strategy/expr/parser.py \
+git add backend/chartkar/strategy/expr/lexer.py \
+        backend/chartkar/strategy/expr/nodes.py \
+        backend/chartkar/strategy/expr/parser.py \
         backend/tests/test_indicator_ref_parse.py
 git commit -m "feat(expr): parse indicator instance references"
 ```
@@ -1453,8 +1453,8 @@ git commit -m "feat(expr): parse indicator instance references"
 A cross-cutting signature change, done as its own step *before* any ref is evaluated. The map rides alongside `htf`, which is already threaded exactly this way.
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/evaluate.py`, `warmup.py`, `validate.py`
-- Modify: `backend/auto_trader/api/routers/expr.py` (call sites)
+- Modify: `backend/chartkar/strategy/expr/evaluate.py`, `warmup.py`, `validate.py`
+- Modify: `backend/chartkar/api/routers/expr.py` (call sites)
 - Test: existing suites must stay green
 
 **Interfaces:**
@@ -1494,7 +1494,7 @@ Create `backend/tests/test_expr_instances_threading.py`:
 ```python
 import inspect
 
-from auto_trader.strategy.expr import evaluate, validate, warmup
+from chartkar.strategy.expr import evaluate, validate, warmup
 
 
 def test_every_walker_accepts_the_instances_map():
@@ -1513,7 +1513,7 @@ Expected: PASS — all tests in the file
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/ backend/auto_trader/api/routers/expr.py \
+git add backend/chartkar/strategy/expr/ backend/chartkar/api/routers/expr.py \
         backend/tests/test_expr_instances_threading.py
 git commit -m "refactor(expr): thread the indicator instance map through the walkers"
 ```
@@ -1523,8 +1523,8 @@ git commit -m "refactor(expr): thread the indicator instance map through the wal
 ### Task 8: Validate indicator references
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/validate.py`
-- Modify: `backend/auto_trader/strategy/expr/errors.py` (if it enumerates codes)
+- Modify: `backend/chartkar/strategy/expr/validate.py`
+- Modify: `backend/chartkar/strategy/expr/errors.py` (if it enumerates codes)
 - Create: `backend/tests/test_indicator_ref_validate.py`
 
 **Interfaces:**
@@ -1538,10 +1538,10 @@ Create `backend/tests/test_indicator_ref_validate.py`:
 ```python
 import pytest
 
-from auto_trader.indicators.registry import resolve_instances
-from auto_trader.strategy.expr.errors import ExprError
-from auto_trader.strategy.expr.parser import parse
-from auto_trader.strategy.expr.validate import validate
+from chartkar.indicators.registry import resolve_instances
+from chartkar.strategy.expr.errors import ExprError
+from chartkar.strategy.expr.parser import parse
+from chartkar.strategy.expr.validate import validate
 
 INSTANCES = resolve_instances({
     "SLOPE": {
@@ -1708,7 +1708,7 @@ Expected: PASS — all tests in the file
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/validate.py backend/tests/test_indicator_ref_validate.py
+git add backend/chartkar/strategy/expr/validate.py backend/tests/test_indicator_ref_validate.py
 git commit -m "feat(expr): validate indicator references with their own error codes"
 ```
 
@@ -1717,7 +1717,7 @@ git commit -m "feat(expr): validate indicator references with their own error co
 ### Task 9: Evaluate and warm up indicator references
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/evaluate.py`, `warmup.py`
+- Modify: `backend/chartkar/strategy/expr/evaluate.py`, `warmup.py`
 - Create: `backend/tests/test_indicator_ref_evaluate.py`
 
 **Interfaces:**
@@ -1733,12 +1733,12 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.registry import resolve_instances
-from auto_trader.indicators.slope import parse_slope_config, slope_line_series
-from auto_trader.strategy.expr.evaluate import series_of
-from auto_trader.strategy.expr.parser import parse
-from auto_trader.strategy.expr.warmup import warmup_bars
+from chartkar.core.models import Candle
+from chartkar.indicators.registry import resolve_instances
+from chartkar.indicators.slope import parse_slope_config, slope_line_series
+from chartkar.strategy.expr.evaluate import series_of
+from chartkar.strategy.expr.parser import parse
+from chartkar.strategy.expr.warmup import warmup_bars
 
 
 def mk(n):
@@ -1859,8 +1859,8 @@ Expected: PASS — all tests in the file
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/evaluate.py \
-        backend/auto_trader/strategy/expr/warmup.py \
+git add backend/chartkar/strategy/expr/evaluate.py \
+        backend/chartkar/strategy/expr/warmup.py \
         backend/tests/test_indicator_ref_evaluate.py
 git commit -m "feat(expr): evaluate and warm up indicator references"
 ```
@@ -1870,8 +1870,8 @@ git commit -m "feat(expr): evaluate and warm up indicator references"
 ### Task 10: Transport — ship instance configs on the request
 
 **Files:**
-- Modify: `backend/auto_trader/api/schemas.py`
-- Modify: `backend/auto_trader/api/routers/expr.py`
+- Modify: `backend/chartkar/api/schemas.py`
+- Modify: `backend/chartkar/api/routers/expr.py`
 - Create: `backend/tests/test_expr_instances_route.py`
 
 **Interfaces:**
@@ -1884,7 +1884,7 @@ Create `backend/tests/test_expr_instances_route.py`:
 ```python
 from fastapi.testclient import TestClient
 
-from auto_trader.api.main import app
+from chartkar.api.main import app
 
 client = TestClient(app)
 
@@ -1944,7 +1944,7 @@ Expected: FAIL — refs reject with `unknown_indicator_ref` even when shipped.
 
 - [ ] **Step 3: Schema**
 
-In `backend/auto_trader/api/schemas.py`:
+In `backend/chartkar/api/schemas.py`:
 
 ```python
 class IndicatorInstanceDTO(BaseModel):
@@ -1992,7 +1992,7 @@ Expected: PASS
 - [ ] **Step 7: Commit**
 
 ```bash
-git add backend/auto_trader/api/schemas.py backend/auto_trader/api/routers/expr.py \
+git add backend/chartkar/api/schemas.py backend/chartkar/api/routers/expr.py \
         backend/tests/test_expr_instances_route.py
 git commit -m "feat(api): ship indicator instance configs with expression rows"
 ```
@@ -2264,7 +2264,7 @@ generic descriptor registry."""
 
 from pathlib import Path
 
-EXPR_DIR = Path(__file__).resolve().parents[1] / "auto_trader" / "strategy" / "expr"
+EXPR_DIR = Path(__file__).resolve().parents[1] / "chartkar" / "strategy" / "expr"
 
 
 def test_expr_never_imports_a_concrete_indicator_module():
@@ -2554,11 +2554,11 @@ from pathlib import Path
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.registry import resolve_instances
-from auto_trader.strategy.expr.evaluate import series_of
-from auto_trader.strategy.expr.parser import parse
-from auto_trader.strategy.expr.validate import validate
+from chartkar.core.models import Candle
+from chartkar.indicators.registry import resolve_instances
+from chartkar.strategy.expr.evaluate import series_of
+from chartkar.strategy.expr.parser import parse
+from chartkar.strategy.expr.validate import validate
 
 FIXTURE = Path(__file__).parent / "fixtures" / "slope_golden.json"
 

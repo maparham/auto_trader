@@ -215,7 +215,7 @@ describe("hidden accounts storage", () => {
   afterEach(() => vi.unstubAllGlobals());
   it("returns [] when missing or corrupt", () => {
     expect(loadHiddenAccounts()).toEqual([]);
-    localStorage.setItem("auto-trader.allAccounts.hidden", "{bad");
+    localStorage.setItem("chartkar.allAccounts.hidden", "{bad");
     expect(loadHiddenAccounts()).toEqual([]);
   });
   it("round-trips", () => {

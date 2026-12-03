@@ -1,5 +1,5 @@
 """Breakeven cost multiple: interpolation + edge cases."""
-from auto_trader.engine.cost_sense import breakeven_multiple
+from chartkar.engine.cost_sense import breakeven_multiple
 
 
 def test_interpolates_between_multiples():

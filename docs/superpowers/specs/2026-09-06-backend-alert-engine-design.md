@@ -9,7 +9,7 @@ Price alerts are evaluated entirely in the browser (`frontend/src/lib/alertEngin
 the engine only opens feeds for epics visible in some open tab, so alerts on closed
 symbols never fire, expiry is only enforced on ticks, and nothing fires when the app
 isn't open. Alerts are stored as opaque localStorage JSON blobs
-(`auto-trader.b.<broker>.alerts.<epic>`), mirrored per-user into `app_state.db`.
+(`chartkar.b.<broker>.alerts.<epic>`), mirrored per-user into `app_state.db`.
 
 ## Decision
 
@@ -164,7 +164,7 @@ precision, notify`.
 ## Migration
 
 One-shot, server-side, at engine startup: scan `app_state` rows for keys matching
-`auto-trader.b.<broker>.alerts.<epic>`, parse, insert alerts whose ids aren't
+`chartkar.b.<broker>.alerts.<epic>`, parse, insert alerts whose ids aren't
 already present, then delete the state rows. Old triggered history migrates the
 same way. Unparseable blobs are skipped. Best-effort by agreement.
 

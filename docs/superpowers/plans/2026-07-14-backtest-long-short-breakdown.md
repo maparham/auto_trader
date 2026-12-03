@@ -25,7 +25,7 @@
 `leg_metrics` feeds the Overview `by_leg` leg table. The flat Overview grid shows Expectancy and Max consecutive wins but the leg table cannot, because they are not in `leg_metrics`. Add them so the leg table is the single per-side source.
 
 **Files:**
-- Modify: `backend/auto_trader/engine/metrics.py:28-65` (`leg_metrics`)
+- Modify: `backend/chartkar/engine/metrics.py:28-65` (`leg_metrics`)
 - Test: `backend/tests/test_metrics.py`
 
 **Interfaces:**
@@ -37,7 +37,7 @@ Add to `backend/tests/test_metrics.py`:
 
 ```python
 def test_leg_metrics_has_expectancy_and_consec_wins():
-    from auto_trader.engine.metrics import leg_metrics
+    from chartkar.engine.metrics import leg_metrics
 
     class T:
         def __init__(self, pnl, e, x):
@@ -82,7 +82,7 @@ Expected: PASS (new test + existing).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/engine/metrics.py backend/tests/test_metrics.py
+git add backend/chartkar/engine/metrics.py backend/tests/test_metrics.py
 git commit -m "feat(metrics): expectancy and max_consec_wins in leg_metrics"
 ```
 
@@ -93,7 +93,7 @@ git commit -m "feat(metrics): expectancy and max_consec_wins in leg_metrics"
 The Analysis tab and What-if both live inside the `analysis` payload (whatif is embedded at `analysis.whatif`). Splitting here delivers both, and because `get_run` recomputes `compute_analysis` from stored trades, the split survives reload for free.
 
 **Files:**
-- Modify: `backend/auto_trader/engine/analysis.py:196-256` (`compute_analysis`)
+- Modify: `backend/chartkar/engine/analysis.py:196-256` (`compute_analysis`)
 - Test: `backend/tests/test_analysis.py`
 
 **Interfaces:**
@@ -106,7 +106,7 @@ Add to `backend/tests/test_analysis.py`:
 
 ```python
 def test_compute_analysis_splits_by_leg():
-    from auto_trader.engine.analysis import compute_analysis
+    from chartkar.engine.analysis import compute_analysis
 
     def trade(pnl, leg, reason):
         return {
@@ -134,7 +134,7 @@ def test_compute_analysis_splits_by_leg():
 
 
 def test_compute_analysis_missing_leg_defaults_long():
-    from auto_trader.engine.analysis import compute_analysis
+    from chartkar.engine.analysis import compute_analysis
     t = {
         "pnl": 1.0, "reason": "target",
         "entry_price": 100.0, "exit_price": 101.0, "stop_initial": 99.0,
@@ -187,7 +187,7 @@ Expected: PASS (new tests + all existing analysis tests unchanged).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/engine/analysis.py backend/tests/test_analysis.py
+git add backend/chartkar/engine/analysis.py backend/tests/test_analysis.py
 git commit -m "feat(analysis): per-leg by_leg split in compute_analysis"
 ```
 
@@ -198,8 +198,8 @@ git commit -m "feat(analysis): per-leg by_leg split in compute_analysis"
 The response `by_leg` (Overview leg table) is built only on a fresh run from `result.trades`; `get_run` never recomputes it, so a reloaded run shows a zeroed leg table. Recompute it from the stored trade dicts.
 
 **Files:**
-- Modify: `backend/auto_trader/engine/metrics.py` (add dict-based `leg_metrics_from_dicts`)
-- Modify: `backend/auto_trader/api/routers/backtest.py:443-450` (`get_run`)
+- Modify: `backend/chartkar/engine/metrics.py` (add dict-based `leg_metrics_from_dicts`)
+- Modify: `backend/chartkar/api/routers/backtest.py:443-450` (`get_run`)
 - Test: `backend/tests/test_api_backtest_analysis.py`
 
 **Interfaces:**
@@ -212,7 +212,7 @@ Add to `backend/tests/test_api_backtest_analysis.py` (import style matches the f
 
 ```python
 def test_leg_metrics_from_dicts_matches_keys():
-    from auto_trader.engine.metrics import leg_metrics, leg_metrics_from_dicts
+    from chartkar.engine.metrics import leg_metrics, leg_metrics_from_dicts
     dicts = [
         {"pnl": 5.0, "leg": "long", "entry_time": 0, "exit_time": 60},
         {"pnl": -2.0, "leg": "long", "entry_time": 0, "exit_time": 120},
@@ -301,7 +301,7 @@ def leg_metrics(trades, res_seconds, round_trip_cost) -> dict:
 In `backtest.py`, add the import near the top with the other engine imports:
 
 ```python
-from auto_trader.engine.metrics import leg_metrics_from_dicts
+from chartkar.engine.metrics import leg_metrics_from_dicts
 ```
 
 (If `resolution_seconds` is not already imported in this module, it is: it is used in the fresh-run handler. Reuse it.)
@@ -348,7 +348,7 @@ Expected: PASS.
 - [ ] **Step 7: Commit**
 
 ```bash
-git add backend/auto_trader/engine/metrics.py backend/auto_trader/api/routers/backtest.py backend/tests/test_api_backtest_analysis.py
+git add backend/chartkar/engine/metrics.py backend/chartkar/api/routers/backtest.py backend/tests/test_api_backtest_analysis.py
 git commit -m "fix(backtest): recompute leg table on run reload; shared leg-metrics core"
 ```
 

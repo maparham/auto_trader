@@ -30,7 +30,7 @@ Derived at aggregation time (not stored per trade): `profit_time_pct` = `bars_in
 
 ## Architecture
 
-### `BarStats` (new, `backend/auto_trader/core/models.py`)
+### `BarStats` (new, `backend/chartkar/core/models.py`)
 
 A small `@dataclass(slots=True)` holding the eleven integer counters above plus private running state (`_cur_profit`, `_cur_loss`, `_prev_zone`, `_fav`, `_adv`, `_seeded`). One method:
 
@@ -40,7 +40,7 @@ def update(self, entry: float, leg: str, bar: Candle) -> None
 
 called once per held bar. It seeds `_fav`/`_adv` to `entry` on the first bar, then increments the counters per the definitions above. Keeping all per-bar logic in this one pure method makes it unit-testable in isolation with hand-built `Candle`s, without standing up the engine. It retains no candle slice (only small integer/float running state), so memory is O(1) per position regardless of trade length.
 
-### Engine wiring (`backend/auto_trader/engine/backtest.py`)
+### Engine wiring (`backend/chartkar/engine/backtest.py`)
 
 - `Position` gains `bar_stats: BarStats = field(default_factory=BarStats)`.
 - `_track_excursion(positions, side, bar)` calls `p.bar_stats.update(p.entry, side, bar)` for each open position, before it updates the adverse/favorable watermarks. This is already invoked once per bar per open position (line ~196), entry bar included, so the held-bar window matches MAE/MFE exactly.
@@ -50,7 +50,7 @@ called once per held bar. It seeds `_fav`/`_adv` to `entry` on the first bar, th
 
 `Trade` (`core/models.py`) and `TradeDTO` (`api/schemas.py`) each gain the eleven integer fields, defaulting to 0. The router's `TradeDTO(...)` construction (`routers/backtest.py` ~line 334) passes them through from the `Trade`. They flow into `t.model_dump()` and the run store exactly like `mae_r`, so stored runs carry them and the recompute path aggregates them with no schema change.
 
-### Aggregation (`backend/auto_trader/engine/analysis.py`)
+### Aggregation (`backend/chartkar/engine/analysis.py`)
 
 A new `_bar_dynamics(trades)` helper returns:
 

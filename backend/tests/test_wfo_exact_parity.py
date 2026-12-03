@@ -8,8 +8,8 @@ asserts both paths are actually exercised."""
 
 import math
 
-from auto_trader.api import wfo_worker
-from auto_trader.api.wfo_worker import _window_is_clean
+from chartkar.api import wfo_worker
+from chartkar.api.wfo_worker import _window_is_clean
 from tests.wfo_fixtures import H, T0, make_req_dict, write_strategy
 
 
@@ -67,7 +67,7 @@ def test_both_paths_are_exercised(tmp_path):
     least one clean window AND at least one boundary window, so both code paths
     in _exact_window_metrics are actually validated above."""
     _init(tmp_path, 400, _WINDOWS)
-    session = __import__("auto_trader.api.sweep_worker", fromlist=["build_combo_session"]) \
+    session = __import__("chartkar.api.sweep_worker", fromlist=["build_combo_session"]) \
         .build_combo_session(wfo_worker.sweep_worker._STATE,
                              wfo_worker.sweep_worker._STATE.req, _COMBO)
     entry_ts = [t.entry_time.timestamp() for t in session.full.trades]

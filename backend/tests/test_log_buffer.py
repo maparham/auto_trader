@@ -3,10 +3,10 @@ from __future__ import annotations
 
 import logging
 
-from auto_trader.core.log_buffer import LogRingBuffer
+from chartkar.core.log_buffer import LogRingBuffer
 
 
-def _emit(buf: LogRingBuffer, level: int, msg: str, name: str = "auto_trader.test") -> None:
+def _emit(buf: LogRingBuffer, level: int, msg: str, name: str = "chartkar.test") -> None:
     rec = logging.LogRecord(name, level, __file__, 1, msg, None, None)
     buf.handler().handle(rec)
 
@@ -21,11 +21,11 @@ def test_records_newest_first():
 
 def test_record_shape():
     buf = LogRingBuffer(capacity=10)
-    _emit(buf, logging.WARNING, "careful", name="auto_trader.alerts")
+    _emit(buf, logging.WARNING, "careful", name="chartkar.alerts")
     rec = buf.records()[0]
     assert set(rec) == {"time", "level", "logger", "message"}
     assert rec["level"] == "WARNING"
-    assert rec["logger"] == "auto_trader.alerts"
+    assert rec["logger"] == "chartkar.alerts"
     assert isinstance(rec["time"], int) and rec["time"] > 1_000_000_000_000
 
 
@@ -58,7 +58,7 @@ def test_exception_text_is_appended():
         import sys
 
         rec = logging.LogRecord(
-            "auto_trader.test", logging.ERROR, __file__, 1, "failed", None, sys.exc_info()
+            "chartkar.test", logging.ERROR, __file__, 1, "failed", None, sys.exc_info()
         )
         buf.handler().handle(rec)
     assert "kaboom" in buf.records()[0]["message"]
@@ -75,8 +75,8 @@ def test_install_redacts_tokens_and_stores_once(monkeypatch):
     """The console must never show a bearer token, and a uvicorn.access record
     must land in the buffer exactly once (uvicorn.error propagates to uvicorn;
     attaching to both would double every line)."""
-    from auto_trader.api.app import _TokenRedactionFilter
-    from auto_trader.core import log_buffer
+    from chartkar.api.app import _TokenRedactionFilter
+    from chartkar.core import log_buffer
 
     buf = LogRingBuffer(capacity=10)
     monkeypatch.setattr(log_buffer, "LOG_BUFFER", buf)

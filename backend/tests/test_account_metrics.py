@@ -1,7 +1,7 @@
 """account_metrics: the server-side port of lib/accountStats.ts using broker
 figures only (no browser leverage or paper-balance fallbacks)."""
-from auto_trader.core.account_metrics import account_metrics
-from auto_trader.core.models import Position, Side
+from chartkar.core.account_metrics import account_metrics
+from chartkar.core.models import Position, Side
 
 
 def pos(upnl=0.0, margin=None, qty=1.0, side=Side.BUY):

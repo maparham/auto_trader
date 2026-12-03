@@ -35,7 +35,7 @@ into each run for reproducibility.
 
 ## Engine model
 
-All changes in `backend/auto_trader/engine/backtest.py` (plus `cost_sense.py`).
+All changes in `backend/chartkar/engine/backtest.py` (plus `cost_sense.py`).
 
 ### Spread
 
@@ -80,7 +80,7 @@ by the 0/2/3x multipliers. Zero-cost short-circuit now checks all four.
 
 ## Backend cost profile store
 
-`backend/auto_trader/core/cost_profiles.py`, following the `sweep_store.py` pattern
+`backend/chartkar/core/cost_profiles.py`, following the `sweep_store.py` pattern
 (sqlite WAL, schema on connect, fresh connection per op, `asyncio.to_thread`, module
 singleton, path from `config.py`: `cost_profiles_db_path = "cost_profiles.db"`).
 

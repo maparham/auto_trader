@@ -43,9 +43,9 @@ These apply to EVERY task. Read them before writing any code.
 ## File Structure
 
 **New, backend:**
-- `backend/auto_trader/core/pattern_scan.py` — pure numpy. Distance, the four selection rules, match assembly. No I/O.
-- `backend/auto_trader/core/pattern_series.py` — series loader and process-level cache. Owns SQLite reads, centring, prefix sums, invalidation, LRU eviction, per-key lock.
-- `backend/auto_trader/api/routers/patterns.py` — the one endpoint. Validation, threading, DTO assembly.
+- `backend/chartkar/core/pattern_scan.py` — pure numpy. Distance, the four selection rules, match assembly. No I/O.
+- `backend/chartkar/core/pattern_series.py` — series loader and process-level cache. Owns SQLite reads, centring, prefix sums, invalidation, LRU eviction, per-key lock.
+- `backend/chartkar/api/routers/patterns.py` — the one endpoint. Validation, threading, DTO assembly.
 - `backend/tests/test_pattern_scan.py`
 - `backend/tests/test_pattern_series.py`
 - `backend/tests/test_api_patterns.py`
@@ -59,8 +59,8 @@ These apply to EVERY task. Read them before writing any code.
 - `frontend/src/PatternMatchesPanel.test.tsx`
 
 **Modified:**
-- `backend/auto_trader/api/schemas.py` — the request/response DTOs.
-- `backend/auto_trader/api/app.py:33,134` — import and register the router.
+- `backend/chartkar/api/schemas.py` — the request/response DTOs.
+- `backend/chartkar/api/app.py:33,134` — import and register the router.
 - `frontend/src/lib/chartController.ts` — add `patternRangeArmed` signal.
 - `frontend/src/ChartCore.tsx` — the arm-and-drag gesture, the hook wiring, the panel render site.
 - `frontend/src/DrawSidebar.tsx` — the toolbar button.
@@ -74,7 +74,7 @@ These apply to EVERY task. Read them before writing any code.
 The single most important task. Everything downstream trusts these numbers, so the fast formulation is checked against a naive reference that is obviously correct by inspection.
 
 **Files:**
-- Create: `backend/auto_trader/core/pattern_scan.py`
+- Create: `backend/chartkar/core/pattern_scan.py`
 - Test: `backend/tests/test_pattern_scan.py`
 
 **Interfaces:**
@@ -99,7 +99,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from auto_trader.core.pattern_scan import (
+from chartkar.core.pattern_scan import (
     brute_distances,
     prefix_sums,
     window_distances,
@@ -204,11 +204,11 @@ def test_distance_is_a_per_component_rms_so_lengths_compare():
 - [ ] **Step 2: Run the test to verify it fails**
 
 Run: `cd backend && python3 -m pytest tests/test_pattern_scan.py -v`
-Expected: FAIL, `ModuleNotFoundError: No module named 'auto_trader.core.pattern_scan'`
+Expected: FAIL, `ModuleNotFoundError: No module named 'chartkar.core.pattern_scan'`
 
 - [ ] **Step 3: Write the implementation**
 
-Create `backend/auto_trader/core/pattern_scan.py`:
+Create `backend/chartkar/core/pattern_scan.py`:
 
 ```python
 """Shape-matching maths for pattern search: how close is a window of candles to
@@ -318,7 +318,7 @@ Expected: PASS, 7 tests.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/pattern_scan.py backend/tests/test_pattern_scan.py
+git add backend/chartkar/core/pattern_scan.py backend/tests/test_pattern_scan.py
 git commit -m "feat(patterns): z-normalized OHLC distance over every window at once
 
 Prefix sums plus per-column valid correlation instead of a windowed copy:
@@ -334,7 +334,7 @@ puts an uncentred self-match at 0.056 instead of 0."
 The distance ranks every offset; this turns that into the list a person reads. All four rules from spec §4 land here.
 
 **Files:**
-- Modify: `backend/auto_trader/core/pattern_scan.py`
+- Modify: `backend/chartkar/core/pattern_scan.py`
 - Test: `backend/tests/test_pattern_scan.py`
 
 **Interfaces:**
@@ -527,7 +527,7 @@ Expected: FAIL, `ImportError: cannot import name 'Match'`
 
 - [ ] **Step 3: Write the implementation**
 
-Append to `backend/auto_trader/core/pattern_scan.py`:
+Append to `backend/chartkar/core/pattern_scan.py`:
 
 Add `from dataclasses import dataclass` to the import block at the TOP of the file, beside `import numpy as np`. Then append:
 
@@ -625,7 +625,7 @@ The two span mutations differ on purpose: turning the rule off does not fail the
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/pattern_scan.py backend/tests/test_pattern_scan.py
+git add backend/chartkar/core/pattern_scan.py backend/tests/test_pattern_scan.py
 git commit -m "feat(patterns): selection rules, so the result list is distinct events
 
 Exclusion blanks every window overlapping the query, not just its own offset.
@@ -640,7 +640,7 @@ one-directional: a weekend query still finds its ordinary cousins."
 Loading is the expensive part (3.5 s SQLite + 1.0 s numpy on the largest series) and the scan is not, so this is what makes the feature interactive after the first search.
 
 **Files:**
-- Create: `backend/auto_trader/core/pattern_series.py`
+- Create: `backend/chartkar/core/pattern_series.py`
 - Test: `backend/tests/test_pattern_series.py`
 
 **Interfaces:**
@@ -668,7 +668,7 @@ import pytest
 
 pytestmark = pytest.mark.anyio
 
-from auto_trader.core.pattern_series import PatternSeriesCache
+from chartkar.core.pattern_series import PatternSeriesCache
 
 
 def _db(path, rows, *, broker="capital", epic="US100", res="MINUTE_5", side="bid"):
@@ -858,11 +858,11 @@ async def test_lru_evicts_when_the_bar_budget_is_exceeded(tmp_path):
 - [ ] **Step 2: Run the test to verify it fails**
 
 Run: `cd backend && python3 -m pytest tests/test_pattern_series.py -v`
-Expected: FAIL, `ModuleNotFoundError: No module named 'auto_trader.core.pattern_series'`
+Expected: FAIL, `ModuleNotFoundError: No module named 'chartkar.core.pattern_series'`
 
 - [ ] **Step 3: Write the implementation**
 
-Create `backend/auto_trader/core/pattern_series.py`:
+Create `backend/chartkar/core/pattern_series.py`:
 
 ```python
 """Whole-series arrays for pattern search, cached in the API process.
@@ -885,8 +885,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from auto_trader.config import settings
-from auto_trader.core.pattern_scan import prefix_sums
+from chartkar.config import settings
+from chartkar.core.pattern_scan import prefix_sums
 
 # Roughly 250 MB of float64 once the prefix sums are counted.
 _MAX_BARS = 5_000_000
@@ -1015,7 +1015,7 @@ Expected: PASS, 8 tests.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/pattern_series.py backend/tests/test_pattern_series.py
+git add backend/chartkar/core/pattern_series.py backend/tests/test_pattern_series.py
 git commit -m "feat(patterns): process-level series cache, so only the first search waits
 
 Load is 4.5s on the largest series and the scan is 0.12s, so the load is the
@@ -1028,8 +1028,8 @@ so concurrent cold searches pay for one load between them."
 ### Task 4: The endpoint
 
 **Files:**
-- Create: `backend/auto_trader/api/routers/patterns.py`
-- Modify: `backend/auto_trader/api/schemas.py` (append), `backend/auto_trader/api/app.py:33,134`
+- Create: `backend/chartkar/api/routers/patterns.py`
+- Modify: `backend/chartkar/api/schemas.py` (append), `backend/chartkar/api/app.py:33,134`
 - Test: `backend/tests/test_api_patterns.py`
 
 **Interfaces:**
@@ -1049,9 +1049,9 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from auto_trader.api.app import app
-from auto_trader.core.pattern_series import PatternSeriesCache
-import auto_trader.api.routers.patterns as patterns_router
+from chartkar.api.app import app
+from chartkar.core.pattern_series import PatternSeriesCache
+import chartkar.api.routers.patterns as patterns_router
 
 
 MOTIF = [
@@ -1191,11 +1191,11 @@ def test_non_finite_query_is_rejected(client):
 - [ ] **Step 2: Run the test to verify it fails**
 
 Run: `cd backend && python3 -m pytest tests/test_api_patterns.py -v`
-Expected: FAIL, `ModuleNotFoundError: No module named 'auto_trader.api.routers.patterns'`
+Expected: FAIL, `ModuleNotFoundError: No module named 'chartkar.api.routers.patterns'`
 
 - [ ] **Step 3: Add the DTOs**
 
-Append to `backend/auto_trader/api/schemas.py`:
+Append to `backend/chartkar/api/schemas.py`:
 
 ```python
 # --- pattern search -----------------------------------------------------------
@@ -1256,7 +1256,7 @@ Because the response uses `serialization_alias`, the router must return it with 
 
 - [ ] **Step 4: Write the router**
 
-Create `backend/auto_trader/api/routers/patterns.py`:
+Create `backend/chartkar/api/routers/patterns.py`:
 
 ```python
 """Pattern search: find historical windows shaped like a user-selected sequence.
@@ -1274,8 +1274,8 @@ import time
 import numpy as np
 from fastapi import APIRouter, Depends, HTTPException
 
-from auto_trader.core.pattern_scan import scan
-from auto_trader.core.pattern_series import PATTERN_SERIES, Series
+from chartkar.core.pattern_scan import scan
+from chartkar.core.pattern_series import PATTERN_SERIES, Series
 
 from ..deps import broker_query
 from ..schemas import (
@@ -1395,7 +1395,7 @@ async def search_patterns(
 
 - [ ] **Step 5: Register the router**
 
-In `backend/auto_trader/api/app.py`, add `patterns` to the import on line 33 and to the tuple on line 134:
+In `backend/chartkar/api/app.py`, add `patterns` to the import on line 33 and to the tuple on line 134:
 
 ```python
 from .routers import agent, backtest, charts, compute, costs, expr, markets, mt5, patterns, state, strategy, stream, trading, strategies
@@ -1418,7 +1418,7 @@ Expected: no new failures.
 - [ ] **Step 8: Commit**
 
 ```bash
-git add backend/auto_trader/api/routers/patterns.py backend/auto_trader/api/schemas.py backend/auto_trader/api/app.py backend/auto_trader/core/pattern_series.py backend/tests/test_api_patterns.py backend/tests/test_pattern_series.py
+git add backend/chartkar/api/routers/patterns.py backend/chartkar/api/schemas.py backend/chartkar/api/app.py backend/chartkar/core/pattern_series.py backend/tests/test_api_patterns.py backend/tests/test_pattern_series.py
 git commit -m "feat(patterns): POST /api/patterns/search
 
 Query bars ride in the body rather than being re-read from a time range: a
@@ -2730,7 +2730,7 @@ warm. The cache is close to useless in exactly the live case this feature exists
 for, and the "first search on a symbol is slower" copy is wrong.
 
 **Files:**
-- Modify: `backend/auto_trader/core/pattern_series.py`
+- Modify: `backend/chartkar/core/pattern_series.py`
 - Test: `backend/tests/test_pattern_series.py`
 
 **Interfaces:**
@@ -2890,11 +2890,11 @@ def _prepend(path, *, count: int, broker="capital", epic="US100",
 ```
 
 Extend the test file's imports to include `prefix_sums` and `window_distances`
-from `auto_trader.core.pattern_scan`.
+from `chartkar.core.pattern_scan`.
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python3 -m pytest tests/test_pattern_series.py -v`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python3 -m pytest tests/test_pattern_series.py -v`
 Expected: `test_new_bars_extend_the_cached_array_without_reloading` FAILS on
 `assert loads == 1` (it will be 2), and
 `test_older_history_arriving_forces_a_full_reload` FAILS with `second.bars == 20`.
@@ -3015,10 +3015,10 @@ that growth now extends: it should assert `second is not first` and
 
 - [ ] **Step 6: Run the tests**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python3 -m pytest tests/test_pattern_series.py -v`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python3 -m pytest tests/test_pattern_series.py -v`
 Expected: PASS, 13 tests.
 
-Then the full suite: `cd /Users/mahmoudparham/auto_trader/backend && python3 -m pytest -q`
+Then the full suite: `cd /Users/mahmoudparham/projects/chartkar/backend && python3 -m pytest -q`
 
 - [ ] **Step 7: Verify the tests can fail**
 
@@ -3034,7 +3034,7 @@ Each mutation restored immediately after:
 - [ ] **Step 8: Commit**
 
 ```bash
-git add backend/auto_trader/core/pattern_series.py backend/tests/test_pattern_series.py
+git add backend/chartkar/core/pattern_series.py backend/tests/test_pattern_series.py
 git commit -m "fix(patterns): grow the cached series instead of rebuilding it
 
 A live 5m chart gains a bar every five minutes, so coverage.newest_ts moved
@@ -3094,7 +3094,7 @@ After both, every top-5 result agrees with brute force to the printed precision,
 with ranges of 20 to 40 points instead of 0.01.
 
 **Files:**
-- Modify: `backend/auto_trader/core/pattern_scan.py`
+- Modify: `backend/chartkar/core/pattern_scan.py`
 - Test: `backend/tests/test_pattern_scan.py`
 
 **Interfaces:** no signature changes. `window_distances` returns `inf` for more
@@ -3211,7 +3211,7 @@ from the endpoint rather than an excluded window.
 
 - [ ] **Step 4: Run the tests**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python3 -m pytest tests/test_pattern_scan.py -v`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python3 -m pytest tests/test_pattern_scan.py -v`
 Expected: PASS, 18 tests. The tolerance in the second test is `abs=1e-5`, not `1e-6`: the fast path's own noise floor on this fixture is 2.85e-6, so a tighter bound fails against correct code. The pre-existing
 `test_fast_path_matches_brute_force` must still pass unchanged: the guards must
 not perturb well-conditioned windows.
@@ -3224,9 +3224,9 @@ This defect was invisible to synthetic fixtures, so confirm the fix on real
 data. With the backend NOT required, run:
 
 ```bash
-cd /Users/mahmoudparham/auto_trader/backend && python3 - <<'PY'
+cd /Users/mahmoudparham/projects/chartkar/backend && python3 - <<'PY'
 import sqlite3, numpy as np
-from auto_trader.core.pattern_scan import prefix_sums, window_distances
+from chartkar.core.pattern_scan import prefix_sums, window_distances
 con = sqlite3.connect("candle_history.db")
 rows = con.execute("SELECT ts,open,high,low,close FROM bars WHERE broker='dukascopy'"
                    " AND epic='US100' AND resolution='MINUTE_5' AND side='bid' ORDER BY ts").fetchall()
@@ -3253,7 +3253,7 @@ the output into your report. Before the fix the top three rows had ranges of
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/core/pattern_scan.py backend/tests/test_pattern_scan.py
+git add backend/chartkar/core/pattern_scan.py backend/tests/test_pattern_scan.py
 git commit -m "fix(patterns): a frozen window is not a perfect match
 
 Running the finished endpoint on real data put three stale 2012-13 windows with

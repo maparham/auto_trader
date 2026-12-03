@@ -10,7 +10,7 @@
 
 ## Global Constraints
 
-- Scope is `backend/auto_trader/brokers/mt5.py`, `MT5Broker` (the `MarketDataBroker`) RPC path only. Do NOT touch `_ensure_stream()` or bound `deploy_state`/`pause`/`resume`'s own `acct.reload()` — those are deferred.
+- Scope is `backend/chartkar/brokers/mt5.py`, `MT5Broker` (the `MarketDataBroker`) RPC path only. Do NOT touch `_ensure_stream()` or bound `deploy_state`/`pause`/`resume`'s own `acct.reload()` — those are deferred.
 - Never hold `self._lock` across `wait_connected` / `conn.connect()` / `wait_synchronized`.
 - Preserve existing behaviour: the pause gate still raises `MT5PausedError` when the account is not `DEPLOYING`/`DEPLOYED`; the read path (`_bounded`) still fast-fails while disconnected and never drives the connect itself.
 - `TimeoutException` is `from metaapi_cloud_sdk.clients.timeout_exception import TimeoutException` (already imported at mt5.py:36). `asyncio` already imported (mt5.py:26).
@@ -23,7 +23,7 @@
 ### Task 1: Add `_connect_task` state and `CONNECT_BUDGET`
 
 **Files:**
-- Modify: `backend/auto_trader/brokers/mt5.py` (`__init__` ~line 354; class constants ~line 316)
+- Modify: `backend/chartkar/brokers/mt5.py` (`__init__` ~line 354; class constants ~line 316)
 
 **Interfaces:**
 - Produces: `self._connect_task: asyncio.Task | None` instance attribute; `MT5Broker.CONNECT_BUDGET: float` class constant.
@@ -58,7 +58,7 @@ Expected: PASS (no behaviour change yet).
 - [ ] **Step 4: Commit.**
 
 ```bash
-git add backend/auto_trader/brokers/mt5.py
+git add backend/chartkar/brokers/mt5.py
 git commit -m "$(cat <<'EOF'
 feat(mt5): add _connect_task slot + CONNECT_BUDGET for single-flight connect
 
@@ -143,7 +143,7 @@ EOF
 ### Task 3: Split `_ensure` into claim + single-flight `_connect`
 
 **Files:**
-- Modify: `backend/auto_trader/brokers/mt5.py` — replace the body of `_ensure` (currently ~467-493) and add `_connect`.
+- Modify: `backend/chartkar/brokers/mt5.py` — replace the body of `_ensure` (currently ~467-493) and add `_connect`.
 
 **Interfaces:**
 - Consumes: `self._lock`, `self._synced`, `self._conn`, `self._gen`, `self._connect_task` (Task 1), `self._account_unlocked()`, `MT5PausedError`, `_PAUSED_MSG`, `self.CONNECT_BUDGET` (Task 1), `self.CLOSE_BUDGET`, `TimeoutException`.
@@ -223,7 +223,7 @@ Expected: PASS. `test_ensure_raises_paused_instead_of_deploying` and `test_ensur
 - [ ] **Step 4: Commit.**
 
 ```bash
-git add backend/auto_trader/brokers/mt5.py
+git add backend/chartkar/brokers/mt5.py
 git commit -m "$(cat <<'EOF'
 fix(mt5): connect off the lock via single-flight _connect task
 
@@ -243,7 +243,7 @@ EOF
 ### Task 4: Invalidate the in-flight connect on `_rebuild` / `pause` / `resume`
 
 **Files:**
-- Modify: `backend/auto_trader/brokers/mt5.py` — `_rebuild` locked block (~646-659), `pause` (~431-439), `resume` (~441-457).
+- Modify: `backend/chartkar/brokers/mt5.py` — `_rebuild` locked block (~646-659), `pause` (~431-439), `resume` (~441-457).
 
 **Interfaces:**
 - Consumes: `self._connect_task`, `self._gen`, `self._lock`.
@@ -345,7 +345,7 @@ Expected: PASS.
 - [ ] **Step 6: Commit.**
 
 ```bash
-git add backend/auto_trader/brokers/mt5.py backend/tests/test_mt5.py
+git add backend/chartkar/brokers/mt5.py backend/tests/test_mt5.py
 git commit -m "$(cat <<'EOF'
 fix(mt5): invalidate in-flight connect on rebuild/pause/resume
 
@@ -473,7 +473,7 @@ Expected: PASS (same baseline as before the change; no MT5-related failures).
 
 - [ ] **Step 2: Confirm the invariant by inspection.** Grep to prove no slow call sits under `_lock` in the RPC path:
 
-Run: `cd backend && grep -n 'wait_connected\|wait_synchronized\|\.connect()' auto_trader/brokers/mt5.py`
+Run: `cd backend && grep -n 'wait_connected\|wait_synchronized\|\.connect()' chartkar/brokers/mt5.py`
 Expected: the RPC-path `wait_connected`/`connect`/`wait_synchronized` are inside `_connect`, and `_connect` only holds `_lock` around `_account_unlocked()` and the final publish — never around those three calls.
 
 - [ ] **Step 3: Commit (if any incidental fixups were needed; otherwise skip).**

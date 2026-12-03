@@ -4,15 +4,15 @@ expectations — plus config-parsing/registry behavior."""
 
 from datetime import datetime, timezone
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.pivot_bands import (
+from chartkar.core.models import Candle
+from chartkar.indicators.pivot_bands import (
     PivotBandsConfig,
     parse_pivot_bands_config,
     pivot_bands_outputs,
     pivot_bands_series,
     pivot_bands_warmup,
 )
-from auto_trader.indicators.registry import SERIES_INDICATORS
+from chartkar.indicators.registry import SERIES_INDICATORS
 
 
 def bar(i: int, low: float, high: float) -> Candle:

@@ -15,10 +15,10 @@ every ATR-stop backtest would silently disagree with the coded path.
 import pytest
 from fastapi.testclient import TestClient
 
-import auto_trader.strategy.loader as loader
-from auto_trader.api.app import app
-from auto_trader.api.sweep_apply import candle_from_dto
-from auto_trader.indicators.core import atr_series
+import chartkar.strategy.loader as loader
+from chartkar.api.app import app
+from chartkar.api.sweep_apply import candle_from_dto
+from chartkar.indicators.core import atr_series
 
 client = TestClient(app)
 

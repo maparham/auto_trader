@@ -1,8 +1,8 @@
 import asyncio
 from datetime import datetime, timezone
 
-from auto_trader.brokers._market_hours import _market_hours_state
-from auto_trader.brokers._mt5_sessions import MT5Sessions, OUTPUT_PATH, to_opening_hours
+from chartkar.brokers._market_hours import _market_hours_state
+from chartkar.brokers._mt5_sessions import MT5Sessions, OUTPUT_PATH, to_opening_hours
 
 H = 3600
 

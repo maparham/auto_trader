@@ -39,9 +39,9 @@ ends). When on, behavior matches today (force-flat at each session close).
 
 ## Current mechanism (reference)
 
-- `is_active(mask, bar.time)` (`backend/auto_trader/engine/schedule.py:44-58`)
+- `is_active(mask, bar.time)` (`backend/chartkar/engine/schedule.py:44-58`)
   returns `True` for every bar when `mask is None` or `mask.enabled is False`.
-- Force-flat block `backend/auto_trader/engine/backtest.py:116-124`:
+- Force-flat block `backend/chartkar/engine/backtest.py:116-124`:
   ```python
   if not active and (longs or shorts):
       realized = self._close_all(longs, "long", ..., bar.open, bar.time, "session close")

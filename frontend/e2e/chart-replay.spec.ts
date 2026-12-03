@@ -94,7 +94,7 @@ test("chart replay: jump, step, mask, persist, exit", async ({ page }) => {
     });
   const cursorMs = () =>
     page.evaluate(() => {
-      const raw = localStorage.getItem("auto-trader.replaySessions");
+      const raw = localStorage.getItem("chartkar.replaySessions");
       if (!raw) return 0;
       const all = JSON.parse(raw) as Record<string, { cursorMs: number }>;
       return Object.values(all)[0]?.cursorMs ?? 0;
@@ -142,7 +142,7 @@ test("chart replay: jump, step, mask, persist, exit", async ({ page }) => {
   // The session is persisted device-locally, keyed by cell scope.
   const saved = () =>
     page.evaluate(() => {
-      const raw = localStorage.getItem("auto-trader.replaySessions");
+      const raw = localStorage.getItem("chartkar.replaySessions");
       return raw ? Object.keys(JSON.parse(raw) as Record<string, unknown>).length : 0;
     });
   await expect.poll(saved).toBe(1);
@@ -244,15 +244,15 @@ test("chart replay: the strategy reveal shows only what the cursor has passed", 
   //
   // Assuming them is what once made this test assert nothing: when the seed
   // wrote keys the app ignored, the app minted its own random tab id, a saved
-  // backtest written under `auto-trader.tab.t1.backtest.US100` was never the
+  // backtest written under `chartkar.tab.t1.backtest.US100` was never the
   // key `loadBacktestResult` read, and the Strategy button stayed disabled.
   //
-  // `auto-trader.replaySessions` is a flat map keyed by exactly that cell scope,
+  // `chartkar.replaySessions` is a flat map keyed by exactly that cell scope,
   // and the record carries the epic and resolution too — so once a session
   // exists, it is the authoritative answer to all three.
   const readSession = () =>
     page.evaluate(() => {
-      const raw = localStorage.getItem("auto-trader.replaySessions");
+      const raw = localStorage.getItem("chartkar.replaySessions");
       if (!raw) return null;
       const all = JSON.parse(raw) as Record<
         string,
@@ -376,7 +376,7 @@ test("chart replay: the strategy reveal shows only what the cursor has passed", 
           max_consec_losses: 0,
         },
       };
-      localStorage.setItem(`auto-trader.${scope}.backtest.${epic}`, JSON.stringify(result));
+      localStorage.setItem(`chartkar.${scope}.backtest.${epic}`, JSON.stringify(result));
     },
     [cursor, revealedA, revealedB, session.scope, session.epic, session.resolution] as [
       number,

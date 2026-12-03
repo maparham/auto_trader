@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import asyncio
 
-import auto_trader.api.app as app_module
+import chartkar.api.app as app_module
 
 
 def test_seconds_resolution_empty_tick_store_returns_empty_not_404(monkeypatch):
@@ -38,7 +38,7 @@ def test_seconds_resolution_empty_tick_store_returns_empty_not_404(monkeypatch):
 def _bar(ts: int):
     from datetime import datetime, timezone
 
-    from auto_trader.core.models import Candle
+    from chartkar.core.models import Candle
 
     return Candle(
         time=datetime.fromtimestamp(ts, tz=timezone.utc),
@@ -74,7 +74,7 @@ class _FakeCache:
 
 
 def test_degraded_cache_serve_sets_response_header(monkeypatch):
-    import auto_trader.api.deps as deps_module
+    import chartkar.api.deps as deps_module
     from fastapi import Response
 
     monkeypatch.setattr(deps_module, "CANDLE_CACHE", _FakeCache([_bar(600)], "broker offline"))
@@ -97,7 +97,7 @@ def test_degraded_cache_serve_sets_response_header(monkeypatch):
 
 
 def test_degraded_cache_serve_names_the_failure_cause(monkeypatch):
-    import auto_trader.api.deps as deps_module
+    import chartkar.api.deps as deps_module
     from fastapi import Response
 
     cache = _FakeCache([_bar(600)], "broker 'capital' timed out")
@@ -129,7 +129,7 @@ def test_degraded_cache_serve_names_the_failure_cause(monkeypatch):
 
 
 def test_healthy_serve_has_no_degraded_header(monkeypatch):
-    import auto_trader.api.deps as deps_module
+    import chartkar.api.deps as deps_module
     from fastapi import Response
 
     monkeypatch.setattr(deps_module, "CANDLE_CACHE", _FakeCache([_bar(600)]))
@@ -159,7 +159,7 @@ def test_healthy_serve_has_no_degraded_header(monkeypatch):
 
 
 def test_still_filling_sets_partial_header_not_degraded(monkeypatch):
-    import auto_trader.api.deps as deps_module
+    import chartkar.api.deps as deps_module
     from fastapi import Response
 
     cache = _FakeCache([_bar(600)], partial_reason="still loading history")
@@ -185,7 +185,7 @@ def test_still_filling_sets_partial_header_not_degraded(monkeypatch):
 def test_chart_reads_carry_a_fill_budget(monkeypatch):
     # The budget lives at the ROUTE, not in the cache: the same _fetch_symbol_candles
     # serves backtests and expression evaluation, which must never be cut short.
-    import auto_trader.api.deps as deps_module
+    import chartkar.api.deps as deps_module
     from fastapi import Response
 
     cache = _FakeCache([_bar(600)])
@@ -234,8 +234,8 @@ class _FakeRangeBroker:
 
 
 def test_deep_window_served_passthrough_leaves_cache_coverage(monkeypatch, tmp_path):
-    import auto_trader.api.deps as deps_module
-    from auto_trader.core.candle_cache import CandleCache
+    import chartkar.api.deps as deps_module
+    from chartkar.core.candle_cache import CandleCache
     from fastapi import Response
 
     cache = CandleCache(str(tmp_path / "c.db"))

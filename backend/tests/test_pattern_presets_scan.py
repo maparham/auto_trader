@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from auto_trader.core.pattern_presets import (
+from chartkar.core.pattern_presets import (
     FAMILIES, PARAM_SCHEMAS, STATS, Hit, Instance, _dedup_family_overlap,
     resolve_params, scan_series,
 )

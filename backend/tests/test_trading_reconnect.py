@@ -8,11 +8,11 @@ import asyncio
 import pytest
 from fastapi import HTTPException
 
-from auto_trader.api import deps
-from auto_trader.api.routers import markets, trading
-from auto_trader.brokers.base import ExecutionBroker, MarketDataBroker
-from auto_trader.brokers.registry import BrokerRegistry
-from auto_trader.core.broker_health import BrokerReconnecting
+from chartkar.api import deps
+from chartkar.api.routers import markets, trading
+from chartkar.brokers.base import ExecutionBroker, MarketDataBroker
+from chartkar.brokers.registry import BrokerRegistry
+from chartkar.core.broker_health import BrokerReconnecting
 
 
 class _ReconnectingBroker(ExecutionBroker):

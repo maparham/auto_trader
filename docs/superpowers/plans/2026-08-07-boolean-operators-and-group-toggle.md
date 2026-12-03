@@ -7,7 +7,7 @@
 **Architecture:** The expression grammar gains a boolean layer above the existing
 condition level (`not` > `and` > `or`, parens group conditions), implemented
 identically in the authoritative Python pipeline
-(`backend/auto_trader/strategy/expr/`) and the advisory TS mirror
+(`backend/chartkar/strategy/expr/`) and the advisory TS mirror
 (`frontend/src/lib/expr/parser.ts`), pinned together by the shared
 `corpus.json`. Evaluation goes three-valued internally (`bool | None`, None =
 unknown) so undefined data can never fire through `not`. The group toggle is
@@ -28,7 +28,7 @@ pure restoration: the `combine` field already exists end-to-end; the engine
 - The `cross_not_toplevel` error CODE survives but its message changes to "A comparison or cross can't be used as a value." (crosses are now legal as conditions anywhere, not just the whole row). Same string in both stacks.
 - New error codes: `expected_condition` (an `and`/`or`/`not` operand is not a condition) and `bool_as_value` (postfix operator on a parenthesized condition). Exact messages defined in Task 2.
 - New DTO fields default `"AND"` so existing clients/presets are unaffected.
-- Run backend tests with `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest <file> -q`; frontend tests with `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run <file>`.
+- Run backend tests with `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest <file> -q`; frontend tests with `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run <file>`.
 - Commit after every task. This repo's checkout is shared by concurrent sessions: `git add` ONLY the files you touched, never `git add -A`.
 
 ---
@@ -36,8 +36,8 @@ pure restoration: the `combine` field already exists end-to-end; the engine
 ### Task 1: Backend keywords + BoolOp/Not nodes
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/lexer.py` (word branch, ~line 100)
-- Modify: `backend/auto_trader/strategy/expr/nodes.py`
+- Modify: `backend/chartkar/strategy/expr/lexer.py` (word branch, ~line 100)
+- Modify: `backend/chartkar/strategy/expr/nodes.py`
 - Test: `backend/tests/test_expr_bool_nodes.py` (create)
 
 **Interfaces:**
@@ -48,8 +48,8 @@ pure restoration: the `combine` field already exists end-to-end; the engine
 
 ```python
 # backend/tests/test_expr_bool_nodes.py
-from auto_trader.strategy.expr import nodes as N
-from auto_trader.strategy.expr.lexer import tokenize
+from chartkar.strategy.expr import nodes as N
+from chartkar.strategy.expr.lexer import tokenize
 
 
 def test_keywords_lex_as_dedicated_tokens():
@@ -93,7 +93,7 @@ def test_node_walks_recurse_through_bool_nodes():
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_expr_bool_nodes.py -q`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_expr_bool_nodes.py -q`
 Expected: FAIL (`AttributeError: ... has no attribute 'BoolOp'`, keyword tokens come out as NAME).
 
 - [ ] **Step 3: Implement**
@@ -172,14 +172,14 @@ Also update `Count.cond`'s type comment to `"Node"  # a condition (CONDITION_KIN
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_expr_bool_nodes.py tests/test_expr_lexer.py tests/test_expr_nodes.py -q`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_expr_bool_nodes.py tests/test_expr_lexer.py tests/test_expr_nodes.py -q`
 Expected: PASS (existing lexer/nodes tests must stay green).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
-git add backend/auto_trader/strategy/expr/lexer.py backend/auto_trader/strategy/expr/nodes.py backend/tests/test_expr_bool_nodes.py
+cd /Users/mahmoudparham/projects/chartkar
+git add backend/chartkar/strategy/expr/lexer.py backend/chartkar/strategy/expr/nodes.py backend/tests/test_expr_bool_nodes.py
 git commit -m "feat(expr): and/or/not keyword tokens and BoolOp/Not nodes"
 ```
 
@@ -188,7 +188,7 @@ git commit -m "feat(expr): and/or/not keyword tokens and BoolOp/Not nodes"
 ### Task 2: Backend parser — boolean grammar
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/parser.py`
+- Modify: `backend/chartkar/strategy/expr/parser.py`
 - Test: `backend/tests/test_expr_parser_bool.py` (create)
 
 **Interfaces:**
@@ -206,9 +206,9 @@ git commit -m "feat(expr): and/or/not keyword tokens and BoolOp/Not nodes"
 # backend/tests/test_expr_parser_bool.py
 import pytest
 
-from auto_trader.strategy.expr import nodes as N
-from auto_trader.strategy.expr.errors import ExprError
-from auto_trader.strategy.expr.parser import parse
+from chartkar.strategy.expr import nodes as N
+from chartkar.strategy.expr.errors import ExprError
+from chartkar.strategy.expr.parser import parse
 
 
 def test_or_of_two_comparisons():
@@ -310,7 +310,7 @@ def test_trailing_and_reports_missing_value():
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_expr_parser_bool.py -q`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_expr_parser_bool.py -q`
 Expected: FAIL (`expected_operator` where `or` appears, no BoolOp).
 
 - [ ] **Step 3: Implement**
@@ -454,14 +454,14 @@ Notes for the implementer:
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_expr_parser_bool.py tests/test_expr_parser.py tests/test_expr_parser_chain.py tests/test_expr_parser_infix_cross.py -q`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_expr_parser_bool.py tests/test_expr_parser.py tests/test_expr_parser_chain.py tests/test_expr_parser_infix_cross.py -q`
 Expected: `test_expr_parser_bool.py` PASSES. Pre-existing parser tests that assert `multiple_crosses` or the old `cross_not_toplevel` message will fail — update those assertions in place (delete `multiple_crosses` cases outright; they now parse). `tests/test_expr_parser_corpus.py` will fail until Task 9 updates `corpus.json` — that is expected; leave it red for now and say so in the commit message.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
-git add backend/auto_trader/strategy/expr/parser.py backend/tests/test_expr_parser_bool.py backend/tests/test_expr_parser.py backend/tests/test_expr_parser_chain.py backend/tests/test_expr_parser_infix_cross.py
+cd /Users/mahmoudparham/projects/chartkar
+git add backend/chartkar/strategy/expr/parser.py backend/tests/test_expr_parser_bool.py backend/tests/test_expr_parser.py backend/tests/test_expr_parser_chain.py backend/tests/test_expr_parser_infix_cross.py
 git commit -m "feat(expr): boolean grammar — and/or/not, boolean parens, unrestricted crosses (corpus parity lands with the TS mirror)"
 ```
 
@@ -470,8 +470,8 @@ git commit -m "feat(expr): boolean grammar — and/or/not, boolean parens, unres
 ### Task 3: Backend validate + warmup
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/validate.py`
-- Modify: `backend/auto_trader/strategy/expr/warmup.py`
+- Modify: `backend/chartkar/strategy/expr/validate.py`
+- Modify: `backend/chartkar/strategy/expr/warmup.py`
 - Test: `backend/tests/test_expr_validate_bool.py` (create)
 
 **Interfaces:**
@@ -484,10 +484,10 @@ git commit -m "feat(expr): boolean grammar — and/or/not, boolean parens, unres
 # backend/tests/test_expr_validate_bool.py
 import pytest
 
-from auto_trader.strategy.expr.errors import ExprError
-from auto_trader.strategy.expr.parser import parse
-from auto_trader.strategy.expr.validate import validate
-from auto_trader.strategy.expr.warmup import warmup_bars
+from chartkar.strategy.expr.errors import ExprError
+from chartkar.strategy.expr.parser import parse
+from chartkar.strategy.expr.validate import validate
+from chartkar.strategy.expr.warmup import warmup_bars
 
 
 def test_valid_boolean_rows_validate():
@@ -528,7 +528,7 @@ def test_warmup_is_max_over_bool_branches():
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_expr_validate_bool.py -q`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_expr_validate_bool.py -q`
 Expected: FAIL (validate falls through to `unknown_name`/crashes on BoolOp).
 
 - [ ] **Step 3: Implement**
@@ -583,14 +583,14 @@ Add BoolOp/Not cases to `_contains_entry_kind` and `_pinned_instance` (mirroring
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_expr_validate_bool.py tests/test_expr_validate.py tests/test_expr_warmup.py -q`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_expr_validate_bool.py tests/test_expr_validate.py tests/test_expr_warmup.py -q`
 Expected: PASS (fix any pre-existing assertions on the old `cross_not_toplevel` message in place).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
-git add backend/auto_trader/strategy/expr/validate.py backend/auto_trader/strategy/expr/warmup.py backend/tests/test_expr_validate_bool.py backend/tests/test_expr_validate.py
+cd /Users/mahmoudparham/projects/chartkar
+git add backend/chartkar/strategy/expr/validate.py backend/chartkar/strategy/expr/warmup.py backend/tests/test_expr_validate_bool.py backend/tests/test_expr_validate.py
 git commit -m "feat(expr): validate and warm up boolean nodes"
 ```
 
@@ -599,7 +599,7 @@ git commit -m "feat(expr): validate and warm up boolean nodes"
 ### Task 4: Backend evaluate — Kleene three-valued logic
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/evaluate.py`
+- Modify: `backend/chartkar/strategy/expr/evaluate.py`
 - Test: `backend/tests/test_expr_evaluate_bool.py` (create)
 
 **Interfaces:**
@@ -617,9 +617,9 @@ git commit -m "feat(expr): validate and warm up boolean nodes"
 # backend/tests/test_expr_evaluate_bool.py
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle
-from auto_trader.strategy.expr.evaluate import compile_row
-from auto_trader.strategy.expr.parser import parse
+from chartkar.core.models import Candle
+from chartkar.strategy.expr.evaluate import compile_row
+from chartkar.strategy.expr.parser import parse
 
 
 def _candles(closes):
@@ -701,7 +701,7 @@ def test_two_crosses_in_or_both_evaluate():
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_expr_evaluate_bool.py -q`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_expr_evaluate_bool.py -q`
 Expected: FAIL (evaluate crashes / falls through on BoolOp nodes).
 
 - [ ] **Step 3: Implement**
@@ -949,14 +949,14 @@ def compile_row(node, candles, resolution, htf, instances=None, *, source=""):
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_expr_evaluate_bool.py tests/test_expr_evaluate.py tests/test_expr_evaluate_chain.py tests/test_expr_infix_cross_semantics.py tests/test_expr_boundary.py -q`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_expr_evaluate_bool.py tests/test_expr_evaluate.py tests/test_expr_evaluate_chain.py tests/test_expr_infix_cross_semantics.py tests/test_expr_boundary.py -q`
 Expected: PASS. If a pre-existing test pinned `_match_at`/`_cond_matches` internals or `_matches`, update it to the new names/behavior in place — the public `evaluate()` contract (bool out, NaN never fires) is unchanged.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
-git add backend/auto_trader/strategy/expr/evaluate.py backend/tests/test_expr_evaluate_bool.py backend/tests/test_expr_evaluate.py backend/tests/test_expr_evaluate_chain.py
+cd /Users/mahmoudparham/projects/chartkar
+git add backend/chartkar/strategy/expr/evaluate.py backend/tests/test_expr_evaluate_bool.py backend/tests/test_expr_evaluate.py backend/tests/test_expr_evaluate_chain.py
 git commit -m "feat(expr): three-valued evaluation of and/or/not, terms across branches"
 ```
 
@@ -965,7 +965,7 @@ git commit -m "feat(expr): three-valued evaluation of and/or/not, terms across b
 ### Task 5: Backend closeness for boolean rows
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/closeness.py`
+- Modify: `backend/chartkar/strategy/expr/closeness.py`
 - Test: `backend/tests/test_expr_closeness_bool.py` (create)
 
 **Interfaces:**
@@ -978,9 +978,9 @@ git commit -m "feat(expr): three-valued evaluation of and/or/not, terms across b
 # backend/tests/test_expr_closeness_bool.py
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle
-from auto_trader.strategy.expr.closeness import Norm, row_closeness
-from auto_trader.strategy.expr.parser import parse
+from chartkar.core.models import Candle
+from chartkar.strategy.expr.closeness import Norm, row_closeness
+from chartkar.strategy.expr.parser import parse
 
 NORM = Norm(basis="volatility", width=2.0, window=3, atr_length=14)
 
@@ -1035,7 +1035,7 @@ def test_not_predicate_is_binary_complement():
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_expr_closeness_bool.py -q`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_expr_closeness_bool.py -q`
 Expected: FAIL (row_closeness reaches `row_gap_series` with a BoolOp and crashes).
 
 - [ ] **Step 3: Implement**
@@ -1087,14 +1087,14 @@ Also `group_closeness`/`row_closeness` docstrings: no signature change, but note
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_expr_closeness_bool.py tests/test_expr_closeness.py tests/test_expr_closeness_router.py -q`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_expr_closeness_bool.py tests/test_expr_closeness.py tests/test_expr_closeness_router.py -q`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
-git add backend/auto_trader/strategy/expr/closeness.py backend/tests/test_expr_closeness_bool.py
+cd /Users/mahmoudparham/projects/chartkar
+git add backend/chartkar/strategy/expr/closeness.py backend/tests/test_expr_closeness_bool.py
 git commit -m "feat(expr): heatmap closeness folds through and/or/not"
 ```
 
@@ -1103,7 +1103,7 @@ git commit -m "feat(expr): heatmap closeness folds through and/or/not"
 ### Task 6: Backend sweep-literal extraction through boolean nodes
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/literals.py`
+- Modify: `backend/chartkar/strategy/expr/literals.py`
 - Test: `backend/tests/test_expr_literals_bool.py` (create)
 
 **Interfaces:**
@@ -1114,8 +1114,8 @@ git commit -m "feat(expr): heatmap closeness folds through and/or/not"
 
 ```python
 # backend/tests/test_expr_literals_bool.py
-from auto_trader.strategy.expr.literals import compute_literals
-from auto_trader.strategy.expr.parser import parse
+from chartkar.strategy.expr.literals import compute_literals
+from chartkar.strategy.expr.parser import parse
 
 
 def test_literals_collected_across_or_branches_in_position_order():
@@ -1141,7 +1141,7 @@ def test_cross_branch_literals_stay_constants():
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_expr_literals_bool.py -q`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_expr_literals_bool.py -q`
 Expected: FAIL.
 
 - [ ] **Step 3: Implement**
@@ -1164,14 +1164,14 @@ then `compute_literals` calls `_collect_row(node, out)` once and keeps its exist
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_expr_literals_bool.py tests/test_expr_literals.py tests/test_expr_chain_literals.py tests/test_expr_sweep.py -q`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_expr_literals_bool.py tests/test_expr_literals.py tests/test_expr_chain_literals.py tests/test_expr_sweep.py -q`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
-git add backend/auto_trader/strategy/expr/literals.py backend/tests/test_expr_literals_bool.py
+cd /Users/mahmoudparham/projects/chartkar
+git add backend/chartkar/strategy/expr/literals.py backend/tests/test_expr_literals_bool.py
 git commit -m "feat(expr): sweep literals collected through boolean nodes"
 ```
 
@@ -1180,11 +1180,11 @@ git commit -m "feat(expr): sweep literals collected through boolean nodes"
 ### Task 7: Backend group combine — engine, DTOs, routers
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/strategy.py`
-- Modify: `backend/auto_trader/api/schemas.py` (`ExprBacktestRequest`, `EvaluateRequest`, and the coded `BacktestRequest` if it carries `exprLongExit`)
-- Modify: `backend/auto_trader/api/routers/expr.py` (`expr_backtest`, ~line 240)
-- Modify: `backend/auto_trader/api/routers/strategy.py` (~lines 162, 252)
-- Modify: `backend/auto_trader/api/sweep_apply.py` (~lines 217, 299)
+- Modify: `backend/chartkar/strategy/expr/strategy.py`
+- Modify: `backend/chartkar/api/schemas.py` (`ExprBacktestRequest`, `EvaluateRequest`, and the coded `BacktestRequest` if it carries `exprLongExit`)
+- Modify: `backend/chartkar/api/routers/expr.py` (`expr_backtest`, ~line 240)
+- Modify: `backend/chartkar/api/routers/strategy.py` (~lines 162, 252)
+- Modify: `backend/chartkar/api/sweep_apply.py` (~lines 217, 299)
 - Test: `backend/tests/test_expr_group_combine.py` (create)
 
 **Interfaces:**
@@ -1203,11 +1203,11 @@ git commit -m "feat(expr): sweep literals collected through boolean nodes"
 # backend/tests/test_expr_group_combine.py
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle
-from auto_trader.strategy.base import Context
-from auto_trader.strategy.expr.evaluate import compile_row
-from auto_trader.strategy.expr.parser import parse
-from auto_trader.strategy.expr.strategy import ExprRuleStrategy
+from chartkar.core.models import Candle
+from chartkar.strategy.base import Context
+from chartkar.strategy.expr.evaluate import compile_row
+from chartkar.strategy.expr.parser import parse
+from chartkar.strategy.expr.strategy import ExprRuleStrategy
 
 
 def _candles(closes):
@@ -1272,7 +1272,7 @@ Also add an API-level test to the existing `backend/tests/test_api_expr.py` patt
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_expr_group_combine.py -q`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_expr_group_combine.py -q`
 Expected: FAIL (`unexpected keyword argument 'long_entry_combine'`).
 
 - [ ] **Step 3: Implement**
@@ -1340,14 +1340,14 @@ Routers: pass them through at every construction site —
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_expr_group_combine.py tests/test_api_expr.py tests/test_expr_sweep_run.py tests/test_expr_wfo.py -q`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_expr_group_combine.py tests/test_api_expr.py tests/test_expr_sweep_run.py tests/test_expr_wfo.py -q`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
-git add backend/auto_trader/strategy/expr/strategy.py backend/auto_trader/api/schemas.py backend/auto_trader/api/routers/expr.py backend/auto_trader/api/routers/strategy.py backend/auto_trader/api/sweep_apply.py backend/tests/test_expr_group_combine.py backend/tests/test_api_expr.py
+cd /Users/mahmoudparham/projects/chartkar
+git add backend/chartkar/strategy/expr/strategy.py backend/chartkar/api/schemas.py backend/chartkar/api/routers/expr.py backend/chartkar/api/routers/strategy.py backend/chartkar/api/sweep_apply.py backend/tests/test_expr_group_combine.py backend/tests/test_api_expr.py
 git commit -m "feat(expr): honor the per-group AND/OR combine end to end"
 ```
 
@@ -1379,7 +1379,7 @@ Cover, minimum:
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/lib/expr/parser.test.ts`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/lib/expr/parser.test.ts`
 Expected: new cases FAIL.
 
 - [ ] **Step 3: Implement** — mirror every backend change:
@@ -1401,13 +1401,13 @@ const isCondition = (n: Node): boolean => CONDITION_KINDS.has(n.kind);
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/lib/expr/parser.test.ts src/lib/expr/sweepLiterals.test.ts src/lib/expr/pruneLitAxes.test.ts`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/lib/expr/parser.test.ts src/lib/expr/sweepLiterals.test.ts src/lib/expr/pruneLitAxes.test.ts`
 Expected: PASS (corpus test still red until Task 9).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
+cd /Users/mahmoudparham/projects/chartkar
 git add frontend/src/lib/expr/parser.ts frontend/src/lib/expr/parser.test.ts
 git commit -m "feat(expr-ui): mirror the boolean grammar in the TS parser"
 ```
@@ -1426,7 +1426,7 @@ git commit -m "feat(expr-ui): mirror the boolean grammar in the TS parser"
 
 - [ ] **Step 1: Add the new cases**
 
-Append these expressions (fill exact `from`/`to`/`literals` values by running the BACKEND on each — e.g. a scratch `python -c "from auto_trader.strategy.expr.parser import parse; from auto_trader.strategy.expr.literals import compute_literals; ..."` — then sanity-check each span by counting characters; the backend is the authority the corpus pins):
+Append these expressions (fill exact `from`/`to`/`literals` values by running the BACKEND on each — e.g. a scratch `python -c "from chartkar.strategy.expr.parser import parse; from chartkar.strategy.expr.literals import compute_literals; ..."` — then sanity-check each span by counting characters; the backend is the authority the corpus pins):
 
 1. `"RSI(14) > 70 or RSI(14) < 30"` — ok; 4 literals.
 2. `"EMA(9) x> EMA(50) or RSI(14) x< 30"` — ok.
@@ -1445,13 +1445,13 @@ Also sweep the existing corpus for cases whose expected error was `multiple_cros
 
 - [ ] **Step 2: Run both parity suites**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_expr_parser_corpus.py -q && cd ../frontend && npx vitest run src/lib/expr/corpus.test.ts`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_expr_parser_corpus.py -q && cd ../frontend && npx vitest run src/lib/expr/corpus.test.ts`
 Expected: BOTH PASS. Any disagreement is a Task 2 vs Task 8 divergence — fix the TS side to match the backend, never the corpus to match the TS.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
+cd /Users/mahmoudparham/projects/chartkar
 git add frontend/src/lib/expr/corpus.json backend/tests/test_expr_parser_corpus.py frontend/src/lib/expr/corpus.test.ts
 git commit -m "test(expr): corpus coverage for and/or/not — both parsers pinned"
 ```
@@ -1487,7 +1487,7 @@ In `highlight.test.ts` (follow its existing assertion helper style): tokens of `
 
 - [ ] **Step 2: Run to verify they fail**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/lib/expr/highlight.test.ts src/lib/expr/complete.test.ts`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/lib/expr/highlight.test.ts src/lib/expr/complete.test.ts`
 Expected: new cases FAIL.
 
 - [ ] **Step 3: Implement**
@@ -1500,13 +1500,13 @@ Expected: new cases FAIL.
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/lib/expr/`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/lib/expr/`
 Expected: ALL expr-lib suites PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
+cd /Users/mahmoudparham/projects/chartkar
 git add frontend/src/lib/expr/catalog.ts frontend/src/lib/expr/highlight.ts frontend/src/lib/expr/complete.ts frontend/src/lib/expr/grammar.lezer frontend/src/components/RulePalette.tsx frontend/src/lib/expr/highlight.test.ts frontend/src/lib/expr/complete.test.ts
 git commit -m "feat(expr-ui): and/or/not in highlighting, autocomplete, and the palette"
 ```
@@ -1565,7 +1565,7 @@ describe("RuleGroupSection combine toggle", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/BacktestSettingsModal.combine.test.tsx`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/BacktestSettingsModal.combine.test.tsx`
 Expected: FAIL (no radiogroup rendered).
 
 - [ ] **Step 3: Implement**
@@ -1643,13 +1643,13 @@ Type the new `EvaluateRequest` fields wherever that interface is declared (grep 
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/BacktestSettingsModal.combine.test.tsx src/BacktestSettingsModal.test.tsx src/lib/liveEngine.test.ts 2>/dev/null || npx vitest run src/BacktestSettingsModal.combine.test.tsx src/BacktestSettingsModal.test.tsx`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/BacktestSettingsModal.combine.test.tsx src/BacktestSettingsModal.test.tsx src/lib/liveEngine.test.ts 2>/dev/null || npx vitest run src/BacktestSettingsModal.combine.test.tsx src/BacktestSettingsModal.test.tsx`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
+cd /Users/mahmoudparham/projects/chartkar
 git add frontend/src/BacktestSettingsModal.tsx frontend/src/BacktestSettingsModal.combine.test.tsx frontend/src/BacktestButton.tsx frontend/src/api.ts frontend/src/lib/liveEngine.ts
 git commit -m "feat(backtest): restore the group AND/OR toggle, wire combine through every request"
 ```
@@ -1664,12 +1664,12 @@ git commit -m "feat(backtest): restore the group AND/OR toggle, wire combine thr
 
 - [ ] **Step 1: Run the full backend suite**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest -q`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest -q`
 Expected: PASS. Fix any straggler (most likely: a test pinning the old `cross_not_toplevel` message, the deleted `multiple_crosses` code, `_matches`/`_match_at` internals, or a `CompiledRow` constructor arity).
 
 - [ ] **Step 2: Run the full frontend suite**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run`
 Expected: PASS.
 
 - [ ] **Step 3: Manual smoke (if a dev environment is available)**
@@ -1679,7 +1679,7 @@ Backtest modal → two long-entry rules where only one can pass → flip the gro
 - [ ] **Step 4: Final commit if fixes were made**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
+cd /Users/mahmoudparham/projects/chartkar
 git add <only files changed in this task>
 git commit -m "test(expr): full-suite fixes for the boolean-operator landing"
 ```

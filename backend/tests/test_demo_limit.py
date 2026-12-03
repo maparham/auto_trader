@@ -1,5 +1,5 @@
-from auto_trader.api import demo_limit
-from auto_trader.api.demo_limit import client_key, demo_rate_ok
+from chartkar.api import demo_limit
+from chartkar.api.demo_limit import client_key, demo_rate_ok
 
 
 def setup_function(_):

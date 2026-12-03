@@ -11,9 +11,9 @@ import asyncio
 
 import pytest
 
-from auto_trader.core import alert_engine as alert_engine_module
-from auto_trader.core.alert_engine import AlertEngine
-from auto_trader.core.alert_store import AlertStore
+from chartkar.core import alert_engine as alert_engine_module
+from chartkar.core.alert_engine import AlertEngine
+from chartkar.core.alert_store import AlertStore
 
 
 def make_engine(tmp_path, get_broker=None):
@@ -164,7 +164,7 @@ def test_feed_loop_paused_broker_logs_one_line_and_uses_max_backoff(tmp_path, mo
                 raise asyncio.CancelledError
 
         monkeypatch.setattr(alert_engine_module.asyncio, "sleep", fake_sleep)
-        with caplog.at_level("INFO", logger="auto_trader.core.alert_engine"):
+        with caplog.at_level("INFO", logger="chartkar.core.alert_engine"):
             with pytest.raises(asyncio.CancelledError):
                 await eng._feed_loop("mt5", "CrudeOIL")
 
@@ -221,7 +221,7 @@ def test_stream_feed_dispatches_to_capital_stream_and_feeds_on_tick(tmp_path, mo
             yield FakeBar(101.0, 100.5, 101.5)
 
         monkeypatch.setattr(
-            "auto_trader.brokers.capital_stream.stream_candles", fake_stream_candles
+            "chartkar.brokers.capital_stream.stream_candles", fake_stream_candles
         )
 
         ticks = []
@@ -264,7 +264,7 @@ def test_stream_feed_returns_true_when_it_yields_and_is_not_interrupted(tmp_path
             yield FakeBar(101.0, 100.5, 101.5)
 
         monkeypatch.setattr(
-            "auto_trader.brokers.capital_stream.stream_candles", fake_stream_candles
+            "chartkar.brokers.capital_stream.stream_candles", fake_stream_candles
         )
 
         ticks = []
@@ -309,7 +309,7 @@ def test_stream_feed_times_out_on_silent_stream_and_returns_false(tmp_path, monk
                 closed["n"] += 1
 
         monkeypatch.setattr(
-            "auto_trader.brokers.capital_stream.stream_candles", fake_stream_candles
+            "chartkar.brokers.capital_stream.stream_candles", fake_stream_candles
         )
 
         ticks = []
@@ -349,7 +349,7 @@ def test_feed_loop_falls_back_to_polling_after_repeated_stream_failures(tmp_path
             yield None  # pragma: no cover
 
         monkeypatch.setattr(
-            "auto_trader.brokers.capital_stream.stream_candles", fake_stream_candles
+            "chartkar.brokers.capital_stream.stream_candles", fake_stream_candles
         )
 
         ticks = []

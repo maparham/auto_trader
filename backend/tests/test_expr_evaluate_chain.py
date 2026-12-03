@@ -1,8 +1,8 @@
 from datetime import datetime, timezone
 
-from auto_trader.core.models import Candle
-from auto_trader.strategy.expr import nodes as N
-from auto_trader.strategy.expr.evaluate import compile_row
+from chartkar.core.models import Candle
+from chartkar.strategy.expr import nodes as N
+from chartkar.strategy.expr.evaluate import compile_row
 
 
 def _c(close, i):

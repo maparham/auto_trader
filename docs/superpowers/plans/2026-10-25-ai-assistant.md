@@ -38,10 +38,10 @@
 ## File Structure
 
 Backend:
-- Modify `backend/auto_trader/config.py`: `AssistantSettings`, `AssistantConfig`, `assistant_settings`.
-- Create `backend/auto_trader/core/assistant_client.py`: `AssistantClient`, `ASSISTANT` singleton, retry and scrub.
-- Create `backend/auto_trader/api/routers/assistant.py`: status + messages routes, gates, body cap, semaphore, disconnect cancel.
-- Modify `backend/auto_trader/api/app.py`: import + router tuple + lifespan `ASSISTANT.configure`.
+- Modify `backend/chartkar/config.py`: `AssistantSettings`, `AssistantConfig`, `assistant_settings`.
+- Create `backend/chartkar/core/assistant_client.py`: `AssistantClient`, `ASSISTANT` singleton, retry and scrub.
+- Create `backend/chartkar/api/routers/assistant.py`: status + messages routes, gates, body cap, semaphore, disconnect cancel.
+- Modify `backend/chartkar/api/app.py`: import + router tuple + lifespan `ASSISTANT.configure`.
 - Create `backend/tests/test_assistant_settings.py`, `backend/tests/test_assistant_client.py`, `backend/tests/test_assistant_api.py`.
 
 Frontend (`frontend/src/assistant/`):
@@ -61,7 +61,7 @@ Frontend (`frontend/src/assistant/`):
 ### Task 1: Assistant settings and key resolution
 
 **Files:**
-- Modify: `backend/auto_trader/config.py` (append after `telegram_settings = TelegramSettings()`)
+- Modify: `backend/chartkar/config.py` (append after `telegram_settings = TelegramSettings()`)
 - Test: `backend/tests/test_assistant_settings.py`
 
 **Interfaces:**
@@ -75,7 +75,7 @@ from __future__ import annotations
 
 import json
 
-from auto_trader.config import AssistantSettings, DEFAULT_ASSISTANT_BASE_URL
+from chartkar.config import AssistantSettings, DEFAULT_ASSISTANT_BASE_URL
 
 
 def _settings(monkeypatch, tmp_path, file_body=None, **env):
@@ -136,7 +136,7 @@ Expected: FAIL with `ImportError: cannot import name 'AssistantSettings'`
 
 - [ ] **Step 3: Write minimal implementation**
 
-Append to `backend/auto_trader/config.py` (`json`, `os` and `dataclass` imports go at the top of the file if absent):
+Append to `backend/chartkar/config.py` (`json`, `os` and `dataclass` imports go at the top of the file if absent):
 
 ```python
 # In-app AI assistant (api/routers/assistant.py). The key comes from the
@@ -199,7 +199,7 @@ Expected: 6 passed
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/config.py backend/tests/test_assistant_settings.py
+git add backend/chartkar/config.py backend/tests/test_assistant_settings.py
 git commit -m "feat(assistant): settings and gateway key resolution
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
@@ -210,7 +210,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ### Task 2: Upstream client with the retry contract
 
 **Files:**
-- Create: `backend/auto_trader/core/assistant_client.py`
+- Create: `backend/chartkar/core/assistant_client.py`
 - Test: `backend/tests/test_assistant_client.py`
 
 **Interfaces:**
@@ -228,8 +228,8 @@ import json
 import httpx
 import pytest
 
-from auto_trader.config import AssistantConfig
-from auto_trader.core.assistant_client import AssistantClient
+from chartkar.config import AssistantConfig
+from chartkar.core.assistant_client import AssistantClient
 
 KEY = "sk-secret-123"
 REQ = {"system": "s", "messages": [{"role": "user", "content": "hi"}], "tools": [], "max_tokens": None}
@@ -349,12 +349,12 @@ If the suite has no `anyio` marker setup, check `backend/pyproject.toml` for `as
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `cd backend && python3 -m pytest tests/test_assistant_client.py -q`
-Expected: FAIL with `ModuleNotFoundError: No module named 'auto_trader.core.assistant_client'`
+Expected: FAIL with `ModuleNotFoundError: No module named 'chartkar.core.assistant_client'`
 
 - [ ] **Step 3: Write minimal implementation**
 
 ```python
-# backend/auto_trader/core/assistant_client.py
+# backend/chartkar/core/assistant_client.py
 """Upstream client for the in-app assistant (api/routers/assistant.py).
 
 Raw httpx, not the Anthropic SDK: the gateway contract fixes the exact headers
@@ -373,7 +373,7 @@ from typing import Any
 
 import httpx
 
-from auto_trader.config import AssistantConfig
+from chartkar.config import AssistantConfig
 
 log = logging.getLogger(__name__)
 
@@ -466,7 +466,7 @@ Expected: all passed
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/assistant_client.py backend/tests/test_assistant_client.py
+git add backend/chartkar/core/assistant_client.py backend/tests/test_assistant_client.py
 git commit -m "feat(assistant): upstream client with the gateway retry contract
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
@@ -477,8 +477,8 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ### Task 3: Assistant router and app wiring
 
 **Files:**
-- Create: `backend/auto_trader/api/routers/assistant.py`
-- Modify: `backend/auto_trader/api/app.py:38` (routers import), `:247` (router tuple), lifespan next to `TELEGRAM.configure(...)`
+- Create: `backend/chartkar/api/routers/assistant.py`
+- Modify: `backend/chartkar/api/app.py:38` (routers import), `:247` (router tuple), lifespan next to `TELEGRAM.configure(...)`
 - Test: `backend/tests/test_assistant_api.py`
 
 **Interfaces:**
@@ -497,10 +497,10 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-import auto_trader.api.routers.assistant as assistant_router
-from auto_trader.api.app import app
-from auto_trader.config import AssistantConfig
-from auto_trader.core.assistant_client import ASSISTANT
+import chartkar.api.routers.assistant as assistant_router
+from chartkar.api.app import app
+from chartkar.config import AssistantConfig
+from chartkar.core.assistant_client import ASSISTANT
 
 client = TestClient(app)
 KEY = "sk-secret-123"
@@ -613,12 +613,12 @@ def test_busy_429_when_semaphore_full(upstream, monkeypatch):
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `cd backend && python3 -m pytest tests/test_assistant_api.py -q`
-Expected: FAIL with `ModuleNotFoundError: No module named 'auto_trader.api.routers.assistant'`
+Expected: FAIL with `ModuleNotFoundError: No module named 'chartkar.api.routers.assistant'`
 
 - [ ] **Step 3: Write minimal implementation**
 
 ```python
-# backend/auto_trader/api/routers/assistant.py
+# backend/chartkar/api/routers/assistant.py
 """In-app AI assistant proxy. The browser runs the tool loop; this route only
 adds the key, forces the model and applies the gateway retry contract
 (core/assistant_client.py). Nothing is stored and message bodies are never
@@ -634,7 +634,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field, ValidationError
 
-from auto_trader.core.assistant_client import ASSISTANT
+from chartkar.core.assistant_client import ASSISTANT
 
 from .. import deps
 from ..auth import auth_enabled
@@ -710,14 +710,14 @@ async def messages(request: Request):
     )
 ```
 
-In `backend/auto_trader/api/app.py`:
+In `backend/chartkar/api/app.py`:
 - line 38: add `assistant` to the `from .routers import ...` list.
 - line 247: add `assistant` to the router tuple (after `alerts`).
 - lifespan, right after the `TELEGRAM.configure(...)` call:
 
 ```python
-    from auto_trader.config import assistant_settings
-    from auto_trader.core.assistant_client import ASSISTANT
+    from chartkar.config import assistant_settings
+    from chartkar.core.assistant_client import ASSISTANT
 
     ASSISTANT.configure(assistant_settings.resolved())
 ```
@@ -730,7 +730,7 @@ Expected: all passed
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/routers/assistant.py backend/auto_trader/api/app.py backend/tests/test_assistant_api.py
+git add backend/chartkar/api/routers/assistant.py backend/chartkar/api/app.py backend/tests/test_assistant_api.py
 git commit -m "feat(assistant): proxy route with gates, body cap and busy guard
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"

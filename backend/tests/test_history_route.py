@@ -7,12 +7,12 @@ from datetime import datetime, timezone
 import pytest
 from fastapi import HTTPException
 
-from auto_trader.api import deps
-from auto_trader.api.routers import trading
-from auto_trader.brokers.base import ExecutionBroker
-from auto_trader.brokers.registry import BrokerRegistry
-from auto_trader.core.broker_health import BrokerReconnecting
-from auto_trader.core.models import AccountHistory, ClosedTrade, LedgerEntry, Side
+from chartkar.api import deps
+from chartkar.api.routers import trading
+from chartkar.brokers.base import ExecutionBroker
+from chartkar.brokers.registry import BrokerRegistry
+from chartkar.core.broker_health import BrokerReconnecting
+from chartkar.core.models import AccountHistory, ClosedTrade, LedgerEntry, Side
 
 UTC = timezone.utc
 

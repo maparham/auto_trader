@@ -1,9 +1,9 @@
 from datetime import datetime, timezone
 
-from auto_trader.core.alert_bars import (
+from chartkar.core.alert_bars import (
     BarSeries, Roll, Sample, alert_resolution, candle_ms, period_start,
 )
-from auto_trader.core.models import Candle
+from chartkar.core.models import Candle
 
 H = 3_600_000
 M = 60_000

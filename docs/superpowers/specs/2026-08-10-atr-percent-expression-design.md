@@ -35,7 +35,7 @@ Both stacks are registry-driven; one entry each:
 - `frontend/src/lib/expr/catalog.ts`:
   - `INDICATORS`: `{ name: "ATR%", insert: "ATR%(14)", signature: "ATR%(length)", detail: "ATR as % of close" }`
   - `INDICATOR_SPECS["ATR%"] = { arity: 1, argKind: "length" }`
-- `backend/auto_trader/strategy/expr/registry.py`:
+- `backend/chartkar/strategy/expr/registry.py`:
   - `"ATR%": IndicatorSpec(1, "length")`
 
 Completion, highlighting, linting, literal sweeps, and warmup all key off
@@ -43,7 +43,7 @@ these tables generically — no further per-feature wiring.
 
 ### Evaluation (backend only)
 
-Expressions evaluate only in `backend/auto_trader/strategy/expr/evaluate.py::_indicator_raw`.
+Expressions evaluate only in `backend/chartkar/strategy/expr/evaluate.py::_indicator_raw`.
 New branch: `atr_series(candles, length)` with each value divided by that
 bar's close × 100; `None` when ATR is `None` or close ≤ 0. This mirrors the
 legend's defaults: RMA (Wilder) smoothing, close as the divisor.

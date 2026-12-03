@@ -22,11 +22,11 @@
 ### Task 1: Backend pure resolver `resolve_exit_time`
 
 **Files:**
-- Create: `backend/auto_trader/engine/exit_time.py`
+- Create: `backend/chartkar/engine/exit_time.py`
 - Test: `backend/tests/test_exit_time.py`
 
 **Interfaces:**
-- Consumes: `auto_trader.core.models.Candle` (`time: datetime`, `high`, `low`, `open`, `close`).
+- Consumes: `chartkar.core.models.Candle` (`time: datetime`, `high`, `low`, `open`, `close`).
 - Produces: `resolve_exit_time(*, leg: str, reason: str, run_tf_seconds: int, stop_final: float | None, target: float | None, exit_price: float, minute_candles: Sequence[Candle]) -> int | None` returning the epoch-seconds open time of the first piercing minute candle, or `None`.
 
 - [ ] **Step 1: Write the failing test**
@@ -37,8 +37,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from auto_trader.core.models import Candle
-from auto_trader.engine.exit_time import resolve_exit_time
+from chartkar.core.models import Candle
+from chartkar.engine.exit_time import resolve_exit_time
 
 
 def _c(ts: int, high: float, low: float) -> Candle:
@@ -116,12 +116,12 @@ def test_empty_minutes_returns_none():
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `cd backend && python -m pytest tests/test_exit_time.py -q`
-Expected: FAIL with `ModuleNotFoundError: auto_trader.engine.exit_time`.
+Expected: FAIL with `ModuleNotFoundError: chartkar.engine.exit_time`.
 
 - [ ] **Step 3: Write minimal implementation**
 
 ```python
-# backend/auto_trader/engine/exit_time.py
+# backend/chartkar/engine/exit_time.py
 """Resolve the sub-bar exit time of an intra-bar stop/target exit.
 
 The engine runs on the run timeframe's OHLC, so an intra-bar exit is stamped at
@@ -134,7 +134,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from auto_trader.core.models import Candle
+from chartkar.core.models import Candle
 
 # The only exits that happen mid run-bar. Everything else fills at a bar boundary.
 _INTRABAR = frozenset({"stop", "trail", "target"})
@@ -182,7 +182,7 @@ Expected: PASS (7 passed).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/engine/exit_time.py backend/tests/test_exit_time.py
+git add backend/chartkar/engine/exit_time.py backend/tests/test_exit_time.py
 git commit -m "feat(backtest): pure resolver for intra-bar exit time"
 ```
 
@@ -191,9 +191,9 @@ git commit -m "feat(backtest): pure resolver for intra-bar exit time"
 ### Task 2: Add `exit_time_exact` field to the Trade model, DTO, and serialization
 
 **Files:**
-- Modify: `backend/auto_trader/core/models.py:257` (Trade dataclass, add field after `reason_out`)
-- Modify: `backend/auto_trader/api/schemas.py:91` (TradeDTO, add field after `target`)
-- Modify: `backend/auto_trader/api/routers/backtest.py:324` (TradeDTO(...) construction)
+- Modify: `backend/chartkar/core/models.py:257` (Trade dataclass, add field after `reason_out`)
+- Modify: `backend/chartkar/api/schemas.py:91` (TradeDTO, add field after `target`)
+- Modify: `backend/chartkar/api/routers/backtest.py:324` (TradeDTO(...) construction)
 - Test: `backend/tests/test_api_backtest.py` (add one test)
 
 **Interfaces:**
@@ -225,7 +225,7 @@ Expected: FAIL with `KeyError: 'exit_time_exact'`.
 
 - [ ] **Step 3: Write minimal implementation**
 
-In `backend/auto_trader/core/models.py`, add the field to the `Trade` dataclass immediately after `reason_out: str = ""` (line 257):
+In `backend/chartkar/core/models.py`, add the field to the `Trade` dataclass immediately after `reason_out: str = ""` (line 257):
 
 ```python
     reason_out: str = ""
@@ -236,14 +236,14 @@ In `backend/auto_trader/core/models.py`, add the field to the `Trade` dataclass 
     exit_time_exact: datetime | None = None
 ```
 
-In `backend/auto_trader/api/schemas.py`, add the field to `TradeDTO` immediately after `target: float | None = None` (line 91):
+In `backend/chartkar/api/schemas.py`, add the field to `TradeDTO` immediately after `target: float | None = None` (line 91):
 
 ```python
     target: float | None = None
     exit_time_exact: int | None = None
 ```
 
-In `backend/auto_trader/api/routers/backtest.py`, inside the `TradeDTO(...)` construction (after the `exit_time=_ts(t.exit_time),` line at ~line 328), add:
+In `backend/chartkar/api/routers/backtest.py`, inside the `TradeDTO(...)` construction (after the `exit_time=_ts(t.exit_time),` line at ~line 328), add:
 
 ```python
             exit_time=_ts(t.exit_time),
@@ -258,7 +258,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/models.py backend/auto_trader/api/schemas.py backend/auto_trader/api/routers/backtest.py backend/tests/test_api_backtest.py
+git add backend/chartkar/core/models.py backend/chartkar/api/schemas.py backend/chartkar/api/routers/backtest.py backend/tests/test_api_backtest.py
 git commit -m "feat(backtest): thread nullable exit_time_exact through model + DTO"
 ```
 
@@ -267,7 +267,7 @@ git commit -m "feat(backtest): thread nullable exit_time_exact through model + D
 ### Task 3: Backend wiring helper `attach_exit_times`
 
 **Files:**
-- Modify: `backend/auto_trader/engine/exit_time.py` (add async helper)
+- Modify: `backend/chartkar/engine/exit_time.py` (add async helper)
 - Test: `backend/tests/test_exit_time.py` (add tests)
 
 **Interfaces:**
@@ -280,8 +280,8 @@ git commit -m "feat(backtest): thread nullable exit_time_exact through model + D
 # append to backend/tests/test_exit_time.py
 import asyncio
 
-from auto_trader.core.models import Side, Trade
-from auto_trader.engine.exit_time import attach_exit_times
+from chartkar.core.models import Side, Trade
+from chartkar.engine.exit_time import attach_exit_times
 
 
 def _trade(reason: str, exit_ts: int, *, stop=29533.99) -> Trade:
@@ -332,13 +332,13 @@ Expected: FAIL with `ImportError: cannot import name 'attach_exit_times'`.
 
 - [ ] **Step 3: Write minimal implementation**
 
-Add to `backend/auto_trader/engine/exit_time.py` (update the imports line and append the function):
+Add to `backend/chartkar/engine/exit_time.py` (update the imports line and append the function):
 
 ```python
 from collections.abc import Awaitable, Callable, Sequence
 from datetime import datetime, timezone
 
-from auto_trader.core.models import Candle, Trade
+from chartkar.core.models import Candle, Trade
 
 
 async def attach_exit_times(
@@ -377,7 +377,7 @@ Expected: PASS (9 passed).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/engine/exit_time.py backend/tests/test_exit_time.py
+git add backend/chartkar/engine/exit_time.py backend/tests/test_exit_time.py
 git commit -m "feat(backtest): attach_exit_times wiring helper with per-bar memoization"
 ```
 
@@ -386,7 +386,7 @@ git commit -m "feat(backtest): attach_exit_times wiring helper with per-bar memo
 ### Task 4: Call `attach_exit_times` in the backtest handler
 
 **Files:**
-- Modify: `backend/auto_trader/api/routers/backtest.py` (import + call after `enrich_trades`, ~line 316)
+- Modify: `backend/chartkar/api/routers/backtest.py` (import + call after `enrich_trades`, ~line 316)
 - Test: `backend/tests/test_api_backtest.py` (add integration test)
 
 **Interfaces:**
@@ -397,8 +397,8 @@ git commit -m "feat(backtest): attach_exit_times wiring helper with per-bar memo
 
 ```python
 # append to backend/tests/test_api_backtest.py
-from auto_trader.api import deps as _deps
-from auto_trader.core.models import Candle as _Candle
+from chartkar.api import deps as _deps
+from chartkar.core.models import Candle as _Candle
 from datetime import datetime as _dt, timezone as _tz
 
 
@@ -444,10 +444,10 @@ Expected: FAIL (`exit_time_exact` is `None`, not `420`).
 
 - [ ] **Step 3: Write minimal implementation**
 
-In `backend/auto_trader/api/routers/backtest.py`, add the import near the other engine imports (after line 20):
+In `backend/chartkar/api/routers/backtest.py`, add the import near the other engine imports (after line 20):
 
 ```python
-from auto_trader.engine.exit_time import attach_exit_times
+from chartkar.engine.exit_time import attach_exit_times
 ```
 
 Immediately after the `enrich_trades(result.trades, candles)` call (line 316), add:
@@ -482,7 +482,7 @@ Expected: PASS.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/api/routers/backtest.py backend/tests/test_api_backtest.py
+git add backend/chartkar/api/routers/backtest.py backend/tests/test_api_backtest.py
 git commit -m "feat(backtest): resolve intra-bar exit times from 1m candles in the run handler"
 ```
 

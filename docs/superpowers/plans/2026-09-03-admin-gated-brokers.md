@@ -26,7 +26,7 @@
 ### Task 1: Admin identity in auth.py
 
 **Files:**
-- Modify: `backend/auto_trader/api/auth.py`
+- Modify: `backend/chartkar/api/auth.py`
 - Modify: `backend/tests/clerk_fake.py` (add `email`/extra claims to `make_token`)
 - Test: `backend/tests/test_api_admin_identity.py` (new)
 
@@ -43,8 +43,8 @@ import pytest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
-from auto_trader.api import auth
-from auto_trader.api.auth import (
+from chartkar.api import auth
+from chartkar.api.auth import (
     ADMIN_EMAILS_ENV, ADMIN_USER_IDS_ENV, install_auth, is_admin_claims,
 )
 from tests import clerk_fake
@@ -168,7 +168,7 @@ Middleware: dev branch stamps `request.state.is_admin = True` next to the dev us
 ### Task 2: Restricted set + filtered describe in the broker registry
 
 **Files:**
-- Modify: `backend/auto_trader/brokers/registry.py`
+- Modify: `backend/chartkar/brokers/registry.py`
 - Test: `backend/tests/test_registry_restricted.py` (new)
 
 **Interfaces:**
@@ -178,7 +178,7 @@ Middleware: dev branch stamps `request.state.is_admin = True` next to the dev us
 
 ```python
 """Restricted-broker filtering in BrokerRegistry."""
-from auto_trader.brokers.registry import RESTRICTED_BROKER_IDS, BrokerRegistry
+from chartkar.brokers.registry import RESTRICTED_BROKER_IDS, BrokerRegistry
 
 
 class _FakeData:
@@ -291,16 +291,16 @@ then build `"data": sorted(data_ids)`, restrict `labels` to `broker_id in data_i
 ### Task 3: Enforcement gates in deps + /api/brokers + dealing routers
 
 **Files:**
-- Modify: `backend/auto_trader/api/deps.py` (`broker_query`, new `resolve_broker`, `require_admin`, `request_is_admin`)
-- Modify: `backend/auto_trader/api/routers/markets.py` (`/api/brokers`)
-- Modify: `backend/auto_trader/api/routers/trading.py`, `backend/auto_trader/api/routers/mt5.py` (router-level dependency)
+- Modify: `backend/chartkar/api/deps.py` (`broker_query`, new `resolve_broker`, `require_admin`, `request_is_admin`)
+- Modify: `backend/chartkar/api/routers/markets.py` (`/api/brokers`)
+- Modify: `backend/chartkar/api/routers/trading.py`, `backend/chartkar/api/routers/mt5.py` (router-level dependency)
 - Test: `backend/tests/test_api_admin_gate.py` (new)
 
 **Interfaces:**
 - Consumes: Task 1 state stamps; Task 2 registry methods.
 - Produces: `deps.request_is_admin(obj) -> bool` (Request or WebSocket; True when auth disabled, else reads `.state.is_admin`, default False), `deps.resolve_broker(request, broker_id: str) -> str` (resolves empty → access-aware default, raises `HTTPException(403, f"broker '{bid}' requires admin access")` for non-admin restricted), `deps.require_admin(request) -> None` (raises `HTTPException(403, "dealing requires admin access")`). Task 4 reuses all three.
 
-- [ ] **Step 1: Write failing tests** in `backend/tests/test_api_admin_gate.py`. Fixture pattern: build the real app via `auto_trader.api.app` TestClient the way `tests/test_api_compute_hosted.py` does (copy its app/client fixture setup verbatim), with `clerk_fake.install(monkeypatch)` for hosted mode, `clerk.setenv(auth.ADMIN_USER_IDS_ENV, "user_admin")`, and helpers `admin_headers = {"Authorization": f"Bearer {clerk_fake.make_token(sub='user_admin')}"}` / `user_headers = {...make_token(sub='user_pleb')...}`. Monkeypatch `deps._registry` with the fake registry from Task 2's test (add a `get_data`/`get_exec` passthrough via the real BrokerRegistry class — it already has them). Cases:
+- [ ] **Step 1: Write failing tests** in `backend/tests/test_api_admin_gate.py`. Fixture pattern: build the real app via `chartkar.api.app` TestClient the way `tests/test_api_compute_hosted.py` does (copy its app/client fixture setup verbatim), with `clerk_fake.install(monkeypatch)` for hosted mode, `clerk.setenv(auth.ADMIN_USER_IDS_ENV, "user_admin")`, and helpers `admin_headers = {"Authorization": f"Bearer {clerk_fake.make_token(sub='user_admin')}"}` / `user_headers = {...make_token(sub='user_pleb')...}`. Monkeypatch `deps._registry` with the fake registry from Task 2's test (add a `get_data`/`get_exec` passthrough via the real BrokerRegistry class — it already has them). Cases:
 
 ```python
 def test_brokers_filtered_for_non_admin(client, user_headers):
@@ -396,12 +396,12 @@ async def brokers(request: Request) -> dict:
 ### Task 4: Body-carried broker ids + WS stream gate + audit sweep
 
 **Files:**
-- Modify: `backend/auto_trader/api/routers/backtest.py` (POST `/api/backtest` ~154, POST `/api/backtest/sweep/jobs` ~797, POST `/api/backtest/walkforward/jobs` ~1035)
-- Modify: `backend/auto_trader/api/routers/expr.py` (`expr_backtest` 95, `submit_expr_sweep_job` 252, `submit_expr_wfo_job` 299, `expr_series` 365, `expr_closeness` 424, `expr_literals` 484 — those whose request model carries `broker`)
-- Modify: `backend/auto_trader/api/routers/strategy.py` (`evaluate_strategy` 111)
-- Modify: `backend/auto_trader/api/routers/patterns.py` (`search_patterns` 113)
-- Modify: `backend/auto_trader/api/routers/stream.py` (`ws_candles`)
-- Modify: `backend/auto_trader/api/routers/costs.py` (routes resolving `Query("capital", alias="broker")` ~51 — switch to `Depends(broker_query)`? NO: default differs; instead call `resolve_broker(request, broker_id)` keeping the literal default for admins/dev)
+- Modify: `backend/chartkar/api/routers/backtest.py` (POST `/api/backtest` ~154, POST `/api/backtest/sweep/jobs` ~797, POST `/api/backtest/walkforward/jobs` ~1035)
+- Modify: `backend/chartkar/api/routers/expr.py` (`expr_backtest` 95, `submit_expr_sweep_job` 252, `submit_expr_wfo_job` 299, `expr_series` 365, `expr_closeness` 424, `expr_literals` 484 — those whose request model carries `broker`)
+- Modify: `backend/chartkar/api/routers/strategy.py` (`evaluate_strategy` 111)
+- Modify: `backend/chartkar/api/routers/patterns.py` (`search_patterns` 113)
+- Modify: `backend/chartkar/api/routers/stream.py` (`ws_candles`)
+- Modify: `backend/chartkar/api/routers/costs.py` (routes resolving `Query("capital", alias="broker")` ~51 — switch to `Depends(broker_query)`? NO: default differs; instead call `resolve_broker(request, broker_id)` keeping the literal default for admins/dev)
 - Test: extend `backend/tests/test_api_admin_gate.py`
 
 **Interfaces:**
@@ -420,7 +420,7 @@ def test_pattern_search_restricted_403(client, user_headers): ...
 def test_expr_series_restricted_403(client, user_headers): ...
 ```
 
-(Build minimal valid bodies from the schemas — read `backend/auto_trader/api/schemas.py` for required fields; a 422 from a missing field would mask the gate, so bodies must be schema-valid. Assert 403 specifically.) WS test: use TestClient websocket_connect on `/ws/candles?token=...&broker=capital` with a non-admin token and assert the first message is `{"type": "error", "detail": "broker 'capital' requires admin access", "fatal": True}` — mirror the connection pattern in `tests/test_api_auth_ws.py`.
+(Build minimal valid bodies from the schemas — read `backend/chartkar/api/schemas.py` for required fields; a 422 from a missing field would mask the gate, so bodies must be schema-valid. Assert 403 specifically.) WS test: use TestClient websocket_connect on `/ws/candles?token=...&broker=capital` with a non-admin token and assert the first message is `{"type": "error", "detail": "broker 'capital' requires admin access", "fatal": True}` — mirror the connection pattern in `tests/test_api_auth_ws.py`.
 
 - [ ] **Step 2: Run to verify failure.**
 
@@ -457,7 +457,7 @@ For handlers whose model's `broker` default is `""` this both resolves the defau
 
 (the existing `deps.default_broker_id()` call disappears from this function; move the `assert` up as shown since default resolution now needs the registry).
 
-- [ ] **Step 4: Audit sweep** — run `grep -rn "get_data(\|get_exec(\|_registry\.\|default_broker_id(" backend/auto_trader/api --include="*.py" | grep -v __pycache__` and confirm every call site is (a) behind `broker_query`/`resolve_broker`, (b) behind `require_admin` (trading/mt5), (c) `/api/brokers` filtered describe, or (d) internal (lifespan, paper trigger driver, guarded helper). Also grep `@router.websocket` across routers — gate any other WS that resolves a data broker the same way as ws_candles. Record the audit table in the task report.
+- [ ] **Step 4: Audit sweep** — run `grep -rn "get_data(\|get_exec(\|_registry\.\|default_broker_id(" backend/chartkar/api --include="*.py" | grep -v __pycache__` and confirm every call site is (a) behind `broker_query`/`resolve_broker`, (b) behind `require_admin` (trading/mt5), (c) `/api/brokers` filtered describe, or (d) internal (lifespan, paper trigger driver, guarded helper). Also grep `@router.websocket` across routers — gate any other WS that resolves a data broker the same way as ws_candles. Record the audit table in the task report.
 
 - [ ] **Step 5: Run** `python3 -m pytest tests -q` (full backend suite) → green.
 
@@ -481,12 +481,12 @@ echo "==> preflight: broker credentials (if any) must be admin-gated"
 # The cred regex matches env ASSIGNMENTS only (comments legitimately mention
 # broker names); keep it in sync with config.py's env_prefix set.
 rc=0
-"${SSH[@]}" "$HOST" 'grep -Eiq "^[a-z_]*(capital|mt5|metaapi|oanor)[a-z0-9_]*=|^ig_" /etc/auto-trader/demo.env' || rc=$?
+"${SSH[@]}" "$HOST" 'grep -Eiq "^[a-z_]*(capital|mt5|metaapi|oanor)[a-z0-9_]*=|^ig_" /etc/chartkar/demo.env' || rc=$?
 if [ "$rc" -eq 0 ]; then
   rc2=0
-  "${SSH[@]}" "$HOST" 'grep -Eq "^ADMIN_EMAILS=..*|^ADMIN_USER_IDS=..*" /etc/auto-trader/demo.env' || rc2=$?
+  "${SSH[@]}" "$HOST" 'grep -Eq "^ADMIN_EMAILS=..*|^ADMIN_USER_IDS=..*" /etc/chartkar/demo.env' || rc2=$?
   if [ "$rc2" -eq 1 ]; then
-    echo "FAIL: broker credentials present in /etc/auto-trader/demo.env but no ADMIN_EMAILS/ADMIN_USER_IDS — add the admin gate first (see docs/superpowers/specs/2026-09-03-admin-gated-brokers-design.md §6)" >&2
+    echo "FAIL: broker credentials present in /etc/chartkar/demo.env but no ADMIN_EMAILS/ADMIN_USER_IDS — add the admin gate first (see docs/superpowers/specs/2026-09-03-admin-gated-brokers-design.md §6)" >&2
     exit 1
   elif [ "$rc2" -ne 0 ]; then
     echo "FAIL: could not reach the box over SSH (exit $rc2) — admin-gate check not run" >&2

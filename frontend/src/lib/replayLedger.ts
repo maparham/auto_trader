@@ -2,12 +2,12 @@
 // separate from the real paper journal.
 //
 // Why not the paper executor: that one lives in the BACKEND
-// (auto_trader/brokers/paper_exec.py), prices fills from the live tick snapshot,
+// (chartkar/brokers/paper_exec.py), prices fills from the live tick snapshot,
 // and books into the real paper account. A replay fill must price off the bar
 // the user is looking at, in the past, in a book nobody else can see.
 //
 // The intrabar convention is copied verbatim from the BACKTESTER
-// (backend/auto_trader/engine/backtest.py::_intrabar_exit) so a replay trade and
+// (backend/chartkar/engine/backtest.py::_intrabar_exit) so a replay trade and
 // a revealed strategy trade on the same bar resolve identically:
 //   1. a gap through the target at the open exits AT the target,
 //   2. otherwise the STOP wins when one bar's range spans both (risk first),

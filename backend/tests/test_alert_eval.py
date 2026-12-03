@@ -3,7 +3,7 @@
 most once per bar (bar_open vs last_fired_bar)."""
 import math
 
-from auto_trader.core.alert_eval import EvalResult, condition_hit, evaluate_alert
+from chartkar.core.alert_eval import EvalResult, condition_hit, evaluate_alert
 
 BAR = 1_000_000  # an arbitrary bar open (ms)
 

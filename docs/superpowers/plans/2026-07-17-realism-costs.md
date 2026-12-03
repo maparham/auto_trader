@@ -26,7 +26,7 @@
 - No em dashes ("—"/"--") in any end-user copy (tooltips, labels, notes).
 - Financing sign convention: positive daily pct is a cost (subtracted), negative is a credit (added).
 - Rollover default: `rolloverHourUtc = 21`; `tripleSwapWeekday` uses Python weekday numbering 0=Mon..6=Sun, default None.
-- Backend store pattern: copy `backend/auto_trader/core/sweep_store.py` (sqlite WAL, schema on connect, fresh connection per op, `asyncio.to_thread`, module singleton, path from `config.py`).
+- Backend store pattern: copy `backend/chartkar/core/sweep_store.py` (sqlite WAL, schema on connect, fresh connection per op, `asyncio.to_thread`, module singleton, path from `config.py`).
 - Backend tests: `cd backend && uv run pytest tests/ -q`. Frontend: `cd frontend && npx vitest run <file>` and `npx tsc --noEmit`.
 - Work on a worktree branch; commit per task.
 
@@ -35,7 +35,7 @@
 ### Task 1: Engine spread + slippage model
 
 **Files:**
-- Modify: `backend/auto_trader/engine/backtest.py`
+- Modify: `backend/chartkar/engine/backtest.py`
 - Test: `backend/tests/test_engine_costs.py` (create)
 
 **Interfaces:**
@@ -51,9 +51,9 @@ Create `backend/tests/test_engine_costs.py`. Reuse the candle/strategy helpers p
 (fills at bar 1's open) and the engine closes at range end."""
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle, Side, Signal
-from auto_trader.engine.backtest import BacktestEngine
-from auto_trader.strategy.base import Context, Strategy
+from chartkar.core.models import Candle, Side, Signal
+from chartkar.engine.backtest import BacktestEngine
+from chartkar.strategy.base import Context, Strategy
 
 
 def bars(prices: list[float], start=datetime(2026, 1, 5, tzinfo=timezone.utc)) -> list[Candle]:
@@ -132,7 +132,7 @@ Expected: FAIL (`__init__` has no `spread` parameter).
 
 - [ ] **Step 3: Implement**
 
-In `backend/auto_trader/engine/backtest.py`:
+In `backend/chartkar/engine/backtest.py`:
 
 a) Constructor (after `slippage: float = 0.0`):
 
@@ -223,7 +223,7 @@ Expected: new tests PASS and the whole backend suite stays green (zero-cost path
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/engine/backtest.py backend/tests/test_engine_costs.py
+git add backend/chartkar/engine/backtest.py backend/tests/test_engine_costs.py
 git commit -m "feat(engine): per-instrument spread and ATR-scaled slippage on fills"
 ```
 
@@ -232,7 +232,7 @@ git commit -m "feat(engine): per-instrument spread and ATR-scaled slippage on fi
 ### Task 2: Engine overnight financing
 
 **Files:**
-- Modify: `backend/auto_trader/engine/backtest.py`, `backend/auto_trader/core/models.py` (Trade), `backend/auto_trader/engine/metrics.py`
+- Modify: `backend/chartkar/engine/backtest.py`, `backend/chartkar/core/models.py` (Trade), `backend/chartkar/engine/metrics.py`
 - Test: `backend/tests/test_engine_financing.py` (create)
 
 **Interfaces:**
@@ -246,8 +246,8 @@ git commit -m "feat(engine): per-instrument spread and ATR-scaled slippage on fi
 ```python
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle
-from auto_trader.engine.backtest import BacktestEngine
+from chartkar.core.models import Candle
+from chartkar.engine.backtest import BacktestEngine
 from tests.test_engine_costs import OpenLongOnce, bars
 
 
@@ -368,7 +368,7 @@ Expected: PASS, full suite green (financing defaults to 0 everywhere else).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/engine/backtest.py backend/auto_trader/core/models.py backend/auto_trader/engine/metrics.py backend/tests/test_engine_financing.py
+git add backend/chartkar/engine/backtest.py backend/chartkar/core/models.py backend/chartkar/engine/metrics.py backend/tests/test_engine_financing.py
 git commit -m "feat(engine): overnight financing accrual with triple-swap handling"
 ```
 
@@ -377,7 +377,7 @@ git commit -m "feat(engine): overnight financing accrual with triple-swap handli
 ### Task 3: CostsDTO model, wiring, cost sensitivity
 
 **Files:**
-- Modify: `backend/auto_trader/api/schemas.py` (CostsDTO, new SlippageDTO, TradeDTO, BacktestResponse metrics), `backend/auto_trader/api/sweep_apply.py` (both `BacktestEngine(` sites), `backend/auto_trader/api/routers/backtest.py` (cost-sensitivity block, TradeDTO construction)
+- Modify: `backend/chartkar/api/schemas.py` (CostsDTO, new SlippageDTO, TradeDTO, BacktestResponse metrics), `backend/chartkar/api/sweep_apply.py` (both `BacktestEngine(` sites), `backend/chartkar/api/routers/backtest.py` (cost-sensitivity block, TradeDTO construction)
 - Test: `backend/tests/test_api_costs_wiring.py` (create); update any fixtures that construct `CostsDTO`/request JSON with `"slippage": 0`
 
 **Interfaces:**
@@ -409,7 +409,7 @@ class CostsDTO(BaseModel):
 import pytest
 from pydantic import ValidationError
 
-from auto_trader.api.schemas import CostsDTO, SlippageDTO
+from chartkar.api.schemas import CostsDTO, SlippageDTO
 
 
 def test_slippage_is_a_model_object():
@@ -495,7 +495,7 @@ Expected: PASS (whole suite; fixture updates included).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api backend/tests
+git add backend/chartkar/api backend/tests
 git commit -m "feat(api): cost model DTOs (slippage model, spread, financing) wired to the engine"
 ```
 
@@ -504,8 +504,8 @@ git commit -m "feat(api): cost model DTOs (slippage model, spread, financing) wi
 ### Task 4: Cost profile store
 
 **Files:**
-- Create: `backend/auto_trader/core/cost_profiles.py`
-- Modify: `backend/auto_trader/config.py` (beside `sweeps_db_path`, line ~70)
+- Create: `backend/chartkar/core/cost_profiles.py`
+- Modify: `backend/chartkar/config.py` (beside `sweeps_db_path`, line ~70)
 - Test: `backend/tests/test_cost_profiles.py` (create)
 
 **Interfaces:**
@@ -531,7 +531,7 @@ import asyncio
 
 import pytest
 
-from auto_trader.core.cost_profiles import CostProfileStore
+from chartkar.core.cost_profiles import CostProfileStore
 
 
 @pytest.fixture
@@ -603,7 +603,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/cost_profiles.py backend/auto_trader/config.py backend/tests/test_cost_profiles.py
+git add backend/chartkar/core/cost_profiles.py backend/chartkar/config.py backend/tests/test_cost_profiles.py
 git commit -m "feat(core): per-instrument cost profile store"
 ```
 
@@ -612,12 +612,12 @@ git commit -m "feat(core): per-instrument cost profile store"
 ### Task 5: Cost profile API routes with broker prefill
 
 **Files:**
-- Create: `backend/auto_trader/api/routers/costs.py`
-- Modify: the FastAPI app assembly (where routers register; grep `include_router` under `backend/auto_trader/api/`) to include the new router
+- Create: `backend/chartkar/api/routers/costs.py`
+- Modify: the FastAPI app assembly (where routers register; grep `include_router` under `backend/chartkar/api/`) to include the new router
 - Test: `backend/tests/test_api_cost_profiles.py` (create)
 
 **Interfaces:**
-- Consumes: `COST_PROFILES` from Task 4; `get_data(broker_id)` + `guarded(...)` from `auto_trader/api/deps.py` (markets.py re-imports them from there; import from deps directly).
+- Consumes: `COST_PROFILES` from Task 4; `get_data(broker_id)` + `guarded(...)` from `chartkar/api/deps.py` (markets.py re-imports them from there; import from deps directly).
 - Produces routes (frontend Task 5 calls these exactly):
   - `GET /api/costs/{epic}?broker=<id>`: profile dict; on a miss, attempts broker prefill, persists `source:"broker"`, returns it; if the broker has nothing, returns a zeroed profile with `source:"manual"` WITHOUT persisting. Never 404s.
   - `PUT /api/costs/{epic}`: body = profile fields (spread, slippage, fins, tripleSwapWeekday, rolloverHourUtc); persists with `source:"manual"`; returns the stored profile.
@@ -634,7 +634,7 @@ Use the repo's sync `TestClient` idiom (`tests/test_api_sweep_archive.py` patter
 import pytest
 from fastapi.testclient import TestClient
 
-from auto_trader.api.app import app
+from chartkar.api.app import app
 
 
 class StubBroker:
@@ -650,10 +650,10 @@ class StubBroker:
 
 @pytest.fixture
 def client(monkeypatch, tmp_path):
-    from auto_trader.core import cost_profiles
+    from chartkar.core import cost_profiles
     fresh = cost_profiles.CostProfileStore(str(tmp_path / "c.db"))
     monkeypatch.setattr(cost_profiles, "COST_PROFILES", fresh)
-    from auto_trader.api.routers import costs as costs_router
+    from chartkar.api.routers import costs as costs_router
     monkeypatch.setattr(costs_router, "COST_PROFILES", fresh)
     monkeypatch.setattr(costs_router, "get_data", lambda broker_id: StubBroker())
     return TestClient(app)
@@ -702,8 +702,8 @@ from __future__ import annotations
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 
-from auto_trader.api.deps import get_data, guarded
-from auto_trader.core.cost_profiles import COST_PROFILES
+from chartkar.api.deps import get_data, guarded
+from chartkar.core.cost_profiles import COST_PROFILES
 
 router = APIRouter()
 
@@ -783,7 +783,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/routers/costs.py backend/tests/test_api_cost_profiles.py
+git add backend/chartkar/api/routers/costs.py backend/tests/test_api_cost_profiles.py
 git commit -m "feat(api): cost profile routes with broker prefill"
 ```
 

@@ -20,7 +20,7 @@ stack.
 ## Non-goals
 
 - No backward-compat migration of persisted data. Existing saved coded-exit
-  configs (`auto-trader.codedCfg.*`) hold structured `RuleGroup`s; on the new
+  configs (`chartkar.codedCfg.*`) hold structured `RuleGroup`s; on the new
   shape they reset to empty and users re-author exits as expressions. (User
   decision, 2026-07-21.)
 - No new expression-language features. Coded exits use the identical operand
@@ -39,7 +39,7 @@ swap **only the exit evaluator**.
 > **Superseded (2026-08-08):** the `atr_risk_unsupported` rejection is gone. The
 > expr surface now computes its own `ATR_{length}` risk/scaling series from the
 > posted candles — see `docs/superpowers/specs/2026-08-08-atr-risk-in-expr-design.md`
-> and `backend/auto_trader/api/risk_series.py`. The rest of this section stands.
+> and `backend/chartkar/api/risk_series.py`. The rest of this section stands.
 
 ### Backend
 

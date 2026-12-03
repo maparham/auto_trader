@@ -8,8 +8,8 @@ from datetime import datetime, timezone
 
 import pytest
 
-import auto_trader.api.routers.markets as markets
-from auto_trader.core import market_status as ms
+import chartkar.api.routers.markets as markets
+from chartkar.core import market_status as ms
 
 
 class Clock:

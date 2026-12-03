@@ -28,7 +28,7 @@ looks the same)?".
 - The normal calculation path is unchanged. Debug never runs inside the cached
   main session (`createTrendlinesSession`), adds no `calcParams` slot, and
   never touches emitted points. The Python port
-  (`backend/auto_trader/indicators/trendlines.py`) is not modified.
+  (`backend/chartkar/indicators/trendlines.py`) is not modified.
 - The toggle lives in `extendData` (render-only, like `showPivotDepth`), so it
   does not change the cfg JSON and does not invalidate the main cache.
 - No refactor of the seed loop's arithmetic or order. Instrumentation is an

@@ -1,4 +1,4 @@
-# auto_trader
+# chartkar
 
 An intraday trading app with a TradingView-style chart. You can backtest
 strategies, paper trade, and set price alerts.
@@ -32,7 +32,7 @@ Built with heavy use of LLM tools throughout the development process.
 ## Layout
 
 ```
-backend/auto_trader/
+backend/chartkar/
   brokers/    market data broker interface + adapters
   core/       domain models, alert engine, stores (UTC everywhere)
   strategy/   strategy interface + reference strategies
@@ -50,7 +50,7 @@ cd backend
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 cp .env.example .env
-uvicorn auto_trader.api.app:app --reload --reload-dir auto_trader --port 8000 --timeout-graceful-shutdown 2
+uvicorn chartkar.api.app:app --reload --reload-dir chartkar --port 8000 --timeout-graceful-shutdown 2
 pytest
 ```
 

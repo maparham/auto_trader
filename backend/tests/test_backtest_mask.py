@@ -1,9 +1,9 @@
 from datetime import datetime, timezone
 
-from auto_trader.core.models import Candle, Side, Signal
-from auto_trader.engine.backtest import BacktestEngine
-from auto_trader.engine.risk import RiskConfig, StopSpec, TargetSpec
-from auto_trader.engine.schedule import RecurrenceMask
+from chartkar.core.models import Candle, Side, Signal
+from chartkar.engine.backtest import BacktestEngine
+from chartkar.engine.risk import RiskConfig, StopSpec, TargetSpec
+from chartkar.engine.schedule import RecurrenceMask
 
 
 class _AlwaysBuyLong:
@@ -79,7 +79,7 @@ def test_range_end_books_a_trade_with_commission():
 def test_dto_maps_flatten_at_close_over_the_wire():
     # The DTO uses camelCase attr names (no aliases), so the wire key is
     # `flattenAtClose`; to_mask() must map it to the engine's flatten_at_close.
-    from auto_trader.api.schemas import RecurrenceMaskDTO
+    from chartkar.api.schemas import RecurrenceMaskDTO
 
     assert RecurrenceMaskDTO(enabled=True, flattenAtClose=True).to_mask().flatten_at_close is True
     assert RecurrenceMaskDTO(enabled=True).to_mask().flatten_at_close is False  # default off

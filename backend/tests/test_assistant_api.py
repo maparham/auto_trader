@@ -6,10 +6,10 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-import auto_trader.api.routers.assistant as assistant_router
-from auto_trader.api.app import app
-from auto_trader.config import AssistantConfig
-from auto_trader.core.assistant_client import ASSISTANT
+import chartkar.api.routers.assistant as assistant_router
+from chartkar.api.app import app
+from chartkar.config import AssistantConfig
+from chartkar.core.assistant_client import ASSISTANT
 
 client = TestClient(app)
 KEY = "sk-secret-123"

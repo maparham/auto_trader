@@ -1,5 +1,5 @@
 """Parameter stability across folds and the composite robustness score."""
-from auto_trader.engine.stability import parameter_stability, robustness_score
+from chartkar.engine.stability import parameter_stability, robustness_score
 
 AXES = [{"kind": "range", "targets": ["param:fast"], "values": [5, 10, 15, 20]}]
 

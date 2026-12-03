@@ -133,7 +133,7 @@ Needs its own spec before planning. Settled so far:
   through a resistance line still counts as resistance. At earlier bars
   the term is the same line projected back; `None` before its start.
 - **Source.** A server-side reader over the user's saved layouts in
-  `state_store` (`auto-trader.b.<family>.layouts`, `.layout.<id>`, each
+  `state_store` (`chartkar.b.<family>.layouts`, `.layout.<id>`, each
   cell's `drawings.<epic>`). To resolve: cells carry no broker and a family
   folds capital and capital-live; price side.
 - **Line types.** `segment` (between anchors), `rayLine` (from first

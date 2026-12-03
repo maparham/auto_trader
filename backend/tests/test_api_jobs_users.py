@@ -12,10 +12,10 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from auto_trader.api.app import app
-from auto_trader.api.sweep_jobs import JOBS, SweepJob
-from auto_trader.api.wfo_jobs import WFO_JOBS, WfoJob
-from auto_trader.core import progress as pr
+from chartkar.api.app import app
+from chartkar.api.sweep_jobs import JOBS, SweepJob
+from chartkar.api.wfo_jobs import WFO_JOBS, WfoJob
+from chartkar.core import progress as pr
 from tests import clerk_fake
 
 client = TestClient(app)

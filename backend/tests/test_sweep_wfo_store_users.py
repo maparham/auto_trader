@@ -8,8 +8,8 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 
-from auto_trader.core.sweep_store import SweepStore
-from auto_trader.core.wfo_store import WfoStore
+from chartkar.core.sweep_store import SweepStore
+from chartkar.core.wfo_store import WfoStore
 
 from tests import clerk_fake
 
@@ -113,8 +113,8 @@ def test_sweep_archive_route_409s_on_id_owned_by_another_user(tmp_path, monkeypa
     (save_sweep mints its own uuid), but the ownership guard defends the insert
     path itself: force both users onto the SAME generated id and confirm the
     route maps SweepStore's ValueError to 409, leaving the owner's row intact."""
-    import auto_trader.api.routers.backtest as bt
-    from auto_trader.api.app import app
+    import chartkar.api.routers.backtest as bt
+    from chartkar.api.app import app
 
     clerk_fake.install(monkeypatch)
     monkeypatch.setattr(bt, "SWEEP_STORE", SweepStore(str(tmp_path / "s.db")))

@@ -1,6 +1,6 @@
 import asyncio
 
-from auto_trader.core.demo_store import DemoStore
+from chartkar.core.demo_store import DemoStore
 
 
 def test_publish_and_latest(tmp_path):

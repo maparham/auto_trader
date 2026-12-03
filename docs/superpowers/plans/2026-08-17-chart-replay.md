@@ -16,9 +16,9 @@
 
 These apply to EVERY task. They are corrections and clarifications of the spec — read them before writing any code.
 
-1. **The spec's §6 claim that replay "reuses the existing paper executor" is wrong.** The paper executor is `backend/auto_trader/brokers/paper_exec.py` (Python, reached over `POST /api/orders`, priced from the live tick snapshot). Routing replay fills through it would fill at LIVE prices and pollute the real paper book. Replay trading is a NEW pure frontend module, `lib/replayLedger.ts`. What IS reused: the `TradeView` shape (`lib/trading.ts`), the pure helpers `mergeTradeLevels` / `clampLevelToPrice` / `isBreakeven` / `isBreakevenTarget`, and the whole draggable-line layer (`lib/positionLines.ts`, `chart/TradePills.tsx`).
+1. **The spec's §6 claim that replay "reuses the existing paper executor" is wrong.** The paper executor is `backend/chartkar/brokers/paper_exec.py` (Python, reached over `POST /api/orders`, priced from the live tick snapshot). Routing replay fills through it would fill at LIVE prices and pollute the real paper book. Replay trading is a NEW pure frontend module, `lib/replayLedger.ts`. What IS reused: the `TradeView` shape (`lib/trading.ts`), the pure helpers `mergeTradeLevels` / `clampLevelToPrice` / `isBreakeven` / `isBreakevenTarget`, and the whole draggable-line layer (`lib/positionLines.ts`, `chart/TradePills.tsx`).
 
-2. **Intrabar fill convention — copy the backtester verbatim** (`backend/auto_trader/engine/backtest.py::_intrabar_exit`), because strategy reveal puts replay trades and backtest trades on the same chart:
+2. **Intrabar fill convention — copy the backtester verbatim** (`backend/chartkar/engine/backtest.py::_intrabar_exit`), because strategy reveal puts replay trades and backtest trades on the same chart:
    - Gap-through-target at the open resolves FIRST: long with `open >= target` exits at `target`.
    - Otherwise STOP wins over target when one bar's range spans both: long with `low <= stop` exits at `min(open, stop)` (a gap-down fills at the open — pessimistic).
    - Only then target: long with `high >= target` exits at `target`.
@@ -2573,12 +2573,12 @@ Create `frontend/src/lib/replayLedger.ts`:
 // separate from the real paper journal.
 //
 // Why not the paper executor: that one lives in the BACKEND
-// (auto_trader/brokers/paper_exec.py), prices fills from the live tick snapshot,
+// (chartkar/brokers/paper_exec.py), prices fills from the live tick snapshot,
 // and books into the real paper account. A replay fill must price off the bar
 // the user is looking at, in the past, in a book nobody else can see.
 //
 // The intrabar convention is copied verbatim from the BACKTESTER
-// (backend/auto_trader/engine/backtest.py::_intrabar_exit) so a replay trade and
+// (backend/chartkar/engine/backtest.py::_intrabar_exit) so a replay trade and
 // a revealed strategy trade on the same bar resolve identically:
 //   1. a gap through the target at the open exits AT the target,
 //   2. otherwise the STOP wins when one bar's range spans both (risk first),
@@ -3841,7 +3841,7 @@ test("chart replay: jump, step, mask, persist, exit", async ({ page }) => {
   // The session is persisted device-locally, keyed by cell scope.
   const saved = () =>
     page.evaluate(() => {
-      const raw = localStorage.getItem("auto-trader.replaySessions");
+      const raw = localStorage.getItem("chartkar.replaySessions");
       return raw ? Object.keys(JSON.parse(raw) as Record<string, unknown>).length : 0;
     });
   await expect.poll(saved).toBe(1);

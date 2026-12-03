@@ -6,15 +6,15 @@ is separately pinned by test_indicator_parity.py."""
 from dataclasses import replace
 from datetime import datetime, timezone
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.fvg import (
+from chartkar.core.models import Candle
+from chartkar.indicators.fvg import (
     FvgConfig,
     fvg_outputs,
     fvg_series,
     fvg_warmup,
     parse_fvg_config,
 )
-from auto_trader.indicators.registry import SERIES_INDICATORS
+from chartkar.indicators.registry import SERIES_INDICATORS
 
 
 def hl(low: float, high: float, i: int) -> Candle:

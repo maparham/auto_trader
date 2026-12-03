@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import asyncio
 
-import auto_trader.api.routers.markets as markets
-from auto_trader.brokers.yahoo_earnings import Earnings
+import chartkar.api.routers.markets as markets
+from chartkar.brokers.yahoo_earnings import Earnings
 
 
 class FakeBroker:

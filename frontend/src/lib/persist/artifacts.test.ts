@@ -22,7 +22,7 @@ const bigResult = (nEquity: number) =>
     metrics: {} as never,
   }) as unknown as import("../../api").BacktestResult;
 
-const KEY = "auto-trader.tab.A.backtest.US100";
+const KEY = "chartkar.tab.A.backtest.US100";
 
 describe("saveBacktestResult / loadBacktestResult", () => {
   it("downsamples equity to <= cap and strips candles on save", () => {
@@ -117,36 +117,36 @@ describe("sweep result pointer (per scope + epic)", () => {
 
 describe("matchBacktestKey", () => {
   it("matches a visible scope's backtest key and extracts the epic", () => {
-    expect(matchBacktestKey("auto-trader.tab.A.backtest.US100", ["tab.A"])).toEqual({
+    expect(matchBacktestKey("chartkar.tab.A.backtest.US100", ["tab.A"])).toEqual({
       scope: "tab.A",
       epic: "US100",
     });
     expect(
-      matchBacktestKey("auto-trader.tab.A.cell.b.backtest.EURUSD", ["tab.A", "tab.A.cell.b"]),
+      matchBacktestKey("chartkar.tab.A.cell.b.backtest.EURUSD", ["tab.A", "tab.A.cell.b"]),
     ).toEqual({ scope: "tab.A.cell.b", epic: "EURUSD" });
   });
 
   it("does not cross-match between a tab scope and its cell scopes", () => {
     // The cell key starts with the tab scope's prefix but not its backtest
     // prefix — it must resolve to the cell scope only.
-    expect(matchBacktestKey("auto-trader.tab.A.cell.b.backtest.US100", ["tab.A"])).toBeNull();
+    expect(matchBacktestKey("chartkar.tab.A.cell.b.backtest.US100", ["tab.A"])).toBeNull();
   });
 
   it("returns null for non-backtest content keys and empty epics", () => {
-    expect(matchBacktestKey("auto-trader.tab.A.drawings.US100", ["tab.A"])).toBeNull();
-    expect(matchBacktestKey("auto-trader.tab.A.backtest.", ["tab.A"])).toBeNull();
-    expect(matchBacktestKey("auto-trader.tab.B.backtest.US100", ["tab.A"])).toBeNull();
+    expect(matchBacktestKey("chartkar.tab.A.drawings.US100", ["tab.A"])).toBeNull();
+    expect(matchBacktestKey("chartkar.tab.A.backtest.", ["tab.A"])).toBeNull();
+    expect(matchBacktestKey("chartkar.tab.B.backtest.US100", ["tab.A"])).toBeNull();
   });
 });
 
 describe("matchSweepPointerKey", () => {
   it("matches a visible scope's sweep pointer key, and nothing else", () => {
-    expect(matchSweepPointerKey("auto-trader.tab.A.sweep.US100", ["tab.A"])).toEqual({
+    expect(matchSweepPointerKey("chartkar.tab.A.sweep.US100", ["tab.A"])).toEqual({
       scope: "tab.A",
       epic: "US100",
     });
-    expect(matchSweepPointerKey("auto-trader.tab.A.backtest.US100", ["tab.A"])).toBeNull();
-    expect(matchSweepPointerKey("auto-trader.tab.B.sweep.US100", ["tab.A"])).toBeNull();
+    expect(matchSweepPointerKey("chartkar.tab.A.backtest.US100", ["tab.A"])).toBeNull();
+    expect(matchSweepPointerKey("chartkar.tab.B.sweep.US100", ["tab.A"])).toBeNull();
   });
 });
 
@@ -163,7 +163,7 @@ describe("inset band height", () => {
   });
 
   it("rejects a stored non-number instead of handing a NaN band to the chart", () => {
-    save("auto-trader.tab.A.insetBand", "half" as never);
+    save("chartkar.tab.A.insetBand", "half" as never);
     expect(loadInsetBand("tab.A")).toBeNull();
   });
 });
@@ -187,29 +187,29 @@ describe("backtest result expiry", () => {
     saveBacktestResult("tab.old", "US100", bigResult(10), undefined, now - BACKTEST_TTL_MS - 1);
     saveBacktestResult("tab.new", "US100", bigResult(10), undefined, now - 1000);
     expect(pruneStaleBacktests(now)).toBe(1);
-    expect(localStorage.getItem("auto-trader.tab.old.backtest.US100")).toBeNull();
-    expect(localStorage.getItem("auto-trader.tab.new.backtest.US100")).not.toBeNull();
+    expect(localStorage.getItem("chartkar.tab.old.backtest.US100")).toBeNull();
+    expect(localStorage.getItem("chartkar.tab.new.backtest.US100")).not.toBeNull();
   });
 
   it("treats a result saved before stamping existed as stale", () => {
-    save("auto-trader.tab.legacy.backtest.US100", { epic: "US100", trades: [] });
+    save("chartkar.tab.legacy.backtest.US100", { epic: "US100", trades: [] });
     expect(pruneStaleBacktests(100 * day)).toBe(1);
-    expect(localStorage.getItem("auto-trader.tab.legacy.backtest.US100")).toBeNull();
+    expect(localStorage.getItem("chartkar.tab.legacy.backtest.US100")).toBeNull();
   });
 
   it("leaves keys that are not backtest results alone", () => {
-    save("auto-trader.tab.A.drawings.US100", [{ name: "line" }]);
-    save("auto-trader.b.capital.layouts", [{ id: "x" }]);
+    save("chartkar.tab.A.drawings.US100", [{ name: "line" }]);
+    save("chartkar.b.capital.layouts", [{ id: "x" }]);
     expect(pruneStaleBacktests(100 * day)).toBe(0);
-    expect(localStorage.getItem("auto-trader.tab.A.drawings.US100")).not.toBeNull();
-    expect(localStorage.getItem("auto-trader.b.capital.layouts")).not.toBeNull();
+    expect(localStorage.getItem("chartkar.tab.A.drawings.US100")).not.toBeNull();
+    expect(localStorage.getItem("chartkar.b.capital.layouts")).not.toBeNull();
   });
 
   it("sweeps stale neighbours when a new result is saved", () => {
     const now = 100 * day;
     saveBacktestResult("tab.old", "US100", bigResult(10), undefined, now - BACKTEST_TTL_MS - 1);
     saveBacktestResult("tab.new", "EURUSD", bigResult(10), undefined, now);
-    expect(localStorage.getItem("auto-trader.tab.old.backtest.US100")).toBeNull();
+    expect(localStorage.getItem("chartkar.tab.old.backtest.US100")).toBeNull();
   });
 });
 
@@ -239,35 +239,35 @@ describe("MTF stash never reaches persisted indicator config", () => {
 
   it("strips the stash on write, keeping the pin and the rest of extendData", () => {
     saveIndicatorConfig("tab.A", "TRENDLINES", stashed);
-    const saved = JSON.parse(localStorage.getItem("auto-trader.tab.A.indicatorConfig")!);
+    const saved = JSON.parse(localStorage.getItem("chartkar.tab.A.indicatorConfig")!);
     expect(saved.TRENDLINES.extendData.mtf).toEqual(pinOnly);
     expect(saved.TRENDLINES.extendData.declutter).toBe(true);
     expect(saved.TRENDLINES.calcParams).toEqual([14]);
   });
 
   it("strips a stash an older build already wrote, on read", () => {
-    save("auto-trader.tab.A.indicatorConfig", { TRENDLINES: stashed });
+    save("chartkar.tab.A.indicatorConfig", { TRENDLINES: stashed });
     expect(loadIndicatorConfigs("tab.A").TRENDLINES.extendData!.mtf).toEqual(pinOnly);
   });
 
   it("rewrites the stored bytes once, across configs and templates", () => {
-    save("auto-trader.tab.A.indicatorConfig", { TRENDLINES: stashed });
-    save("auto-trader.b.capital-live.template.DXY", {
+    save("chartkar.tab.A.indicatorConfig", { TRENDLINES: stashed });
+    save("chartkar.b.capital-live.template.DXY", {
       epic: "DXY",
       indicatorConfigs: { TRENDLINES: stashed },
       drawings: [],
     });
     migrateIndicatorConfigStashes();
-    const cfg = JSON.parse(localStorage.getItem("auto-trader.tab.A.indicatorConfig")!);
-    const tpl = JSON.parse(localStorage.getItem("auto-trader.b.capital-live.template.DXY")!);
+    const cfg = JSON.parse(localStorage.getItem("chartkar.tab.A.indicatorConfig")!);
+    const tpl = JSON.parse(localStorage.getItem("chartkar.b.capital-live.template.DXY")!);
     expect(cfg.TRENDLINES.extendData.mtf).toEqual(pinOnly);
     expect(tpl.indicatorConfigs.TRENDLINES.extendData.mtf).toEqual(pinOnly);
     expect(tpl.epic).toBe("DXY"); // the rest of the template is untouched
     // Sentinel-gated: a second run is a no-op even if a stash reappears.
-    save("auto-trader.tab.A.indicatorConfig", { TRENDLINES: stashed });
+    save("chartkar.tab.A.indicatorConfig", { TRENDLINES: stashed });
     migrateIndicatorConfigStashes();
     expect(
-      JSON.parse(localStorage.getItem("auto-trader.tab.A.indicatorConfig")!).TRENDLINES.extendData
+      JSON.parse(localStorage.getItem("chartkar.tab.A.indicatorConfig")!).TRENDLINES.extendData
         .mtf.htfLines,
     ).toHaveLength(1);
   });

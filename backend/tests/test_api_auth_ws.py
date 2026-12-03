@@ -5,8 +5,8 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from auto_trader.api.app import app
-from auto_trader.api.auth import JWKS_URL_ENV
+from chartkar.api.app import app
+from chartkar.api.auth import JWKS_URL_ENV
 from tests import clerk_fake
 
 client = TestClient(app)

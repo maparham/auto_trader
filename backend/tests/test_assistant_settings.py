@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 
-from auto_trader.config import AssistantSettings, DEFAULT_ASSISTANT_BASE_URL
+from chartkar.config import AssistantSettings, DEFAULT_ASSISTANT_BASE_URL
 
 
 def _settings(monkeypatch, tmp_path, file_body=None, **env):

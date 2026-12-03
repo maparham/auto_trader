@@ -22,21 +22,21 @@
 
 ## File Structure
 
-- **Create** `backend/auto_trader/core/candle_cache.py` — the `CandleCache` class + module singleton `CANDLE_CACHE`. One responsibility: cache/serve closed candle history.
+- **Create** `backend/chartkar/core/candle_cache.py` — the `CandleCache` class + module singleton `CANDLE_CACHE`. One responsibility: cache/serve closed candle history.
 - **Create** `backend/tests/test_candle_cache.py` — unit tests with a fake fetcher.
-- **Modify** `backend/auto_trader/config.py` — add `candle_db_path` setting.
-- **Modify** `backend/auto_trader/api/app.py` — wire the cache into the `/api/candles` route.
+- **Modify** `backend/chartkar/config.py` — add `candle_db_path` setting.
+- **Modify** `backend/chartkar/api/app.py` — wire the cache into the `/api/candles` route.
 
 ---
 
 ## Task 1: Storage primitives (schema, store, read, coverage)
 
 **Files:**
-- Create: `backend/auto_trader/core/candle_cache.py`
+- Create: `backend/chartkar/core/candle_cache.py`
 - Test: `backend/tests/test_candle_cache.py`
 
 **Interfaces:**
-- Consumes: `auto_trader.core.models.Candle`.
+- Consumes: `chartkar.core.models.Candle`.
 - Produces:
   - `CandleKey = tuple[str, str, str, str]` — `(broker, epic, resolution, side)`.
   - `class CandleCache.__init__(self, db_path: str)`.
@@ -55,8 +55,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from auto_trader.core.candle_cache import CandleCache
-from auto_trader.core.models import Candle
+from chartkar.core.candle_cache import CandleCache
+from chartkar.core.models import Candle
 
 
 def _c(ts: int, close: float) -> Candle:
@@ -97,12 +97,12 @@ def test_extend_coverage_unions_range(tmp_path):
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `cd backend && .venv/bin/pytest tests/test_candle_cache.py -v`
-Expected: FAIL — `ModuleNotFoundError: No module named 'auto_trader.core.candle_cache'`.
+Expected: FAIL — `ModuleNotFoundError: No module named 'chartkar.core.candle_cache'`.
 
 - [ ] **Step 3: Write minimal implementation**
 
 ```python
-# backend/auto_trader/core/candle_cache.py
+# backend/chartkar/core/candle_cache.py
 """Persistent cache for minute-and-above candle history.
 
 Sits between the /api/candles route and the broker: the route injects broker
@@ -123,7 +123,7 @@ import logging
 import sqlite3
 from datetime import datetime, timezone
 
-from auto_trader.core.models import Candle
+from chartkar.core.models import Candle
 
 log = logging.getLogger(__name__)
 
@@ -265,7 +265,7 @@ Expected: PASS (3 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/candle_cache.py backend/tests/test_candle_cache.py
+git add backend/chartkar/core/candle_cache.py backend/tests/test_candle_cache.py
 git commit -m "feat(cache): candle cache storage primitives (bars + coverage)"
 ```
 
@@ -274,7 +274,7 @@ git commit -m "feat(cache): candle cache storage primitives (bars + coverage)"
 ## Task 2: `window()` — contiguous-backfill scroll-back path
 
 **Files:**
-- Modify: `backend/auto_trader/core/candle_cache.py`
+- Modify: `backend/chartkar/core/candle_cache.py`
 - Test: `backend/tests/test_candle_cache.py`
 
 **Interfaces:**
@@ -441,7 +441,7 @@ Expected: PASS (all Task 1 + Task 2 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/candle_cache.py backend/tests/test_candle_cache.py
+git add backend/chartkar/core/candle_cache.py backend/tests/test_candle_cache.py
 git commit -m "feat(cache): window() with contiguous backfill + outage fallback"
 ```
 
@@ -450,7 +450,7 @@ git commit -m "feat(cache): window() with contiguous backfill + outage fallback"
 ## Task 3: `recent()` — tail-anchored recent-N path
 
 **Files:**
-- Modify: `backend/auto_trader/core/candle_cache.py`
+- Modify: `backend/chartkar/core/candle_cache.py`
 - Test: `backend/tests/test_candle_cache.py`
 
 **Interfaces:**
@@ -563,7 +563,7 @@ Expected: PASS (all Task 1–3 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/candle_cache.py backend/tests/test_candle_cache.py
+git add backend/chartkar/core/candle_cache.py backend/tests/test_candle_cache.py
 git commit -m "feat(cache): recent() tail-anchored path with forming-bar passthrough"
 ```
 
@@ -572,18 +572,18 @@ git commit -m "feat(cache): recent() tail-anchored path with forming-bar passthr
 ## Task 4: Config setting, singleton, and route wiring
 
 **Files:**
-- Modify: `backend/auto_trader/config.py:54` (next to `tick_db_path`)
-- Modify: `backend/auto_trader/core/candle_cache.py` (append module singleton)
-- Modify: `backend/auto_trader/api/app.py` (import + `/api/candles` route, lines ~777-830)
+- Modify: `backend/chartkar/config.py:54` (next to `tick_db_path`)
+- Modify: `backend/chartkar/core/candle_cache.py` (append module singleton)
+- Modify: `backend/chartkar/api/app.py` (import + `/api/candles` route, lines ~777-830)
 - Test: `backend/tests/test_candle_cache.py`
 
 **Interfaces:**
-- Consumes: Task 1–3, `auto_trader.config.settings`, `auto_trader.api.app.guarded`.
+- Consumes: Task 1–3, `chartkar.config.settings`, `chartkar.api.app.guarded`.
 - Produces: `CANDLE_CACHE = CandleCache(settings.candle_db_path)` module singleton; `/api/candles` non-seconds paths routed through it.
 
 - [ ] **Step 1: Add the config setting**
 
-In `backend/auto_trader/config.py`, directly after the `tick_db_path` line (`tick_db_path: str = "tick_history.db"`), add:
+In `backend/chartkar/config.py`, directly after the `tick_db_path` line (`tick_db_path: str = "tick_history.db"`), add:
 
 ```python
     candle_db_path: str = "candle_history.db"
@@ -591,10 +591,10 @@ In `backend/auto_trader/config.py`, directly after the `tick_db_path` line (`tic
 
 - [ ] **Step 2: Add the module singleton**
 
-At the end of `backend/auto_trader/core/candle_cache.py`, add:
+At the end of `backend/chartkar/core/candle_cache.py`, add:
 
 ```python
-from auto_trader.config import settings  # noqa: E402  (singleton at module load, mirrors tick_store)
+from chartkar.config import settings  # noqa: E402  (singleton at module load, mirrors tick_store)
 
 CANDLE_CACHE = CandleCache(settings.candle_db_path)
 ```
@@ -622,10 +622,10 @@ Expected: PASS.
 
 - [ ] **Step 5: Wire the cache into the `/api/candles` route**
 
-In `backend/auto_trader/api/app.py`, add to the core imports (near `from auto_trader.core.tick_store import TICK_STORE`):
+In `backend/chartkar/api/app.py`, add to the core imports (near `from chartkar.core.tick_store import TICK_STORE`):
 
 ```python
-from auto_trader.core.candle_cache import CANDLE_CACHE
+from chartkar.core.candle_cache import CANDLE_CACHE
 ```
 
 Replace the body of the `candles` route from `resolution = _parse_resolution(resolution)` through the `else:`/`get_recent_candles` block (the current lines ~799-825) with:
@@ -675,7 +675,7 @@ Expected: PASS — all existing tests (incl `test_parse_prices`, broker tests) p
 - [ ] **Step 7: Commit**
 
 ```bash
-git add backend/auto_trader/config.py backend/auto_trader/core/candle_cache.py backend/auto_trader/api/app.py backend/tests/test_candle_cache.py
+git add backend/chartkar/config.py backend/chartkar/core/candle_cache.py backend/chartkar/api/app.py backend/tests/test_candle_cache.py
 git commit -m "feat(cache): wire candle cache into /api/candles route"
 ```
 
@@ -683,7 +683,7 @@ git commit -m "feat(cache): wire candle cache into /api/candles route"
 
 ## Manual verification (after Task 4)
 
-1. Start the backend (`cd backend && .venv/bin/uvicorn auto_trader.api.app:app --reload`).
+1. Start the backend (`cd backend && .venv/bin/uvicorn chartkar.api.app:app --reload`).
 2. `curl 'http://localhost:8000/api/candles?epic=EURUSD&resolution=MINUTE_5&bars=200&broker=capital'` — first call hits the broker.
 3. In the chart UI, switch a symbol between timeframes and scroll back; confirm scroll-back pages and re-views are visibly faster on repeat.
 4. Confirm `backend/candle_history.db` was created and grows as windows are fetched.

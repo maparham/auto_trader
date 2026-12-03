@@ -5,8 +5,8 @@ import datetime as dt
 
 import pandas as pd
 
-from auto_trader.brokers import yahoo_earnings as ye
-from auto_trader.brokers.yahoo_earnings import Earnings, EarningsRegistry, merge_earnings
+from chartkar.brokers import yahoo_earnings as ye
+from chartkar.brokers.yahoo_earnings import Earnings, EarningsRegistry, merge_earnings
 
 
 class FakeTicker:

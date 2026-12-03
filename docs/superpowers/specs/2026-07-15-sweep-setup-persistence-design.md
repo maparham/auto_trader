@@ -48,7 +48,7 @@ period axes are cheap to re-create and their identity is less stable).
   `toggleRuleSweepAxis`: a recalled range wins; the existing heuristics
   (min/max from ParamSpec, or current-value-to-2x) remain the fallback for
   never-swept fields.
-- **Storage:** one flat key `auto-trader.sweepRanges` via the synced
+- **Storage:** one flat key `chartkar.sweepRanges` via the synced
   `save()`/`load()` in `lib/persist/core.ts` (same flavor as codedCfg, so no
   `DEVICE_LOCAL_FLAT_KEYS` entry is needed). Entries are LRU-capped at 300 so
   the map cannot grow unbounded.
@@ -56,8 +56,8 @@ period axes are cheap to re-create and their identity is less stable).
 ### 2. Persistent axis set
 
 - **Storage key:** per context, mirroring codedCfg's per-file keying to avoid
-  whole-store snapshot races: `auto-trader.sweepAxes.rules` and
-  `auto-trader.sweepAxes.coded.<filename>`, via synced `save()`.
+  whole-store snapshot races: `chartkar.sweepAxes.rules` and
+  `chartkar.sweepAxes.coded.<filename>`, via synced `save()`.
 - **Save:** whenever `sweepAxes` changes (write-through from the state
   setter), under the current context's key.
 - **Restore:** on modal open and on coded-file switch, load the context's

@@ -44,7 +44,7 @@ export function notify(title: string, body: string, onClick?: () => void, tag?: 
       const n = new Notification(title, {
         body,
         icon: "/favicon.svg",
-        tag: `auto-trader-alert-${tag ?? `${title}-${body}`}`,
+        tag: `chartkar-alert-${tag ?? `${title}-${body}`}`,
         ...(tag ? { renotify: true } : null),
       } as NotificationOptions);
       // Click the banner -> focus the trading tab (and let the caller navigate,

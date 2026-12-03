@@ -3,7 +3,7 @@ equity, and compute_metrics-compatible keys."""
 import datetime as dt
 from types import SimpleNamespace
 
-from auto_trader.engine.metrics import slice_window_metrics
+from chartkar.engine.metrics import slice_window_metrics
 
 
 def _t(entry_h: int, exit_h: int, pnl: float):

@@ -1,6 +1,6 @@
 import pytest
-from auto_trader.strategy.expr.errors import ExprError
-from auto_trader.strategy.expr.lexer import tokenize
+from chartkar.strategy.expr.errors import ExprError
+from chartkar.strategy.expr.lexer import tokenize
 
 
 def _types(src):

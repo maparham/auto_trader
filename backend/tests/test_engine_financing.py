@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle
-from auto_trader.engine.backtest import BacktestEngine
+from chartkar.core.models import Candle
+from chartkar.engine.backtest import BacktestEngine
 from tests.test_engine_costs import OpenLongOnce, bars
 
 

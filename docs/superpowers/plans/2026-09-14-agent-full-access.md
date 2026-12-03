@@ -4,7 +4,7 @@
 
 **Goal:** Let MCP agents see the live chart (screenshot + numeric state), control the view and indicators programmatically, and reach server-side TA / walk-forward / archives through direct MCP tools.
 
-**Architecture:** Two families. (1) New bridge action groups `chart.*` and `indicator.*` in `frontend/src/agent/` following the existing `drawing.*` provider-injection pattern; a new `ui_screenshot` MCP tool returns a real MCP image block. (2) New direct MCP tools in `backend/auto_trader/api/mcp_server.py` that call the app's own REST routes in-process via `httpx.ASGITransport` (full middleware, zero duplicated validation), plus one genuinely new REST route for named indicator series.
+**Architecture:** Two families. (1) New bridge action groups `chart.*` and `indicator.*` in `frontend/src/agent/` following the existing `drawing.*` provider-injection pattern; a new `ui_screenshot` MCP tool returns a real MCP image block. (2) New direct MCP tools in `backend/chartkar/api/mcp_server.py` that call the app's own REST routes in-process via `httpx.ASGITransport` (full middleware, zero duplicated validation), plus one genuinely new REST route for named indicator series.
 
 **Tech Stack:** TypeScript/React/klinecharts/vitest (frontend), FastAPI + `mcp` SDK (`MCPServer`, mcp>=2.0) + pytest (backend).
 
@@ -811,7 +811,7 @@ git commit -m "feat(agent): indicator.list/add/set/remove bridge actions"
 ### Task 5: `ui_screenshot` MCP tool (image content block)
 
 **Files:**
-- Modify: `backend/auto_trader/api/mcp_server.py`
+- Modify: `backend/chartkar/api/mcp_server.py`
 - Test: `backend/tests/test_mcp_screenshot.py`
 
 **Interfaces:**
@@ -827,7 +827,7 @@ import base64
 
 import pytest
 
-from auto_trader.api import mcp_server
+from chartkar.api import mcp_server
 
 
 class FakeHub:
@@ -865,7 +865,7 @@ async def test_ui_screenshot_returns_image_block(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_ui_screenshot_no_tab_is_friendly(monkeypatch):
-    from auto_trader.api.agent_bridge import NoTabError
+    from chartkar.api.agent_bridge import NoTabError
     monkeypatch.setattr(mcp_server, "HUB", FakeHub(exc=NoTabError("no UI session connected")))
     with pytest.raises(RuntimeError, match="no UI session"):
         await mcp_server.ui_screenshot()
@@ -916,7 +916,7 @@ Expected: PASS. Also run the existing mcp server tests: `python3 -m pytest tests
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/mcp_server.py backend/tests/test_mcp_screenshot.py
+git add backend/chartkar/api/mcp_server.py backend/tests/test_mcp_screenshot.py
 git commit -m "feat(mcp): ui_screenshot returns the focused chart as an image block"
 ```
 
@@ -925,8 +925,8 @@ git commit -m "feat(mcp): ui_screenshot returns the focused chart as an image bl
 ### Task 6: named indicator series seam + REST route
 
 **Files:**
-- Create: `backend/auto_trader/indicators/series_api.py`
-- Modify: `backend/auto_trader/api/routers/charts.py` (new route `GET /api/indicators/series`)
+- Create: `backend/chartkar/indicators/series_api.py`
+- Modify: `backend/chartkar/api/routers/charts.py` (new route `GET /api/indicators/series`)
 - Test: `backend/tests/test_indicator_series_api.py`
 
 **Interfaces:**
@@ -949,9 +949,9 @@ git commit -m "feat(mcp): ui_screenshot returns the focused chart as an image bl
 ```python
 import pytest
 
-from auto_trader.indicators.series_api import compute_indicator_series, valid_indicator_names
+from chartkar.indicators.series_api import compute_indicator_series, valid_indicator_names
 # Candle import: match what backend/tests' existing indicator tests import.
-from auto_trader.core.models import Candle  # adjust to the real module if different
+from chartkar.core.models import Candle  # adjust to the real module if different
 
 
 def mk_candles(n=50, start=1_700_000_000):
@@ -1001,7 +1001,7 @@ Expected: FAIL (module missing).
 
 - [ ] **Step 3: Implement**
 
-`backend/auto_trader/indicators/series_api.py`:
+`backend/chartkar/indicators/series_api.py`:
 
 ```python
 """Named indicator series for agents: 'RSI(14) on these candles' without
@@ -1093,7 +1093,7 @@ Expected: PASS. Also run the charts router tests if any exist (`python3 -m pytes
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/indicators/series_api.py backend/auto_trader/api/routers/charts.py backend/tests/test_indicator_series_api.py
+git add backend/chartkar/indicators/series_api.py backend/chartkar/api/routers/charts.py backend/tests/test_indicator_series_api.py
 git commit -m "feat(api): named indicator series endpoint over the registry"
 ```
 
@@ -1102,8 +1102,8 @@ git commit -m "feat(api): named indicator series endpoint over the registry"
 ### Task 7: direct MCP tools `ta_candles` + `ta_indicator_series`
 
 **Files:**
-- Modify: `backend/auto_trader/api/mcp_server.py`
-- Modify: `backend/auto_trader/api/app.py` (call `mcp_server.configure_direct_tools(app)` after the app is built)
+- Modify: `backend/chartkar/api/mcp_server.py`
+- Modify: `backend/chartkar/api/app.py` (call `mcp_server.configure_direct_tools(app)` after the app is built)
 - Test: `backend/tests/test_mcp_direct_tools.py`
 
 **Interfaces:**
@@ -1125,7 +1125,7 @@ git commit -m "feat(api): named indicator series endpoint over the registry"
 import pytest
 from fastapi import FastAPI
 
-from auto_trader.api import mcp_server
+from chartkar.api import mcp_server
 
 
 def tiny_app():
@@ -1234,7 +1234,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/mcp_server.py backend/auto_trader/api/app.py backend/tests/test_mcp_direct_tools.py
+git add backend/chartkar/api/mcp_server.py backend/chartkar/api/app.py backend/tests/test_mcp_direct_tools.py
 git commit -m "feat(mcp): direct ta_candles and ta_indicator_series tools"
 ```
 
@@ -1243,7 +1243,7 @@ git commit -m "feat(mcp): direct ta_candles and ta_indicator_series tools"
 ### Task 8: direct MCP tools for pattern search/scan
 
 **Files:**
-- Modify: `backend/auto_trader/api/mcp_server.py`
+- Modify: `backend/chartkar/api/mcp_server.py`
 - Test: extend `backend/tests/test_mcp_direct_tools.py`
 
 **Interfaces:**
@@ -1339,7 +1339,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/mcp_server.py backend/tests/test_mcp_direct_tools.py
+git add backend/chartkar/api/mcp_server.py backend/tests/test_mcp_direct_tools.py
 git commit -m "feat(mcp): direct pattern search/scan/families tools"
 ```
 
@@ -1348,7 +1348,7 @@ git commit -m "feat(mcp): direct pattern search/scan/families tools"
 ### Task 9: walk-forward + archive direct MCP tools
 
 **Files:**
-- Modify: `backend/auto_trader/api/mcp_server.py`
+- Modify: `backend/chartkar/api/mcp_server.py`
 - Test: extend `backend/tests/test_mcp_direct_tools.py`
 
 **Interfaces:**
@@ -1459,7 +1459,7 @@ async def run_get(kind: str, run_id: str) -> object:
     return await _api_get(f"{base}/{run_id}", {})
 ```
 
-Verify the backtest and sweep archive paths against `routers/backtest.py:653-730` (`grep -n "archive" backend/auto_trader/api/routers/backtest.py`) and fix `_ARCHIVES` to the real paths before committing.
+Verify the backtest and sweep archive paths against `routers/backtest.py:653-730` (`grep -n "archive" backend/chartkar/api/routers/backtest.py`) and fix `_ARCHIVES` to the real paths before committing.
 
 - [ ] **Step 4: Run tests**
 
@@ -1469,7 +1469,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/mcp_server.py backend/tests/test_mcp_direct_tools.py
+git add backend/chartkar/api/mcp_server.py backend/tests/test_mcp_direct_tools.py
 git commit -m "feat(mcp): walk-forward and run-archive direct tools"
 ```
 

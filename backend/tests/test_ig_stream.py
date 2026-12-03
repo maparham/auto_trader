@@ -9,10 +9,10 @@ import asyncio
 
 import pytest
 
-from auto_trader.brokers import ig_stream
-from auto_trader.brokers.capital_stream import StreamFatalError
-from auto_trader.brokers.ig_stream import _Aggregator, _source_scale, streamable
-from auto_trader.core.models import Resolution
+from chartkar.brokers import ig_stream
+from chartkar.brokers.capital_stream import StreamFatalError
+from chartkar.brokers.ig_stream import _Aggregator, _source_scale, streamable
+from chartkar.core.models import Resolution
 
 
 class _FakeUpdate:

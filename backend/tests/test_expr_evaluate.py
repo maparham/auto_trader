@@ -2,9 +2,9 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.strategy.expr.evaluate import _cmp_vals, compile_row, series_of
-from auto_trader.strategy.expr.parser import parse
+from chartkar.core.models import Candle
+from chartkar.strategy.expr.evaluate import _cmp_vals, compile_row, series_of
+from chartkar.strategy.expr.parser import parse
 
 
 def _bars(ohlc):
@@ -231,8 +231,8 @@ def test_count_dynamic_window_entry_price_condition():
 
 
 def test_strategy_passes_entry_index():
-    from auto_trader.strategy.base import Context
-    from auto_trader.strategy.expr.strategy import ExprRuleStrategy
+    from chartkar.strategy.base import Context
+    from chartkar.strategy.expr.strategy import ExprRuleStrategy
     candles = _bars([(10, 11), (11, 12), (12, 11), (11, 10), (10, 9)])
     exit_row = compile_row(parse("count(bearish(candle), barsSinceEntry) >= 3"), candles, "MINUTE_5", {})
     strat = ExprRuleStrategy([], [exit_row], [], [], quantity=1.0)
@@ -251,8 +251,8 @@ def test_strategy_epochs_fast_path_matches_legacy():
     """The optional epoch array changes nothing: gate decisions and
     barsSinceEntry indices are identical to the per-bar datetime math, at every
     bar and with an entry time between bars (bisect tie-breaking)."""
-    from auto_trader.strategy.base import Context
-    from auto_trader.strategy.expr.strategy import ExprRuleStrategy
+    from chartkar.strategy.base import Context
+    from chartkar.strategy.expr.strategy import ExprRuleStrategy
     candles = _bars([(10, 11), (11, 12), (12, 11), (11, 10), (10, 9), (9, 12)])
     epochs = [c.time.timestamp() for c in candles]
 
@@ -338,8 +338,8 @@ def test_hoist_reproduces_the_field_paths_wrapper_nesting():
     `_apply_field_to_candle` already produces for `candle@4H[-1].close`, so a
     pinned-and-offset pattern means align-then-shift-by-base-bar exactly like
     every other operand in the engine."""
-    from auto_trader.strategy.expr import nodes as N
-    from auto_trader.strategy.expr.evaluate import _apply_field_to_candle, _hoist_predicate
+    from chartkar.strategy.expr import nodes as N
+    from chartkar.strategy.expr.evaluate import _apply_field_to_candle, _hoist_predicate
 
     def shape(node):
         if isinstance(node, N.Offset):
@@ -388,7 +388,7 @@ def test_pattern_predicate_in_count_uses_the_per_bar_path():
 def test_pattern_detector_runs_once_per_condition_node(monkeypatch):
     """The per-bar path memoizes the pattern series per condition node; without
     the cache the 24-condition sweep re-runs for every bar (O(n^2))."""
-    from auto_trader.strategy.expr import evaluate as ev
+    from chartkar.strategy.expr import evaluate as ev
 
     calls = []
     real = ev.pattern_series
@@ -455,7 +455,7 @@ def test_count_equality_fires_only_on_the_exact_count():
 
 def test_atr_percent_is_atr_over_close_times_100():
     candles = _bars([(1.0, 2.0), (2.0, 3.0), (3.0, 2.5), (2.5, 4.0), (4.0, 3.0)])
-    from auto_trader.strategy.expr.evaluate import _indicator_raw
+    from chartkar.strategy.expr.evaluate import _indicator_raw
     atr = _indicator_raw("ATR", [2.0], candles)
     atrp = _indicator_raw("ATR%", [2.0], candles)
     for a, p, c in zip(atr, atrp, candles):

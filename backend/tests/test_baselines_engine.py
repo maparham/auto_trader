@@ -4,9 +4,9 @@ the first tradeable bar (no indicator warmup), and a Hold-shaped request
 it to the end of the window."""
 from fastapi.testclient import TestClient
 
-from auto_trader.api.app import app
-from auto_trader.api.baselines import hold_request, null_request
-from auto_trader.api.schemas import ExprBacktestRequest
+from chartkar.api.app import app
+from chartkar.api.baselines import hold_request, null_request
+from chartkar.api.schemas import ExprBacktestRequest
 
 client = TestClient(app)
 

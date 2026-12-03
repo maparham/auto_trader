@@ -1,6 +1,6 @@
 # Build context is the repo root, so keep everything the compute image does not
 # need out of the upload. Do NOT ignore anything under backend/ that the
-# Dockerfile COPYs (auto_trader, strategies, pyproject.toml, uv.lock).
+# Dockerfile COPYs (chartkar, strategies, pyproject.toml, uv.lock).
 .git
 .claude
 .superpowers

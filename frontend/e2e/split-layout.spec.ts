@@ -70,7 +70,7 @@ test("split layout cells have independent drawings", async ({ page }) => {
     page.evaluate(() => {
       const out: Record<string, number> = {};
       for (const k of Object.keys(localStorage)) {
-        const m = k.match(/^auto-trader\.(tab\..+?)\.drawings\./);
+        const m = k.match(/^chartkar\.(tab\..+?)\.drawings\./);
         if (m) out[m[1]] = (JSON.parse(localStorage.getItem(k) || "[]") as unknown[]).length;
       }
       return out;

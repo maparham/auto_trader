@@ -57,7 +57,7 @@ The flag lives on the `ChartImp` instance as `chart._scalePriceOnly` (boolean).
   pattern: add `loadScalePriceOnly(scope): boolean` (default `true`) and
   `saveScalePriceOnly(scope, value)` under suffix `scalePriceOnly`.
 - Cloned layouts carry the setting automatically: `copyScopeContent` deep-copies
-  every `auto-trader.<scope>.*` key by prefix scan, and the new key lives under
+  every `chartkar.<scope>.*` key by prefix scan, and the new key lives under
   that prefix — no code change needed there.
 - Symbol templates intentionally do NOT carry it. A template captures an explicit
   field list (indicators/configs/drawings/avwap); scale-price-only is a per-cell

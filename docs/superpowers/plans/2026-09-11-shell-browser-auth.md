@@ -24,12 +24,12 @@
 ### Task 1: Backend endpoint `POST /api/auth/shell-token`
 
 **Files:**
-- Create: `backend/auto_trader/api/routers/shell_auth.py`
-- Modify: `backend/auto_trader/api/app.py` (router import + registration loop, around line 224)
+- Create: `backend/chartkar/api/routers/shell_auth.py`
+- Modify: `backend/chartkar/api/app.py` (router import + registration loop, around line 224)
 - Test: `backend/tests/test_shell_auth.py`
 
 **Interfaces:**
-- Consumes: `auto_trader.api.deps.current_user` (FastAPI dependency returning the verified user id string), `tests.clerk_fake.install(monkeypatch)` + `clerk_fake.make_token(sub=...)` for authed test requests.
+- Consumes: `chartkar.api.deps.current_user` (FastAPI dependency returning the verified user id string), `tests.clerk_fake.install(monkeypatch)` + `clerk_fake.make_token(sub=...)` for authed test requests.
 - Produces: `POST /api/auth/shell-token` returning `{"token": "<sign-in token>"}` on 200; 503 when `CLERK_SECRET_KEY` unset; 502 on Clerk failure; 401 unauthenticated (middleware). Task 3's frontend component calls this route.
 
 - [ ] **Step 1: Write the failing tests**
@@ -46,8 +46,8 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from auto_trader.api.app import app
-from auto_trader.api.routers import shell_auth
+from chartkar.api.app import app
+from chartkar.api.routers import shell_auth
 from tests import clerk_fake
 
 
@@ -122,7 +122,7 @@ Expected: FAIL with `ImportError` (no module `shell_auth`).
 
 - [ ] **Step 3: Implement the router**
 
-Create `backend/auto_trader/api/routers/shell_auth.py`:
+Create `backend/chartkar/api/routers/shell_auth.py`:
 
 ```python
 """Mint a Clerk sign-in token for the Tauri shell's browser-auth handoff.
@@ -188,7 +188,7 @@ async def shell_token(user_id: str = Depends(current_user)) -> dict:
     return {"token": token}
 ```
 
-In `backend/auto_trader/api/app.py`, add `shell_auth` to the routers import (it sits next to the existing `from .routers import ...` line) and append it to the `for _module in (...)` registration tuple.
+In `backend/chartkar/api/app.py`, add `shell_auth` to the routers import (it sits next to the existing `from .routers import ...` line) and append it to the `for _module in (...)` registration tuple.
 
 - [ ] **Step 4: Run to verify pass**
 
@@ -198,7 +198,7 @@ Expected: 5 passed.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/routers/shell_auth.py backend/auto_trader/api/app.py backend/tests/test_shell_auth.py
+git add backend/chartkar/api/routers/shell_auth.py backend/chartkar/api/app.py backend/tests/test_shell_auth.py
 git commit -m "feat(auth): mint Clerk sign-in tokens for the shell handoff"
 ```
 
@@ -441,8 +441,8 @@ export default function ShellAuthHandoff({ params }: { params: ShellAuthParams }
     <div style={{ display: "grid", placeItems: "center", minHeight: "100vh" }}>
       <div style={{ textAlign: "center", maxWidth: 420 }}>
         {error
-          ? `Handoff failed: ${error}. Close this tab and click the sign-in button in Auto Trader again.`
-          : "Signing in to Auto Trader..."}
+          ? `Handoff failed: ${error}. Close this tab and click the sign-in button in Chartkar again.`
+          : "Signing in to Chartkar..."}
       </div>
     </div>
   );
@@ -770,9 +770,9 @@ const DEADLINE: Duration = Duration::from_secs(120);
 const POLL: Duration = Duration::from_millis(100);
 
 const RESPONSE_OK: &str = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nConnection: close\r\n\r\n\
-<!doctype html><meta charset=\"utf-8\"><title>Auto Trader</title>\
+<!doctype html><meta charset=\"utf-8\"><title>Chartkar</title>\
 <body style=\"font:14px -apple-system,sans-serif;display:grid;place-items:center;height:100vh\">\
-Signed in. You can close this tab and return to Auto Trader.</body>";
+Signed in. You can close this tab and return to Chartkar.</body>";
 
 const RESPONSE_FORBIDDEN: &str = "HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\nforbidden";
 

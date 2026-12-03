@@ -2,10 +2,10 @@
 import json
 import pathlib
 
-from auto_trader.indicators.alert_specs import ALERT_SPECS
-from auto_trader.indicators.registry import event_outputs, resolve_instances
-from auto_trader.strategy.expr import nodes as N
-from auto_trader.strategy.expr.parser import parse
+from chartkar.indicators.alert_specs import ALERT_SPECS
+from chartkar.indicators.registry import event_outputs, resolve_instances
+from chartkar.strategy.expr import nodes as N
+from chartkar.strategy.expr.parser import parse
 
 CORPUS = json.loads(
     (pathlib.Path(__file__).parents[2] / "frontend/src/lib/expr/corpus.json").read_text()

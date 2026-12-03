@@ -74,7 +74,7 @@ describe("backtestPresets storage", () => {
   // interrupted rename, a hand-edited file) is re-stamped from the key on read.
   it("re-stamps name from the record key when the two disagree", () => {
     localStorage.setItem(
-      "auto-trader.backtestPresets.v3",
+      "chartkar.backtestPresets.v3",
       JSON.stringify({ A: { ...make("B"), name: "B" } }),
     );
     expect(loadPresets().A.name).toBe("A");
@@ -82,7 +82,7 @@ describe("backtestPresets storage", () => {
 
   it("ignores the abandoned v2 key", () => {
     localStorage.setItem(
-      "auto-trader.backtestPresets.v2",
+      "chartkar.backtestPresets.v2",
       JSON.stringify({ Legacy: defaultBacktestConfig() }),
     );
     expect(loadPresets()).toEqual({});

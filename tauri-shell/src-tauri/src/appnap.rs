@@ -7,7 +7,7 @@ pub fn hold_activity_assertion() {
     use objc2_foundation::{NSActivityOptions, NSProcessInfo, NSString};
 
     let info = NSProcessInfo::processInfo();
-    let reason = NSString::from_str("auto_trader live engine runs while hidden");
+    let reason = NSString::from_str("chartkar live engine runs while hidden");
     let options = NSActivityOptions::UserInitiated
         | NSActivityOptions::IdleSystemSleepDisabled
         | NSActivityOptions::LatencyCritical;

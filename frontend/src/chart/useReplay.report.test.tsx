@@ -82,7 +82,7 @@ const TRADED: ReplayLedgerState = {
 
 const SCOPE = "tab1.cellReport";
 const EPIC = "US100";
-const REPLAY_KEY = "auto-trader.replaySessions";
+const REPLAY_KEY = "chartkar.replaySessions";
 
 function seedSession(over: Partial<ReplaySessionRecord>): void {
   const rec: ReplaySessionRecord = {

@@ -85,12 +85,12 @@ the data in hand, so B is both cheaper and cleaner.
 
 Add a nullable exact exit time (epoch seconds) that rides alongside `exit_time`:
 
-- `Trade` dataclass (`backend/auto_trader/core/models.py`): add
+- `Trade` dataclass (`backend/chartkar/core/models.py`): add
   `exit_time_exact: int | None = None` (or a `datetime | None`; match the
   surrounding field types and convert at serialization, same as `exit_time`).
-- `TradeDTO` (`backend/auto_trader/api/schemas.py`): add
+- `TradeDTO` (`backend/chartkar/api/schemas.py`): add
   `exit_time_exact: int | None = None`.
-- Router serialization (`backend/auto_trader/api/routers/backtest.py`, the
+- Router serialization (`backend/chartkar/api/routers/backtest.py`, the
   `TradeDTO(...)` block ~line 322): pass it through, converting with the same
   `_ts` helper used for `exit_time`.
 - Run store: it serializes the trade DTO, so the field persists automatically.

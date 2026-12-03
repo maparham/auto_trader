@@ -1,7 +1,7 @@
 # Local MT5 broker over the terminal's built-in MCP server
 
 **Date:** 2026-09-23
-**Status:** Phases 1 and 2 implemented (`backend/auto_trader/brokers/mt5_mcp.py`). Reads and live ticks verified live; dealing paths are unit-tested only.
+**Status:** Phases 1 and 2 implemented (`backend/chartkar/brokers/mt5_mcp.py`). Reads and live ticks verified live; dealing paths are unit-tested only.
 **Supersedes:** the transport in [2026-07-11-mt5-selfhosted-http-broker-design.md](2026-07-11-mt5-selfhosted-http-broker-design.md); the custom REST bridge is dropped. Its goal of leaving MetaApi is dropped too (2026-09-24): MetaApi `mt5` stays permanently beside `mt5-self`.
 
 ## What changed

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from auto_trader.core.models import Fill, Side, Signal, Trade
-from auto_trader.strategy.base import Context
+from chartkar.core.models import Fill, Side, Signal, Trade
+from chartkar.strategy.base import Context
 
 
 def test_signal_has_leg_defaulting_long():

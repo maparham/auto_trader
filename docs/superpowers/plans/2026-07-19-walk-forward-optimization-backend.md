@@ -14,7 +14,7 @@
 - No em dashes in any end-user-facing copy (code comments/commits are fine, but avoid them anyway).
 - Worker modules (`sweep_worker.py`, new `wfo_worker.py`) must import no FastAPI app/deps and do zero network (spawn-safe, macOS has no fork).
 - All new metric/scoring code returns `None` for ill-conditioned cases, never raises (matches `engine/metrics.py` convention).
-- Backend dir: `/Users/mahmoudparham/auto_trader/backend`. Run tests from there: `python -m pytest tests/<file> -v` (pytest>=8.3 configured in pyproject.toml).
+- Backend dir: `/Users/mahmoudparham/projects/chartkar/backend`. Run tests from there: `python -m pytest tests/<file> -v` (pytest>=8.3 configured in pyproject.toml).
 - DTOs use camelCase field names (matches existing `schemas.py`); internal Python uses snake_case.
 - v1 eval mode is sliced-only for the grid phase (exact OOS tests always); `evalMode` enum reserves `"exact"` but submitting it returns 422 "not yet supported".
 - Commit after every task with a `feat(wfo):`/`refactor(wfo):` prefix and the standard Claude trailer.
@@ -23,21 +23,21 @@
 
 | File | Responsibility |
 |---|---|
-| `backend/auto_trader/strategy/coded.py` (modify) | Accept an externally-owned indicator cache |
-| `backend/auto_trader/api/sweep_apply.py` (modify) | Plumb `indicator_cache` into `run_coded_sync` |
-| `backend/auto_trader/api/sweep_worker.py` (modify) | Worker-level indicator cache; extract `execute_combo` |
-| `backend/auto_trader/engine/metrics.py` (modify) | `slice_window_metrics` (sub-window full metrics) |
-| `backend/auto_trader/engine/plateau.py` (new) | Neighborhood plateau scoring (port of `frontend/src/lib/sweepPlateau.ts`) |
-| `backend/auto_trader/api/wfo_plan.py` (new) | Span parsing + fold schedule math (pure) |
-| `backend/auto_trader/engine/stability.py` (new) | Parameter stability + robustness score |
-| `backend/auto_trader/api/wfo_select.py` (new) | Per-fold objective scoring + selection |
-| `backend/auto_trader/api/wfo_stitch.py` (new) | OOS stitching, WFE, aggregate robustness block |
-| `backend/auto_trader/api/schemas.py` (modify) | `WalkForwardDTO` + friends, `BacktestRequest.walkforward` |
-| `backend/auto_trader/api/wfo_worker.py` (new) | Pool worker: grid combo (sliced folds) + exact test runs |
-| `backend/auto_trader/api/wfo_jobs.py` (new) | `WfoJobManager` orchestrator (phases, progress, cancel) |
-| `backend/auto_trader/core/wfo_store.py` (new) | Persistence, `backtest_wfo.db` |
-| `backend/auto_trader/config.py` (modify) | `wfo_db_path` setting |
-| `backend/auto_trader/api/routers/backtest.py` (modify) | Submit/status/cancel/fold/archive endpoints |
+| `backend/chartkar/strategy/coded.py` (modify) | Accept an externally-owned indicator cache |
+| `backend/chartkar/api/sweep_apply.py` (modify) | Plumb `indicator_cache` into `run_coded_sync` |
+| `backend/chartkar/api/sweep_worker.py` (modify) | Worker-level indicator cache; extract `execute_combo` |
+| `backend/chartkar/engine/metrics.py` (modify) | `slice_window_metrics` (sub-window full metrics) |
+| `backend/chartkar/engine/plateau.py` (new) | Neighborhood plateau scoring (port of `frontend/src/lib/sweepPlateau.ts`) |
+| `backend/chartkar/api/wfo_plan.py` (new) | Span parsing + fold schedule math (pure) |
+| `backend/chartkar/engine/stability.py` (new) | Parameter stability + robustness score |
+| `backend/chartkar/api/wfo_select.py` (new) | Per-fold objective scoring + selection |
+| `backend/chartkar/api/wfo_stitch.py` (new) | OOS stitching, WFE, aggregate robustness block |
+| `backend/chartkar/api/schemas.py` (modify) | `WalkForwardDTO` + friends, `BacktestRequest.walkforward` |
+| `backend/chartkar/api/wfo_worker.py` (new) | Pool worker: grid combo (sliced folds) + exact test runs |
+| `backend/chartkar/api/wfo_jobs.py` (new) | `WfoJobManager` orchestrator (phases, progress, cancel) |
+| `backend/chartkar/core/wfo_store.py` (new) | Persistence, `backtest_wfo.db` |
+| `backend/chartkar/config.py` (modify) | `wfo_db_path` setting |
+| `backend/chartkar/api/routers/backtest.py` (modify) | Submit/status/cancel/fold/archive endpoints |
 
 ---
 
@@ -46,9 +46,9 @@
 Today every sweep combo rebuilds `CodedStrategy`, so every indicator series recomputes per combo. Candles are fixed for a whole job, so a worker-process-level cache keyed by candle identity makes repeat indicator computation free. This speeds up ordinary sweeps too and is independent of everything else.
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/coded.py` (class `CodedStrategy`, ~line 341: `__init__` builds `self._cache = {}` today)
-- Modify: `backend/auto_trader/api/sweep_apply.py:170` (`run_coded_sync`)
-- Modify: `backend/auto_trader/api/sweep_worker.py`
+- Modify: `backend/chartkar/strategy/coded.py` (class `CodedStrategy`, ~line 341: `__init__` builds `self._cache = {}` today)
+- Modify: `backend/chartkar/api/sweep_apply.py:170` (`run_coded_sync`)
+- Modify: `backend/chartkar/api/sweep_worker.py`
 - Test: `backend/tests/test_wfo_indicator_cache.py`
 
 **Interfaces:**
@@ -61,8 +61,8 @@ Today every sweep combo rebuilds `CodedStrategy`, so every indicator series reco
 reused across instances, and truncated candle lists get separate caches."""
 import datetime as dt
 
-from auto_trader.core.models import Candle
-from auto_trader.api import sweep_worker
+from chartkar.core.models import Candle
+from chartkar.api import sweep_worker
 
 
 def _candles(n: int) -> list[Candle]:
@@ -89,8 +89,8 @@ def test_cache_key_distinguishes_truncated_candles():
 
 
 def test_coded_strategy_uses_external_cache(tmp_path, monkeypatch):
-    from auto_trader.strategy import loader
-    from auto_trader.strategy.coded import CodedStrategy
+    from chartkar.strategy import loader
+    from chartkar.strategy.coded import CodedStrategy
 
     (tmp_path / "s.py").write_text(
         "meta = {'name': 's', 'params': []}\n"
@@ -105,7 +105,7 @@ def test_coded_strategy_uses_external_cache(tmp_path, monkeypatch):
                        htf_candles={}, base_timeframe="HOUR", params={},
                        indicator_cache=shared)
     # Drive one series computation through the public cache mechanism.
-    from auto_trader.indicators.core import ema_series
+    from chartkar.indicators.core import ema_series
     s1_series = s1.indicator_cache
     assert s1_series is shared
     shared["EMA_5"] = ema_series([c.close for c in candles], 5)
@@ -118,7 +118,7 @@ def test_coded_strategy_uses_external_cache(tmp_path, monkeypatch):
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_wfo_indicator_cache.py -v`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_wfo_indicator_cache.py -v`
 Expected: FAIL with `AttributeError: module ... has no attribute 'indicator_cache_key'` (and the second test fails on the unknown `indicator_cache=` kwarg).
 
 - [ ] **Step 3: Implement**
@@ -180,7 +180,7 @@ Expected: all PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/coded.py backend/auto_trader/api/sweep_apply.py backend/auto_trader/api/sweep_worker.py backend/tests/test_wfo_indicator_cache.py
+git add backend/chartkar/strategy/coded.py backend/chartkar/api/sweep_apply.py backend/chartkar/api/sweep_worker.py backend/tests/test_wfo_indicator_cache.py
 git commit -m "perf(sweep): worker-level indicator cache for coded strategies"
 ```
 
@@ -191,7 +191,7 @@ git commit -m "perf(sweep): worker-level indicator cache for coded strategies"
 Full sweep-grade metrics for one arbitrary sub-window of a continuous run. This is the sliced-eval primitive: trades attributed by entry time, equity rebased so risk metrics are window-local.
 
 **Files:**
-- Modify: `backend/auto_trader/engine/metrics.py`
+- Modify: `backend/chartkar/engine/metrics.py`
 - Test: `backend/tests/test_metrics_slice_window.py`
 
 **Interfaces:**
@@ -205,7 +205,7 @@ equity, and compute_metrics-compatible keys."""
 import datetime as dt
 from types import SimpleNamespace
 
-from auto_trader.engine.metrics import slice_window_metrics
+from chartkar.engine.metrics import slice_window_metrics
 
 
 def _t(entry_h: int, exit_h: int, pnl: float):
@@ -306,7 +306,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/engine/metrics.py backend/tests/test_metrics_slice_window.py
+git add backend/chartkar/engine/metrics.py backend/tests/test_metrics_slice_window.py
 git commit -m "feat(wfo): slice_window_metrics for sub-window full metrics"
 ```
 
@@ -317,7 +317,7 @@ git commit -m "feat(wfo): slice_window_metrics for sub-window full metrics"
 Port `frontend/src/lib/sweepPlateau.ts` semantics: `plateau_score = min(own, median(own + neighbors))`, neighbors at Chebyshev distance 1 on range axes and exact match on list axes. The backend version scores an arbitrary values list so any objective (not just net_pnl) can drive it.
 
 **Files:**
-- Create: `backend/auto_trader/engine/plateau.py`
+- Create: `backend/chartkar/engine/plateau.py`
 - Test: `backend/tests/test_plateau.py`
 
 **Interfaces:**
@@ -328,7 +328,7 @@ Port `frontend/src/lib/sweepPlateau.ts` semantics: `plateau_score = min(own, med
 
 ```python
 """Backend plateau scoring mirrors frontend lib/sweepPlateau.ts semantics."""
-from auto_trader.engine.plateau import with_plateau
+from chartkar.engine.plateau import with_plateau
 
 AXES = [{"kind": "range", "targets": ["param:fast"]}]
 
@@ -387,9 +387,9 @@ def test_no_range_axes_yields_none_scores():
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `python -m pytest tests/test_plateau.py -v`
-Expected: FAIL with `ModuleNotFoundError: No module named 'auto_trader.engine.plateau'`.
+Expected: FAIL with `ModuleNotFoundError: No module named 'chartkar.engine.plateau'`.
 
-- [ ] **Step 3: Implement `backend/auto_trader/engine/plateau.py`**
+- [ ] **Step 3: Implement `backend/chartkar/engine/plateau.py`**
 
 ```python
 """Neighborhood plateau scoring over a sweep-style combo grid. The best cell in
@@ -469,7 +469,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/engine/plateau.py backend/tests/test_plateau.py
+git add backend/chartkar/engine/plateau.py backend/tests/test_plateau.py
 git commit -m "feat(wfo): backend plateau scoring (port of sweepPlateau.ts)"
 ```
 
@@ -480,7 +480,7 @@ git commit -m "feat(wfo): backend plateau scoring (port of sweepPlateau.ts)"
 Pure schedule math: span tokens to seconds, fold tiling anchored at the range end walking backwards, rolling and anchored modes, feasibility errors.
 
 **Files:**
-- Create: `backend/auto_trader/api/wfo_plan.py`
+- Create: `backend/chartkar/api/wfo_plan.py`
 - Test: `backend/tests/test_wfo_plan.py`
 
 **Interfaces:**
@@ -496,7 +496,7 @@ Pure schedule math: span tokens to seconds, fold tiling anchored at the range en
 """Fold planning: backwards tiling from the range end, rolling and anchored."""
 import pytest
 
-from auto_trader.api.wfo_plan import Fold, WfoPlanError, parse_span, plan
+from chartkar.api.wfo_plan import Fold, WfoPlanError, parse_span, plan
 
 D = 86400
 
@@ -546,7 +546,7 @@ def test_too_few_folds_raises():
 Run: `python -m pytest tests/test_wfo_plan.py -v`
 Expected: FAIL with `ModuleNotFoundError`.
 
-- [ ] **Step 3: Implement `backend/auto_trader/api/wfo_plan.py`**
+- [ ] **Step 3: Implement `backend/chartkar/api/wfo_plan.py`**
 
 ```python
 """Walk-forward fold planning: pure schedule math, no I/O. Folds anchor to the
@@ -617,7 +617,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/wfo_plan.py backend/tests/test_wfo_plan.py
+git add backend/chartkar/api/wfo_plan.py backend/tests/test_wfo_plan.py
 git commit -m "feat(wfo): fold schedule planner"
 ```
 
@@ -626,7 +626,7 @@ git commit -m "feat(wfo): fold schedule planner"
 ### Task 5: `engine/stability.py` parameter stability + robustness score
 
 **Files:**
-- Create: `backend/auto_trader/engine/stability.py`
+- Create: `backend/chartkar/engine/stability.py`
 - Test: `backend/tests/test_stability.py`
 
 **Interfaces:**
@@ -639,7 +639,7 @@ git commit -m "feat(wfo): fold schedule planner"
 
 ```python
 """Parameter stability across folds and the composite robustness score."""
-from auto_trader.engine.stability import parameter_stability, robustness_score
+from chartkar.engine.stability import parameter_stability, robustness_score
 
 AXES = [{"kind": "range", "targets": ["param:fast"], "values": [5, 10, 15, 20]}]
 
@@ -689,7 +689,7 @@ def test_robustness_score_bounds_and_penalty():
 Run: `python -m pytest tests/test_stability.py -v`
 Expected: FAIL with `ModuleNotFoundError`.
 
-- [ ] **Step 3: Implement `backend/auto_trader/engine/stability.py`**
+- [ ] **Step 3: Implement `backend/chartkar/engine/stability.py`**
 
 ```python
 """Parameter stability across walk-forward folds, and the composite robustness
@@ -800,7 +800,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/engine/stability.py backend/tests/test_stability.py
+git add backend/chartkar/engine/stability.py backend/tests/test_stability.py
 git commit -m "feat(wfo): parameter stability and robustness score"
 ```
 
@@ -809,7 +809,7 @@ git commit -m "feat(wfo): parameter stability and robustness score"
 ### Task 6: `api/wfo_select.py` per-fold selection
 
 **Files:**
-- Create: `backend/auto_trader/api/wfo_select.py`
+- Create: `backend/chartkar/api/wfo_select.py`
 - Test: `backend/tests/test_wfo_select.py`
 
 **Interfaces:**
@@ -823,7 +823,7 @@ git commit -m "feat(wfo): parameter stability and robustness score"
 
 ```python
 """Per-fold combo selection: objective evaluation, best vs plateau, breadth."""
-from auto_trader.api.wfo_select import objective_values, plateau_breadth, select_fold
+from chartkar.api.wfo_select import objective_values, plateau_breadth, select_fold
 
 AXES = [{"kind": "range", "targets": ["param:fast"], "values": [5, 10, 15]}]
 
@@ -885,7 +885,7 @@ def test_plateau_breadth():
 Run: `python -m pytest tests/test_wfo_select.py -v`
 Expected: FAIL with `ModuleNotFoundError`.
 
-- [ ] **Step 3: Implement `backend/auto_trader/api/wfo_select.py`**
+- [ ] **Step 3: Implement `backend/chartkar/api/wfo_select.py`**
 
 ```python
 """Per-fold combo selection for walk-forward optimization. Pure functions over
@@ -894,7 +894,7 @@ from __future__ import annotations
 
 from statistics import pstdev
 
-from auto_trader.engine.plateau import with_plateau
+from chartkar.engine.plateau import with_plateau
 
 
 def _mean(xs):
@@ -979,7 +979,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/wfo_select.py backend/tests/test_wfo_select.py
+git add backend/chartkar/api/wfo_select.py backend/tests/test_wfo_select.py
 git commit -m "feat(wfo): per-fold objective evaluation and selection"
 ```
 
@@ -988,7 +988,7 @@ git commit -m "feat(wfo): per-fold objective evaluation and selection"
 ### Task 7: `api/wfo_stitch.py` stitching, WFE, aggregates
 
 **Files:**
-- Create: `backend/auto_trader/api/wfo_stitch.py`
+- Create: `backend/chartkar/api/wfo_stitch.py`
 - Test: `backend/tests/test_wfo_stitch.py`
 
 **Interfaces:**
@@ -1005,7 +1005,7 @@ git commit -m "feat(wfo): per-fold objective evaluation and selection"
 """OOS stitching, walk-forward efficiency, and the aggregate robustness block."""
 import datetime as dt
 
-from auto_trader.api.wfo_stitch import aggregate, annualized_rate, fold_wfe, stitch
+from chartkar.api.wfo_stitch import aggregate, annualized_rate, fold_wfe, stitch
 
 YEAR = 31_557_600
 
@@ -1067,7 +1067,7 @@ def test_aggregate_block():
 Run: `python -m pytest tests/test_wfo_stitch.py -v`
 Expected: FAIL with `ModuleNotFoundError`.
 
-- [ ] **Step 3: Implement `backend/auto_trader/api/wfo_stitch.py`**
+- [ ] **Step 3: Implement `backend/chartkar/api/wfo_stitch.py`**
 
 ```python
 """Stitch per-fold out-of-sample test runs into one OOS record, compute
@@ -1078,8 +1078,8 @@ import datetime as dt
 from statistics import median
 from types import SimpleNamespace
 
-from auto_trader.engine.metrics import compute_metrics
-from auto_trader.engine.stability import robustness_score
+from chartkar.engine.metrics import compute_metrics
+from chartkar.engine.stability import robustness_score
 
 _YEAR = 31_557_600
 
@@ -1177,7 +1177,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/wfo_stitch.py backend/tests/test_wfo_stitch.py
+git add backend/chartkar/api/wfo_stitch.py backend/tests/test_wfo_stitch.py
 git commit -m "feat(wfo): OOS stitching, WFE, aggregate robustness block"
 ```
 
@@ -1186,8 +1186,8 @@ git commit -m "feat(wfo): OOS stitching, WFE, aggregate robustness block"
 ### Task 8: Schemas + config
 
 **Files:**
-- Modify: `backend/auto_trader/api/schemas.py` (add DTOs after `SweepRowDTO`, ~line 477; add `walkforward` field to `BacktestRequest`, next to `sweep` at line 438)
-- Modify: `backend/auto_trader/config.py` (add `wfo_db_path: str = "backtest_wfo.db"` next to `sweeps_db_path` at line 70)
+- Modify: `backend/chartkar/api/schemas.py` (add DTOs after `SweepRowDTO`, ~line 477; add `walkforward` field to `BacktestRequest`, next to `sweep` at line 438)
+- Modify: `backend/chartkar/config.py` (add `wfo_db_path: str = "backtest_wfo.db"` next to `sweeps_db_path` at line 70)
 - Test: `backend/tests/test_wfo_schemas.py`
 
 **Interfaces:**
@@ -1243,7 +1243,7 @@ class WfoJobStatusResponse(BaseModel):
 
 ```python
 """Walk-forward DTO shapes and defaults."""
-from auto_trader.api.schemas import (
+from chartkar.api.schemas import (
     BacktestRequest, WalkForwardDTO, WfoAxisDTO, WfoObjectiveDTO, WfoScheduleDTO,
     axis_dicts,
 )
@@ -1300,7 +1300,7 @@ Expected: PASS (existing request tests unaffected: new field defaults to None).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/schemas.py backend/auto_trader/config.py backend/tests/test_wfo_schemas.py
+git add backend/chartkar/api/schemas.py backend/chartkar/config.py backend/tests/test_wfo_schemas.py
 git commit -m "feat(wfo): walk-forward DTOs and config"
 ```
 
@@ -1309,8 +1309,8 @@ git commit -m "feat(wfo): walk-forward DTOs and config"
 ### Task 9: `api/wfo_worker.py` pool worker + `execute_combo` extraction
 
 **Files:**
-- Modify: `backend/auto_trader/api/sweep_worker.py` (extract the engine-run core of `run_combo` into `execute_combo`)
-- Create: `backend/auto_trader/api/wfo_worker.py`
+- Modify: `backend/chartkar/api/sweep_worker.py` (extract the engine-run core of `run_combo` into `execute_combo`)
+- Create: `backend/chartkar/api/wfo_worker.py`
 - Test: `backend/tests/test_wfo_worker.py`
 
 **Interfaces:**
@@ -1353,7 +1353,7 @@ Uses the same fixture style as `tests/test_api_backtest_sweep.py` (check its req
 driven in-process (no pool) via worker_init + run_* calls."""
 import datetime as dt
 
-from auto_trader.api import wfo_worker
+from chartkar.api import wfo_worker
 
 T0 = int(dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc).timestamp())
 H = 3600
@@ -1437,7 +1437,7 @@ def test_run_test_returns_clipped_rebased_equity(tmp_path):
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `python -m pytest tests/test_wfo_worker.py -v`
-Expected: FAIL with `ModuleNotFoundError: No module named 'auto_trader.api.wfo_worker'`.
+Expected: FAIL with `ModuleNotFoundError: No module named 'chartkar.api.wfo_worker'`.
 
 - [ ] **Step 3a: Extract `execute_combo` in `sweep_worker.py`**
 
@@ -1469,9 +1469,9 @@ def execute_combo(s: _State, req: BacktestRequest, combo: dict) -> "BacktestResu
         return {"combo": combo, "metrics": None, "windows": None, "error": str(e)}
 ```
 
-Add `from auto_trader.engine.backtest import BacktestResult` under TYPE_CHECKING or as a plain import (sweep_apply already imports it; a plain import is fine).
+Add `from chartkar.engine.backtest import BacktestResult` under TYPE_CHECKING or as a plain import (sweep_apply already imports it; a plain import is fine).
 
-- [ ] **Step 3b: Create `backend/auto_trader/api/wfo_worker.py`**
+- [ ] **Step 3b: Create `backend/chartkar/api/wfo_worker.py`**
 
 ```python
 """ProcessPool worker for walk-forward jobs. Reuses sweep_worker's init-once
@@ -1480,9 +1480,9 @@ run per combo, sliced N ways) and exact out-of-sample test runs. Spawn-safe,
 zero network, no FastAPI imports."""
 from __future__ import annotations
 
-from auto_trader.api import sweep_worker
-from auto_trader.core.candle_aggregate import resolution_seconds
-from auto_trader.engine.metrics import slice_window_metrics
+from chartkar.api import sweep_worker
+from chartkar.core.candle_aggregate import resolution_seconds
+from chartkar.engine.metrics import slice_window_metrics
 
 _TRAIN_WINDOWS: list[list[int]] | None = None
 _EQUITY_CAP = 500
@@ -1571,7 +1571,7 @@ Expected: PASS (sweep behavior unchanged by the extraction).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/sweep_worker.py backend/auto_trader/api/wfo_worker.py backend/tests/test_wfo_worker.py
+git add backend/chartkar/api/sweep_worker.py backend/chartkar/api/wfo_worker.py backend/tests/test_wfo_worker.py
 git commit -m "feat(wfo): pool worker for sliced grid eval and exact OOS tests"
 ```
 
@@ -1582,7 +1582,7 @@ git commit -m "feat(wfo): pool worker for sliced grid eval and exact OOS tests"
 The manager mirrors `SweepJobManager` (FIFO gate, daemon thread, bounded-wait cancel loop, reap-and-kill) but drives three phases. Reuse by copy-adaptation is acceptable here (the sweep manager's loop is interwoven with its row semantics; a shared abstraction would be speculative).
 
 **Files:**
-- Create: `backend/auto_trader/api/wfo_jobs.py`
+- Create: `backend/chartkar/api/wfo_jobs.py`
 - Test: `backend/tests/test_wfo_jobs.py`
 
 **Interfaces:**
@@ -1649,7 +1649,7 @@ Drive the manager end-to-end with a synchronous fake pool (same technique as the
 import time
 from concurrent.futures import Future
 
-from auto_trader.api import wfo_jobs, wfo_worker
+from chartkar.api import wfo_jobs, wfo_worker
 
 
 class _SyncPool:
@@ -1777,9 +1777,9 @@ If `wfo_jobs`'s cancel path uses `ProcessPoolExecutor`-private attrs in `_reap` 
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `python -m pytest tests/test_wfo_jobs.py -v`
-Expected: FAIL with `ModuleNotFoundError: No module named 'auto_trader.api.wfo_jobs'`.
+Expected: FAIL with `ModuleNotFoundError: No module named 'chartkar.api.wfo_jobs'`.
 
-- [ ] **Step 3: Implement `backend/auto_trader/api/wfo_jobs.py`**
+- [ ] **Step 3: Implement `backend/chartkar/api/wfo_jobs.py`**
 
 Structure (follow `sweep_jobs.py` for the gate/cancel/reap mechanics; key differences shown in full):
 
@@ -1798,12 +1798,12 @@ import uuid
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from dataclasses import dataclass, field
 
-from auto_trader.api import wfo_worker
-from auto_trader.api.sweep_jobs import SWEEP_WORKERS
-from auto_trader.api.wfo_select import objective_values, plateau_breadth, select_fold
-from auto_trader.api.wfo_stitch import aggregate, annualized_rate, fold_wfe, stitch
-from auto_trader.core.candle_aggregate import resolution_seconds
-from auto_trader.engine.stability import parameter_stability
+from chartkar.api import wfo_worker
+from chartkar.api.sweep_jobs import SWEEP_WORKERS
+from chartkar.api.wfo_select import objective_values, plateau_breadth, select_fold
+from chartkar.api.wfo_stitch import aggregate, annualized_rate, fold_wfe, stitch
+from chartkar.core.candle_aggregate import resolution_seconds
+from chartkar.engine.stability import parameter_stability
 
 logger = logging.getLogger(__name__)
 _TTL_SECONDS = 3600.0
@@ -2012,7 +2012,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/wfo_jobs.py backend/tests/test_wfo_jobs.py backend/tests/wfo_fixtures.py backend/tests/test_wfo_worker.py
+git add backend/chartkar/api/wfo_jobs.py backend/tests/test_wfo_jobs.py backend/tests/wfo_fixtures.py backend/tests/test_wfo_worker.py
 git commit -m "feat(wfo): walk-forward job orchestrator"
 ```
 
@@ -2021,7 +2021,7 @@ git commit -m "feat(wfo): walk-forward job orchestrator"
 ### Task 11: `core/wfo_store.py` persistence
 
 **Files:**
-- Create: `backend/auto_trader/core/wfo_store.py`
+- Create: `backend/chartkar/core/wfo_store.py`
 - Test: `backend/tests/test_wfo_store.py`
 
 **Interfaces:**
@@ -2042,7 +2042,7 @@ CREATE TABLE IF NOT EXISTS wfo (
 """WfoStore: insert (sync + async), summary listing, budgeted fold tables."""
 import asyncio
 
-from auto_trader.core.wfo_store import WfoStore
+from chartkar.core.wfo_store import WfoStore
 
 
 def _rec(i: int, score: float, n_table_rows: int = 3):
@@ -2127,7 +2127,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/wfo_store.py backend/tests/test_wfo_store.py
+git add backend/chartkar/core/wfo_store.py backend/tests/test_wfo_store.py
 git commit -m "feat(wfo): walk-forward result store"
 ```
 
@@ -2136,8 +2136,8 @@ git commit -m "feat(wfo): walk-forward result store"
 ### Task 12: Router endpoints
 
 **Files:**
-- Modify: `backend/auto_trader/api/routers/backtest.py` (new section after the sweep-jobs endpoints, ~line 773)
-- Modify: `backend/auto_trader/api/routers/backtest.py:556` (`_validate_combo_targets` gains a `combos` parameter so both sweep and WFO submits share it)
+- Modify: `backend/chartkar/api/routers/backtest.py` (new section after the sweep-jobs endpoints, ~line 773)
+- Modify: `backend/chartkar/api/routers/backtest.py:556` (`_validate_combo_targets` gains a `combos` parameter so both sweep and WFO submits share it)
 - Test: `backend/tests/test_api_wfo.py`
 
 **Interfaces:**
@@ -2344,7 +2344,7 @@ Expected: all PASS.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/api/routers/backtest.py backend/tests/test_api_wfo.py
+git add backend/chartkar/api/routers/backtest.py backend/tests/test_api_wfo.py
 git commit -m "feat(wfo): walk-forward job and archive endpoints"
 ```
 

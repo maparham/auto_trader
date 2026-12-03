@@ -1,7 +1,7 @@
 import pytest
-from auto_trader.strategy.expr.errors import ExprError
-from auto_trader.strategy.expr.parser import parse
-from auto_trader.strategy.expr.validate import validate
+from chartkar.strategy.expr.errors import ExprError
+from chartkar.strategy.expr.parser import parse
+from chartkar.strategy.expr.validate import validate
 
 
 def _err(src, is_exit=False):
@@ -144,8 +144,8 @@ def test_pattern_predicate_rejects_a_non_candle_base():
 
 
 def test_all_26_names_are_legal_predicates():
-    from auto_trader.indicators.candle_patterns import PATTERN_FNS
-    from auto_trader.strategy.expr.nodes import PREDICATE_FNS
+    from chartkar.indicators.candle_patterns import PATTERN_FNS
+    from chartkar.strategy.expr.nodes import PREDICATE_FNS
     for name in PATTERN_FNS:
         assert name in PREDICATE_FNS
     assert len(PREDICATE_FNS) == 28  # bullish, bearish, + 26

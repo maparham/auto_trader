@@ -223,21 +223,21 @@ shown. Formatting: local time, concise.
 - `frontend/src/lib/signals.ts` — `DraftOrder.expiresAt`, `PendingEdit.expiresAt`.
 - `frontend/src/lib/trading.ts` — `placeOrder` param; `applyEditedLevels` expiry
   (+ clear); `TradeView` expiry for working orders.
-- `backend/auto_trader/api/schemas.py` — `OrderRequest.expires_at`,
+- `backend/chartkar/api/schemas.py` — `OrderRequest.expires_at`,
   `LevelsRequest.expires_at` + `clear_expiry`, `WorkingOrderDTO.expires_at`.
-- `backend/auto_trader/api/routers/trading.py` — pass `expires_at` into `Order`
+- `backend/chartkar/api/routers/trading.py` — pass `expires_at` into `Order`
   (place) and into `modify_working_order` (amend).
-- `backend/auto_trader/core/models.py` — `Order.expires_at`,
+- `backend/chartkar/core/models.py` — `Order.expires_at`,
   `WorkingOrder.expires_at`.
-- `backend/auto_trader/brokers/base.py` — `modify_working_order` gains
+- `backend/chartkar/brokers/base.py` — `modify_working_order` gains
   `expires_at` + `clear_expiry`.
-- `backend/auto_trader/brokers/paper_exec.py` — expiry sweep + `WorkingOrder`
+- `backend/chartkar/brokers/paper_exec.py` — expiry sweep + `WorkingOrder`
   reconstructions (place + modify) + modify honoring set/keep/clear.
-- `backend/auto_trader/brokers/ig.py` — `timeInForce=GOOD_TILL_DATE` +
+- `backend/chartkar/brokers/ig.py` — `timeInForce=GOOD_TILL_DATE` +
   `goodTillDate` (`%Y/%m/%d %H:%M:%S` UTC) in the LIMIT create AND amend branches.
-- `backend/auto_trader/brokers/capital.py` — optional `goodTillDate`
+- `backend/chartkar/brokers/capital.py` — optional `goodTillDate`
   (`%Y-%m-%dT%H:%M:%S` UTC) in the create AND amend working-order bodies.
-- `backend/auto_trader/brokers/mt5.py` — `options.expiration` on the limit
+- `backend/chartkar/brokers/mt5.py` — `options.expiration` on the limit
   create calls; `modify_order` pass-through on amend (needs demo test).
 
 ## Testing

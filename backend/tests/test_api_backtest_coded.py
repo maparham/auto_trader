@@ -4,8 +4,8 @@ skips rule/series validation, surfaces load/runtime errors as structured 422s.""
 import pytest
 from fastapi.testclient import TestClient
 
-import auto_trader.strategy.loader as loader
-from auto_trader.api.app import app
+import chartkar.strategy.loader as loader
+from chartkar.api.app import app
 
 client = TestClient(app)
 

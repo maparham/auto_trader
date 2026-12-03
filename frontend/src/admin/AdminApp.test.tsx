@@ -81,7 +81,7 @@ describe("AdminApp", () => {
   it("stamps the app's theme on the document", async () => {
     // The console renders outside <App>; without this it would show index.css's
     // dark default while the app itself is in light mode.
-    localStorage.setItem("auto-trader.settings", JSON.stringify({ theme: "light" }));
+    localStorage.setItem("chartkar.settings", JSON.stringify({ theme: "light" }));
     vi.spyOn(api, "fetchWhoami").mockResolvedValue({
       userId: "u", email: null, isAdmin: true, hostedMode: true,
     });

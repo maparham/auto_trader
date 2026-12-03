@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 
-from auto_trader.api import auth
+from chartkar.api import auth
 from tests import clerk_fake
 
 

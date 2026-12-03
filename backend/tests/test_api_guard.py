@@ -1,6 +1,6 @@
 """REQUIRE_API_TOKEN + COMPUTE_ONLY guards."""
 from fastapi.testclient import TestClient
-from auto_trader.api.app import app
+from chartkar.api.app import app
 
 client = TestClient(app)
 
@@ -73,7 +73,7 @@ def test_token_required_non_ascii_header(monkeypatch):
 
 def test_cors_origins_default_is_dev_only(monkeypatch):
     """Without CORS_ORIGINS the allowlist is exactly the Vite dev origins."""
-    from auto_trader.api.guard import cors_origins
+    from chartkar.api.guard import cors_origins
 
     monkeypatch.delenv("CORS_ORIGINS", raising=False)
     assert cors_origins() == ["http://localhost:5173", "http://127.0.0.1:5173"]
@@ -83,7 +83,7 @@ def test_cors_origins_env_extends_allowlist(monkeypatch):
     """CORS_ORIGINS adds deployment origins (comma-separated, whitespace and
     trailing-slash tolerant — a trailing slash would never match an Origin
     header, so it's stripped rather than silently breaking CORS)."""
-    from auto_trader.api.guard import cors_origins
+    from chartkar.api.guard import cors_origins
 
     monkeypatch.setenv(
         "CORS_ORIGINS", "https://demo.pages.dev, https://chartkar.app/"
@@ -95,7 +95,7 @@ def test_cors_origins_env_extends_allowlist(monkeypatch):
 
 def test_cors_origins_accepts_the_android_app_origin(monkeypatch):
     monkeypatch.setenv("CORS_ORIGINS", "https://chartkar.app,http://tauri.localhost")
-    from auto_trader.api.guard import cors_origins
+    from chartkar.api.guard import cors_origins
 
     origins = cors_origins()
     assert "http://tauri.localhost" in origins

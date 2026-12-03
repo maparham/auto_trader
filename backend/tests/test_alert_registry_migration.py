@@ -10,10 +10,10 @@ from pathlib import Path
 
 import pytest
 
-from auto_trader.core.alert_kinds import upgrade_params
-from auto_trader.core.alert_store import AlertStore
-from auto_trader.core.models import Candle
-from auto_trader.indicators.alert_series import compute, key_of
+from chartkar.core.alert_kinds import upgrade_params
+from chartkar.core.alert_store import AlertStore
+from chartkar.core.models import Candle
+from chartkar.indicators.alert_series import compute, key_of
 
 _VALUES = json.loads((Path(__file__).parent / "fixtures" / "indicator_parity" / "values.json").read_text())
 CANDLES = [
@@ -66,7 +66,7 @@ def test_rearm_skips_unupgradable_indicator_row_and_logs(monkeypatch, caplog):
     """A triggered-history row whose indicator params upgrade_params cannot
     upgrade (unknown indicator here) must not crash the Telegram re-arm hook;
     it is skipped and logged instead of recreated."""
-    from auto_trader.api import alert_hooks
+    from chartkar.api import alert_hooks
 
     created = False
 

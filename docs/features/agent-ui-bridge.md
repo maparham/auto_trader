@@ -13,7 +13,7 @@ tools, the probe). Chartkar depends on both as git dependencies, in
 `frontend/package.json` and `backend/pyproject.toml`, and keeps thin shims at
 `frontend/src/agent/{registry,index}.ts`, `frontend/src/agent/AgentConfirmHost.tsx`,
 `frontend/src/agent/actions/tab.ts`, `frontend/src/lib/tabBridge.ts` and
-`backend/auto_trader/api/agent_bridge.py`, so the app's import paths did not
+`backend/chartkar/api/agent_bridge.py`, so the app's import paths did not
 move. Chartkar's OWN actions (`chart.*`, `backtest.*`, `sweep.*`, dealing,
 drawings, indicators, `market.select`, the tab helpers) and the direct
 `ta_*`/`wf_*`/`runs_*` tools stay here. Editing the bridge itself means

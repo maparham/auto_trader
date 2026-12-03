@@ -4,7 +4,7 @@
  *  Persisted device-locally so the tag survives a reload. */
 import { Signal } from "./signals";
 
-const KEY = "auto-trader.live.strategyDeals";
+const KEY = "chartkar.live.strategyDeals";
 
 function loadIds(): Set<string> {
   try {

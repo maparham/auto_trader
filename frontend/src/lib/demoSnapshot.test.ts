@@ -81,11 +81,11 @@ describe("seedDemoLayout / captureDemoLayout", () => {
       defaultLayoutId: '"a"',
       "layout.a": '{"tabs":[],"activeTabId":""}',
     });
-    expect(localStorage.getItem("auto-trader.b.dukascopy.layouts")).toBe(
+    expect(localStorage.getItem("chartkar.b.dukascopy.layouts")).toBe(
       '[{"id":"a","name":"Demo"}]',
     );
-    expect(localStorage.getItem("auto-trader.b.dukascopy.defaultLayoutId")).toBe('"a"');
-    expect(localStorage.getItem("auto-trader.b.dukascopy.layout.a")).toBe(
+    expect(localStorage.getItem("chartkar.b.dukascopy.defaultLayoutId")).toBe('"a"');
+    expect(localStorage.getItem("chartkar.b.dukascopy.layout.a")).toBe(
       '{"tabs":[],"activeTabId":""}',
     );
   });
@@ -115,12 +115,12 @@ describe("seedDemoLayout / captureDemoLayout", () => {
         layouts: '[{"id":"a","name":"Demo"}]',
         defaultLayoutId: '"a"',
       });
-      expect(localStorage.getItem("auto-trader.b.capital.layouts")).toBe(
+      expect(localStorage.getItem("chartkar.b.capital.layouts")).toBe(
         '[{"id":"a","name":"Demo"}]',
       );
-      expect(localStorage.getItem("auto-trader.b.capital-live.defaultLayoutId")).toBe('"a"');
-      expect(localStorage.getItem("auto-trader.b.capital-live.layouts")).toBeNull();
-      expect(localStorage.getItem("auto-trader.b.capital.defaultLayoutId")).toBeNull();
+      expect(localStorage.getItem("chartkar.b.capital-live.defaultLayoutId")).toBe('"a"');
+      expect(localStorage.getItem("chartkar.b.capital-live.layouts")).toBeNull();
+      expect(localStorage.getItem("chartkar.b.capital.defaultLayoutId")).toBeNull();
     } finally {
       setPersistBroker("dukascopy");
     }
@@ -162,16 +162,16 @@ describe("describeDemoLayout", () => {
 
   it("counts saved layouts, names the default, and sizes its content", () => {
     localStorage.setItem(
-      "auto-trader.b.dukascopy.layouts",
+      "chartkar.b.dukascopy.layouts",
       '[{"id":"a","name":"Demo"},{"id":"b","name":"Scratch"}]',
     );
-    localStorage.setItem("auto-trader.b.dukascopy.defaultLayoutId", '"b"');
-    localStorage.setItem("auto-trader.b.dukascopy.layout.a", body("T1"));
-    localStorage.setItem("auto-trader.b.dukascopy.layout.b", body("T2"));
+    localStorage.setItem("chartkar.b.dukascopy.defaultLayoutId", '"b"');
+    localStorage.setItem("chartkar.b.dukascopy.layout.a", body("T1"));
+    localStorage.setItem("chartkar.b.dukascopy.layout.b", body("T2"));
     // Content under the DEFAULT layout's cell counts; the other layout's does not.
-    localStorage.setItem("auto-trader.tab.T2.drawings.US100", "[1]");
-    localStorage.setItem("auto-trader.tab.T2.indicators", '["EMA"]');
-    localStorage.setItem("auto-trader.tab.T1.drawings.US100", "[1]");
+    localStorage.setItem("chartkar.tab.T2.drawings.US100", "[1]");
+    localStorage.setItem("chartkar.tab.T2.indicators", '["EMA"]');
+    localStorage.setItem("chartkar.tab.T1.drawings.US100", "[1]");
 
     const d = describeDemoLayout();
     expect(d.count).toBe(2);
@@ -181,13 +181,13 @@ describe("describeDemoLayout", () => {
   });
 
   it("reports no default when nothing points at a saved layout", () => {
-    localStorage.setItem("auto-trader.b.dukascopy.layouts", '[{"id":"a","name":"Demo"}]');
+    localStorage.setItem("chartkar.b.dukascopy.layouts", '[{"id":"a","name":"Demo"}]');
     expect(describeDemoLayout()).toMatchObject({ count: 1, defaultName: null, scopeItems: 0 });
   });
 
   it("counts nothing when the index is missing or malformed", () => {
     expect(describeDemoLayout()).toMatchObject({ count: 0, defaultName: null, scopeItems: 0 });
-    localStorage.setItem("auto-trader.b.dukascopy.layouts", "not json");
+    localStorage.setItem("chartkar.b.dukascopy.layouts", "not json");
     expect(describeDemoLayout()).toMatchObject({ count: 0, defaultName: null, scopeItems: 0 });
   });
 });
@@ -207,12 +207,12 @@ describe("scope content round-trip", () => {
   });
 
   const seedAdminWorkspace = () => {
-    localStorage.setItem("auto-trader.b.dukascopy.layouts", '[{"id":"a","name":"Demo"}]');
-    localStorage.setItem("auto-trader.b.dukascopy.defaultLayoutId", '"a"');
-    localStorage.setItem("auto-trader.b.dukascopy.layout.a", layoutBody);
-    localStorage.setItem("auto-trader.tab.T1.drawings.US100", '[{"name":"ray"}]');
-    localStorage.setItem("auto-trader.tab.T1.indicators", '["EMA"]');
-    localStorage.setItem("auto-trader.tab.T1.cell.c1.indicatorConfig", '{"EMA":{}}');
+    localStorage.setItem("chartkar.b.dukascopy.layouts", '[{"id":"a","name":"Demo"}]');
+    localStorage.setItem("chartkar.b.dukascopy.defaultLayoutId", '"a"');
+    localStorage.setItem("chartkar.b.dukascopy.layout.a", layoutBody);
+    localStorage.setItem("chartkar.tab.T1.drawings.US100", '[{"name":"ray"}]');
+    localStorage.setItem("chartkar.tab.T1.indicators", '["EMA"]');
+    localStorage.setItem("chartkar.tab.T1.cell.c1.indicatorConfig", '{"EMA":{}}');
   };
 
   it("captures each cell's drawings and indicators, and seeds them back verbatim", () => {
@@ -225,16 +225,16 @@ describe("scope content round-trip", () => {
     localStorage.clear();
     setPersistBroker("dukascopy");
     seedDemoLayout(captured);
-    expect(localStorage.getItem("auto-trader.tab.T1.drawings.US100")).toBe('[{"name":"ray"}]');
-    expect(localStorage.getItem("auto-trader.tab.T1.indicators")).toBe('["EMA"]');
-    expect(localStorage.getItem("auto-trader.tab.T1.cell.c1.indicatorConfig")).toBe('{"EMA":{}}');
+    expect(localStorage.getItem("chartkar.tab.T1.drawings.US100")).toBe('[{"name":"ray"}]');
+    expect(localStorage.getItem("chartkar.tab.T1.indicators")).toBe('["EMA"]');
+    expect(localStorage.getItem("chartkar.tab.T1.cell.c1.indicatorConfig")).toBe('{"EMA":{}}');
   });
 
   it("leaves out run pointers and gallery metadata a visitor cannot fetch", () => {
     seedAdminWorkspace();
-    localStorage.setItem("auto-trader.tab.T1.backtest.US100", '"run-1"');
-    localStorage.setItem("auto-trader.tab.T1.sweep.US100", '"sweep-1"');
-    localStorage.setItem("auto-trader.tab.T1.snapshotMeta", "{}");
+    localStorage.setItem("chartkar.tab.T1.backtest.US100", '"run-1"');
+    localStorage.setItem("chartkar.tab.T1.sweep.US100", '"sweep-1"');
+    localStorage.setItem("chartkar.tab.T1.snapshotMeta", "{}");
 
     const captured = captureDemoLayout();
     expect(Object.keys(captured).filter((k) => k.includes("backtest."))).toEqual([]);

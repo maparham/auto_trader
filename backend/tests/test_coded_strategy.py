@@ -7,11 +7,11 @@ from datetime import datetime, timedelta, timezone
 import numpy as np
 import pytest
 
-from auto_trader.core.models import Candle, Side
-from auto_trader.engine.backtest import BacktestEngine
-from auto_trader.indicators.core import ema_series, rsi_series
-from auto_trader.strategy.base import Context
-from auto_trader.strategy.coded import CodedStrategy, StrategyRuntimeError
+from chartkar.core.models import Candle, Side
+from chartkar.engine.backtest import BacktestEngine
+from chartkar.indicators.core import ema_series, rsi_series
+from chartkar.strategy.base import Context
+from chartkar.strategy.coded import CodedStrategy, StrategyRuntimeError
 
 
 def make_candles(n: int = 60) -> list[Candle]:
@@ -118,7 +118,7 @@ def test_indicator_memoization():
     """ctx.ema(9) computes the full series ONCE per run, not once per bar."""
     candles = make_candles()
     calls = {"n": 0}
-    import auto_trader.strategy.coded as coded
+    import chartkar.strategy.coded as coded
     real = coded.ema_series
 
     def counting(values, length):
@@ -328,7 +328,7 @@ def test_bars_since_semantics():
     ctx = Context()
     ctx.history.extend(candles)
     strat = CodedStrategy(module_from(lambda c: []), candles, quantity=1.0)
-    from auto_trader.strategy.coded import StrategyContext
+    from chartkar.strategy.coded import StrategyContext
     sctx = StrategyContext(ctx, candles, strat._arrays, 9, {}, strat)
     t0 = candles[0].time
     assert sctx._bars_since(t0 - timedelta(hours=1)) == 9   # before all bars

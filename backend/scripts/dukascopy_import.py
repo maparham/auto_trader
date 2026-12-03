@@ -21,9 +21,9 @@ import asyncio
 import logging
 from datetime import datetime, timezone
 
-from auto_trader.brokers.dukascopy import DukascopyBroker
-from auto_trader.core.candle_cache import CANDLE_CACHE, CandleCache
-from auto_trader.core.models import Resolution
+from chartkar.brokers.dukascopy import DukascopyBroker
+from chartkar.core.candle_cache import CANDLE_CACHE, CandleCache
+from chartkar.core.models import Resolution
 
 log = logging.getLogger("dukascopy_import")
 

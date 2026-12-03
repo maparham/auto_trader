@@ -16,7 +16,7 @@ Local-midnight alignment depends on the viewer's timezone, which the backend doe
 
 ## Backend
 
-`compute_analysis` (`backend/auto_trader/engine/analysis.py`) gains a `hour_stats` key via a new helper:
+`compute_analysis` (`backend/chartkar/engine/analysis.py`) gains a `hour_stats` key via a new helper:
 
 ```python
 def _hour_stats(trades: list[dict]) -> list[dict]:

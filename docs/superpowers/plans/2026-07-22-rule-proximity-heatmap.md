@@ -21,10 +21,10 @@
 
 ## File Structure
 
-- Create `backend/auto_trader/strategy/expr/closeness.py` — pure closeness math (gap, ramp, scales, per-row + group folding, HTF aggregation). No FastAPI, no I/O.
+- Create `backend/chartkar/strategy/expr/closeness.py` — pure closeness math (gap, ramp, scales, per-row + group folding, HTF aggregation). No FastAPI, no I/O.
 - Create `backend/tests/test_expr_closeness.py` — unit tests for the module.
-- Modify `backend/auto_trader/api/schemas.py` — add `NormSpec` + `ExprClosenessRequest`.
-- Modify `backend/auto_trader/api/routers/expr.py` — add the `/api/expr/closeness` endpoint + a `referenced_tfs` walker.
+- Modify `backend/chartkar/api/schemas.py` — add `NormSpec` + `ExprClosenessRequest`.
+- Modify `backend/chartkar/api/routers/expr.py` — add the `/api/expr/closeness` endpoint + a `referenced_tfs` walker.
 - Modify `backend/tests/test_expr_router.py` (or create `test_expr_closeness_router.py`) — endpoint tests.
 - Modify `frontend/src/api.ts` — add `fetchClosenessHeatmap`.
 - Create `frontend/src/lib/proximityHeatmap.ts` — closeness→color mapping + resolution-gating predicate (pure, node-testable).
@@ -39,7 +39,7 @@ Task-to-interface names below are the contract; keep them byte-identical across 
 ### Task 1: Per-row gap and ramp (backend core)
 
 **Files:**
-- Create: `backend/auto_trader/strategy/expr/closeness.py`
+- Create: `backend/chartkar/strategy/expr/closeness.py`
 - Test: `backend/tests/test_expr_closeness.py`
 
 **Interfaces:**
@@ -52,7 +52,7 @@ Create `backend/tests/test_expr_closeness.py`:
 ```python
 import math
 
-from auto_trader.strategy.expr.closeness import ramp, signed_gap
+from chartkar.strategy.expr.closeness import ramp, signed_gap
 
 
 def test_signed_gap_orientation():
@@ -92,7 +92,7 @@ Expected: FAIL with `ModuleNotFoundError: ... closeness`.
 
 - [ ] **Step 3: Write minimal implementation**
 
-Create `backend/auto_trader/strategy/expr/closeness.py`:
+Create `backend/chartkar/strategy/expr/closeness.py`:
 
 ```python
 from __future__ import annotations
@@ -133,7 +133,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/closeness.py backend/tests/test_expr_closeness.py
+git add backend/chartkar/strategy/expr/closeness.py backend/tests/test_expr_closeness.py
 git commit -m "feat(closeness): per-row signed gap and linear ramp"
 ```
 
@@ -142,7 +142,7 @@ git commit -m "feat(closeness): per-row signed gap and linear ramp"
 ### Task 2: Normalization scales — volatility and ATR (backend core)
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/closeness.py`
+- Modify: `backend/chartkar/strategy/expr/closeness.py`
 - Test: `backend/tests/test_expr_closeness.py`
 
 **Interfaces:**
@@ -154,7 +154,7 @@ git commit -m "feat(closeness): per-row signed gap and linear ramp"
 Append to `backend/tests/test_expr_closeness.py`:
 
 ```python
-from auto_trader.strategy.expr.closeness import avg_abs_gap, scale_series
+from chartkar.strategy.expr.closeness import avg_abs_gap, scale_series
 
 
 def test_avg_abs_gap_rolling_window_full_only():
@@ -198,7 +198,7 @@ Expected: FAIL with `ImportError: cannot import name 'avg_abs_gap'`.
 
 - [ ] **Step 3: Write minimal implementation**
 
-Append to `backend/auto_trader/strategy/expr/closeness.py`:
+Append to `backend/chartkar/strategy/expr/closeness.py`:
 
 ```python
 def avg_abs_gap(gaps: Sequence[float | None], window: int) -> list[float | None]:
@@ -249,7 +249,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/closeness.py backend/tests/test_expr_closeness.py
+git add backend/chartkar/strategy/expr/closeness.py backend/tests/test_expr_closeness.py
 git commit -m "feat(closeness): volatility and ATR normalization scales"
 ```
 
@@ -258,11 +258,11 @@ git commit -m "feat(closeness): volatility and ATR normalization scales"
 ### Task 3: Per-row closeness series (comparison + cross)
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/closeness.py`
+- Modify: `backend/chartkar/strategy/expr/closeness.py`
 - Test: `backend/tests/test_expr_closeness.py`
 
 **Interfaces:**
-- Consumes: `signed_gap`, `ramp`, `scale_series` (Tasks 1-2); `series_of` from `auto_trader.strategy.expr.evaluate`; `atr_series` from `auto_trader.indicators.core`; nodes `N.Compare`, `N.Cross`.
+- Consumes: `signed_gap`, `ramp`, `scale_series` (Tasks 1-2); `series_of` from `chartkar.strategy.expr.evaluate`; `atr_series` from `chartkar.indicators.core`; nodes `N.Compare`, `N.Cross`.
 - Produces: `Norm` dataclass `(basis: str, width: float, window: int, atr_length: int)`; `row_gap_series(node, candles, resolution, htf) -> list[float | None]`; `row_closeness(node, candles, resolution, htf, norm) -> list[float | None]`.
 
 - [ ] **Step 1: Write the failing test**
@@ -270,9 +270,9 @@ git commit -m "feat(closeness): volatility and ATR normalization scales"
 Append to `backend/tests/test_expr_closeness.py`:
 
 ```python
-from auto_trader.core.models import Candle
-from auto_trader.strategy.expr.closeness import Norm, row_closeness, row_gap_series
-from auto_trader.strategy.expr.parser import parse
+from chartkar.core.models import Candle
+from chartkar.strategy.expr.closeness import Norm, row_closeness, row_gap_series
+from chartkar.strategy.expr.parser import parse
 from datetime import datetime, timezone
 
 
@@ -318,15 +318,15 @@ Expected: FAIL with `ImportError: cannot import name 'Norm'`.
 
 - [ ] **Step 3: Write minimal implementation**
 
-Append to `backend/auto_trader/strategy/expr/closeness.py`:
+Append to `backend/chartkar/strategy/expr/closeness.py`:
 
 ```python
 from dataclasses import dataclass
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.core import atr_series
-from auto_trader.strategy.expr import nodes as N
-from auto_trader.strategy.expr.evaluate import series_of
+from chartkar.core.models import Candle
+from chartkar.indicators.core import atr_series
+from chartkar.strategy.expr import nodes as N
+from chartkar.strategy.expr.evaluate import series_of
 
 
 @dataclass(frozen=True, slots=True)
@@ -388,7 +388,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/closeness.py backend/tests/test_expr_closeness.py
+git add backend/chartkar/strategy/expr/closeness.py backend/tests/test_expr_closeness.py
 git commit -m "feat(closeness): per-row closeness for comparison and cross rows"
 ```
 
@@ -397,7 +397,7 @@ git commit -m "feat(closeness): per-row closeness for comparison and cross rows"
 ### Task 4: Group fold (rows → one value per bar)
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/closeness.py`
+- Modify: `backend/chartkar/strategy/expr/closeness.py`
 - Test: `backend/tests/test_expr_closeness.py`
 
 **Interfaces:**
@@ -409,7 +409,7 @@ git commit -m "feat(closeness): per-row closeness for comparison and cross rows"
 Append to `backend/tests/test_expr_closeness.py`:
 
 ```python
-from auto_trader.strategy.expr.closeness import group_closeness
+from chartkar.strategy.expr.closeness import group_closeness
 
 
 def test_group_fold_and_takes_min_or_none_poisons():
@@ -454,7 +454,7 @@ Expected: FAIL with `ImportError: cannot import name 'group_closeness'`.
 
 - [ ] **Step 3: Write minimal implementation**
 
-Append to `backend/auto_trader/strategy/expr/closeness.py`:
+Append to `backend/chartkar/strategy/expr/closeness.py`:
 
 ```python
 def group_closeness(
@@ -488,7 +488,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/closeness.py backend/tests/test_expr_closeness.py
+git add backend/chartkar/strategy/expr/closeness.py backend/tests/test_expr_closeness.py
 git commit -m "feat(closeness): strict min/max group fold"
 ```
 
@@ -497,7 +497,7 @@ git commit -m "feat(closeness): strict min/max group fold"
 ### Task 5: Aggregate base closeness into display bars
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/closeness.py`
+- Modify: `backend/chartkar/strategy/expr/closeness.py`
 - Test: `backend/tests/test_expr_closeness.py`
 
 **Interfaces:**
@@ -508,7 +508,7 @@ git commit -m "feat(closeness): strict min/max group fold"
 Append to `backend/tests/test_expr_closeness.py`:
 
 ```python
-from auto_trader.strategy.expr.closeness import aggregate_to_display
+from chartkar.strategy.expr.closeness import aggregate_to_display
 
 
 def test_aggregate_buckets_by_display_resolution():
@@ -539,7 +539,7 @@ Expected: FAIL with `ImportError: cannot import name 'aggregate_to_display'`.
 
 - [ ] **Step 3: Write minimal implementation**
 
-Append to `backend/auto_trader/strategy/expr/closeness.py`:
+Append to `backend/chartkar/strategy/expr/closeness.py`:
 
 ```python
 def aggregate_to_display(
@@ -586,7 +586,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/closeness.py backend/tests/test_expr_closeness.py
+git add backend/chartkar/strategy/expr/closeness.py backend/tests/test_expr_closeness.py
 git commit -m "feat(closeness): aggregate base bars into display buckets"
 ```
 
@@ -595,8 +595,8 @@ git commit -m "feat(closeness): aggregate base bars into display buckets"
 ### Task 6: `/api/expr/closeness` endpoint
 
 **Files:**
-- Modify: `backend/auto_trader/api/schemas.py` (after `ExprSeriesRequest`, ~line 695)
-- Modify: `backend/auto_trader/api/routers/expr.py` (imports + new endpoint after `expr_series`, ~line 262)
+- Modify: `backend/chartkar/api/schemas.py` (after `ExprSeriesRequest`, ~line 695)
+- Modify: `backend/chartkar/api/routers/expr.py` (imports + new endpoint after `expr_series`, ~line 262)
 - Test: Create `backend/tests/test_expr_closeness_router.py`
 
 **Interfaces:**
@@ -611,14 +611,14 @@ Create `backend/tests/test_expr_closeness_router.py`:
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from auto_trader.api.app import app  # adjust if the app factory differs
+from chartkar.api.app import app  # adjust if the app factory differs
 
 
 @pytest.mark.anyio
 async def test_closeness_endpoint_returns_values(monkeypatch):
     from datetime import datetime, timezone
-    from auto_trader.core.models import Candle
-    from auto_trader.api import deps
+    from chartkar.core.models import Candle
+    from chartkar.api import deps
 
     def _mk(i, close):
         t = datetime(2024, 1, 1, tzinfo=timezone.utc).timestamp() + i * 60
@@ -653,7 +653,7 @@ async def test_closeness_endpoint_returns_values(monkeypatch):
 
 @pytest.mark.anyio
 async def test_closeness_endpoint_422_on_bad_expr(monkeypatch):
-    from auto_trader.api import deps
+    from chartkar.api import deps
 
     async def fake_fetch(*a, **k):
         return []
@@ -684,7 +684,7 @@ Expected: FAIL (404 / route not found).
 
 - [ ] **Step 3: Add the schemas**
 
-In `backend/auto_trader/api/schemas.py`, after `ExprSeriesRequest`:
+In `backend/chartkar/api/schemas.py`, after `ExprSeriesRequest`:
 
 ```python
 class NormSpec(BaseModel):
@@ -710,13 +710,13 @@ class ExprClosenessRequest(BaseModel):
 
 - [ ] **Step 4: Add the endpoint + tf walker**
 
-In `backend/auto_trader/api/routers/expr.py`, extend the imports:
+In `backend/chartkar/api/routers/expr.py`, extend the imports:
 
 ```python
-from auto_trader.strategy.expr.closeness import (
+from chartkar.strategy.expr.closeness import (
     Norm, aggregate_to_display, group_closeness,
 )
-from auto_trader.strategy.expr import nodes as N
+from chartkar.strategy.expr import nodes as N
 ```
 
 Add `ExprClosenessRequest` to the `from ..schemas import (...)` block.
@@ -791,7 +791,7 @@ Expected: PASS (both tests).
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/api/schemas.py backend/auto_trader/api/routers/expr.py backend/tests/test_expr_closeness_router.py
+git add backend/chartkar/api/schemas.py backend/chartkar/api/routers/expr.py backend/tests/test_expr_closeness_router.py
 git commit -m "feat(closeness): POST /api/expr/closeness endpoint"
 ```
 

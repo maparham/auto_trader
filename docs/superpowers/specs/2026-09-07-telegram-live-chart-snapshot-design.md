@@ -6,7 +6,7 @@
 ## Problem
 
 The chart photo attached to a Telegram alert is a synthetic matplotlib
-candlestick (`backend/auto_trader/core/alert_chart.py`): no indicators, no
+candlestick (`backend/chartkar/core/alert_chart.py`): no indicators, no
 drawings, fixed light theme — unrelated to the chart the user actually looks
 at. The goal is that the user sees **their real chart** — their indicators,
 drawings, theme, and zoom, with live data at the moment the alert fires —
@@ -36,7 +36,7 @@ after the user closed every tab.
 The active chart cell writes a descriptor through the existing state mirror
 (`save()` → `PUT /api/state/<key>`), one key per symbol:
 
-- Key: `auto-trader.b.<broker>.view.<epic>` (mirrored, NOT device-local).
+- Key: `chartkar.b.<broker>.view.<epic>` (mirrored, NOT device-local).
 - Value: `{ cellScope, timeframe, theme, barsVisible, width, height, updatedAt }`
   - `cellScope` — the cell's `tab.<id>[.cell.<id>]` scope, which addresses all
     mirrored per-cell content (indicators, indicatorConfig, drawings, avwap).
@@ -69,7 +69,7 @@ full-window `ChartCore`:
 
 ### 3. Headless renderer (backend)
 
-New `backend/auto_trader/core/chart_snapshot.py`:
+New `backend/chartkar/core/chart_snapshot.py`:
 
 - One persistent headless Chromium via `playwright` (new backend dependency;
   Chromium installed in the Dockerfile). Lazy-launched on first use,

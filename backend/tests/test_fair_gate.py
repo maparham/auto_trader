@@ -4,7 +4,7 @@ from __future__ import annotations
 import threading
 import time
 
-from auto_trader.api.fair_gate import FairGate
+from chartkar.api.fair_gate import FairGate
 
 _BARRIER_TIMEOUT_S = 5.0
 

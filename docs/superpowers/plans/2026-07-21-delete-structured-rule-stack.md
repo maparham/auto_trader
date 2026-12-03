@@ -215,9 +215,9 @@ EOF
 ## Stage 6: Remove dead structured backend branches
 
 **Files:**
-- Modify: `backend/auto_trader/api/routers/strategy.py` — delete the `else` structured branch of `evaluate_strategy` (`RuleStrategy(...)` ~166-172) and the `elif req.codedStrategy is None:` operand-validation branch (~111-116). Keep the exprMode + coded branches and the `if req.exprMode and codedStrategy` guard.
-- Modify: `backend/auto_trader/api/routers/backtest.py` — delete `_run_rule` (~108), `_fetch_rule_htf` (~92), the `if req.codedStrategy is None:` single-run validation (~190-204) + `else: _run_rule` (~225-229), the cost-sensitivity `else: _run_rule` (~307-308), the `if not coded:` sweep/WFO series-validation + `_fetch_rule_htf` branches (~706-721, ~772-778, ~970-981, ~1024-1025), and `_validate_combo_targets`'s `else: apply_rule_combo` (~636-637). KEEP the endpoint, coded path, and shared serializers.
-- Modify: `backend/auto_trader/api/sweep_worker.py` — delete the `if s.module is None:` structured rule-sweep branch (~93-95). Coded → `run_coded_sync`, non-coded → `run_expr_sync` (both stay).
+- Modify: `backend/chartkar/api/routers/strategy.py` — delete the `else` structured branch of `evaluate_strategy` (`RuleStrategy(...)` ~166-172) and the `elif req.codedStrategy is None:` operand-validation branch (~111-116). Keep the exprMode + coded branches and the `if req.exprMode and codedStrategy` guard.
+- Modify: `backend/chartkar/api/routers/backtest.py` — delete `_run_rule` (~108), `_fetch_rule_htf` (~92), the `if req.codedStrategy is None:` single-run validation (~190-204) + `else: _run_rule` (~225-229), the cost-sensitivity `else: _run_rule` (~307-308), the `if not coded:` sweep/WFO series-validation + `_fetch_rule_htf` branches (~706-721, ~772-778, ~970-981, ~1024-1025), and `_validate_combo_targets`'s `else: apply_rule_combo` (~636-637). KEEP the endpoint, coded path, and shared serializers.
+- Modify: `backend/chartkar/api/sweep_worker.py` — delete the `if s.module is None:` structured rule-sweep branch (~93-95). Coded → `run_coded_sync`, non-coded → `run_expr_sync` (both stay).
 - Delete: `backend/tests/test_api_strategy_evaluate.py` (entirely structured — the dead `else` branch), `backend/tests/test_api_backtest.py` (single-run rule mode), `backend/tests/test_api_backtest_rule_sweep.py` (rule sweep).
 
 - [ ] **Step 1: Remove the dead branches** in the three router/worker files. Read each site; delete only the non-coded structured arms. After each file, keep the coded + expr arms intact.
@@ -226,12 +226,12 @@ EOF
 git rm backend/tests/test_api_strategy_evaluate.py backend/tests/test_api_backtest.py backend/tests/test_api_backtest_rule_sweep.py
 ```
 - [ ] **Step 3: Prove no dangling references.**
-Run: `cd backend && grep -rn "_run_rule\|_fetch_rule_htf\|apply_rule_combo\|run_rule_sync" auto_trader/` → Expected: only definitions in `sweep_apply.py` (removed next stage), no live call sites in routers/worker.
+Run: `cd backend && grep -rn "_run_rule\|_fetch_rule_htf\|apply_rule_combo\|run_rule_sync" chartkar/` → Expected: only definitions in `sweep_apply.py` (removed next stage), no live call sites in routers/worker.
 - [ ] **Step 4: Full backend suite.**
 Run: `cd backend && python -m pytest -q` → Expected: green (fewer tests, no failures). If a coded/expr test referenced a now-deleted helper, fix it.
 - [ ] **Step 5: Commit.**
 ```bash
-git add backend/auto_trader/api/routers/strategy.py backend/auto_trader/api/routers/backtest.py backend/auto_trader/api/sweep_worker.py
+git add backend/chartkar/api/routers/strategy.py backend/chartkar/api/routers/backtest.py backend/chartkar/api/sweep_worker.py
 git commit -m "$(cat <<'EOF'
 refactor(rules): remove dead non-coded structured run branches
 
@@ -246,27 +246,27 @@ EOF
 ## Stage 7: Delete the structured rule engine core
 
 **Files:**
-- Modify: `backend/auto_trader/api/sweep_apply.py` — delete `run_rule_sync` (~142), `apply_rule_combo` (~382), `_rule_operands` (~101), `assemble_rule_series_sync` (~118), and drop the `RuleStrategy, series_name` import (~30) IF grep confirms no surviving coded/expr use. KEEP `apply_combo`, `apply_lit_combo`, `run_coded_sync`, `run_expr_sync`, `sweep_row`.
-- Delete: `backend/auto_trader/strategy/rule.py` (`RuleStrategy`, `series_name`, `Operand`, `Rule`, `RuleGroup`), `backend/auto_trader/strategy/rule_series.py` (verify `htf_timeframes` has no non-rule caller first).
+- Modify: `backend/chartkar/api/sweep_apply.py` — delete `run_rule_sync` (~142), `apply_rule_combo` (~382), `_rule_operands` (~101), `assemble_rule_series_sync` (~118), and drop the `RuleStrategy, series_name` import (~30) IF grep confirms no surviving coded/expr use. KEEP `apply_combo`, `apply_lit_combo`, `run_coded_sync`, `run_expr_sync`, `sweep_row`.
+- Delete: `backend/chartkar/strategy/rule.py` (`RuleStrategy`, `series_name`, `Operand`, `Rule`, `RuleGroup`), `backend/chartkar/strategy/rule_series.py` (verify `htf_timeframes` has no non-rule caller first).
 - Delete: `backend/tests/test_rule_strategy.py`, `test_rule_series.py`, `test_rule_series_parity.py`, `test_rule_run_helpers.py`, `test_backtest_inspector.py`, `test_signal_terms.py` (all structured-only; verify each has 0 coded/expr refs before `git rm`).
 
 - [ ] **Step 1: Confirm `series_name`/`rule_series` have no surviving callers.**
-Run: `cd backend && grep -rn "series_name\|from auto_trader.strategy.rule\b\|rule_series\|htf_timeframes\|RuleStrategy" auto_trader/ | grep -v "expr\|test"`
+Run: `cd backend && grep -rn "series_name\|from chartkar.strategy.rule\b\|rule_series\|htf_timeframes\|RuleStrategy" chartkar/ | grep -v "expr\|test"`
 Expected: only the sites being deleted this stage. If a coded/expr module still imports `series_name` or `htf_timeframes`, STOP and report (a landmine — do not delete that symbol).
 - [ ] **Step 2: Remove the structured functions from `sweep_apply.py`** and delete the two strategy modules.
 ```bash
-git rm backend/auto_trader/strategy/rule.py backend/auto_trader/strategy/rule_series.py
+git rm backend/chartkar/strategy/rule.py backend/chartkar/strategy/rule_series.py
 ```
 - [ ] **Step 3: Delete the structured test files** (after confirming each is structured-only via `grep -L "coded\|expr" ...`).
 ```bash
 git rm backend/tests/test_rule_strategy.py backend/tests/test_rule_series.py backend/tests/test_rule_series_parity.py backend/tests/test_rule_run_helpers.py backend/tests/test_backtest_inspector.py backend/tests/test_signal_terms.py
 ```
 - [ ] **Step 4: Prove no dangling references + full suite.**
-Run: `cd backend && grep -rn "RuleStrategy\|import rule\b\|strategy.rule\b" auto_trader/ | grep -v expr` → Expected: no output.
+Run: `cd backend && grep -rn "RuleStrategy\|import rule\b\|strategy.rule\b" chartkar/ | grep -v expr` → Expected: no output.
 Run: `cd backend && python -m pytest -q` → Expected: green.
 - [ ] **Step 5: Commit.**
 ```bash
-git add backend/auto_trader/api/sweep_apply.py
+git add backend/chartkar/api/sweep_apply.py
 git commit -m "$(cat <<'EOF'
 refactor(rules): delete the structured rule engine (rule.py, rule_series, sweep cores)
 
@@ -281,7 +281,7 @@ EOF
 ## Stage 8: Delete the structured DTOs
 
 **Files:**
-- Modify: `backend/auto_trader/api/schemas.py` — remove `BacktestRequest.longEntry/longExit/shortEntry/shortExit` (~428-431) and `EvaluateRequest.longEntry/longExit/shortEntry/shortExit` (~740-743); then delete `RuleGroupDTO` (~285), `RuleDTO` (~274), `OperandDTO` (~215), `SlopeDTO` (~200), `LookbackDTO` (~204), `ScaleDTO` (~209). KEEP `TermDTO`, `MarkerDTO`, `ExprRowDTO`, `exprMode`, all expr/coded/sweep/wfo DTOs.
+- Modify: `backend/chartkar/api/schemas.py` — remove `BacktestRequest.longEntry/longExit/shortEntry/shortExit` (~428-431) and `EvaluateRequest.longEntry/longExit/shortEntry/shortExit` (~740-743); then delete `RuleGroupDTO` (~285), `RuleDTO` (~274), `OperandDTO` (~215), `SlopeDTO` (~200), `LookbackDTO` (~204), `ScaleDTO` (~209). KEEP `TermDTO`, `MarkerDTO`, `ExprRowDTO`, `exprMode`, all expr/coded/sweep/wfo DTOs.
 - Modify: `backend/tests/test_schemas.py` — remove the `OperandDTO`/`RuleDTO`/`RuleGroupDTO`/`Slope/Lookback/ScaleDTO` cases; keep the rest.
 - Modify: any coded/sweep test that built a `RuleGroupDTO` empty-group payload (`test_api_backtest_coded.py`, `test_coded_rule_exits.py`) — drop the now-removed structured fields from those request bodies (they were sent empty; the field no longer exists).
 
@@ -289,11 +289,11 @@ EOF
 - [ ] **Step 2: Delete the six DTO classes.** Read each for any lingering import; remove those imports too (e.g. in `routers/*.py`, `sweep_apply.py`).
 - [ ] **Step 3: Fix tests that posted structured fields.** In `test_api_backtest_coded.py`/`test_coded_rule_exits.py`, remove `longEntry/longExit/...` keys from request dicts (they were empty groups). Trim `test_schemas.py`.
 - [ ] **Step 4: Prove no dangling references + full suite.**
-Run: `cd backend && grep -rn "RuleGroupDTO\|RuleDTO\|OperandDTO\|SlopeDTO\|LookbackDTO\|ScaleDTO" auto_trader/ backend/tests 2>/dev/null` (adjust path) → Expected: no output.
+Run: `cd backend && grep -rn "RuleGroupDTO\|RuleDTO\|OperandDTO\|SlopeDTO\|LookbackDTO\|ScaleDTO" chartkar/ backend/tests 2>/dev/null` (adjust path) → Expected: no output.
 Run: `cd backend && python -m pytest -q` → Expected: green.
 - [ ] **Step 5: Commit.**
 ```bash
-git add backend/auto_trader/api/schemas.py backend/tests/test_schemas.py backend/tests/test_api_backtest_coded.py backend/tests/test_coded_rule_exits.py
+git add backend/chartkar/api/schemas.py backend/tests/test_schemas.py backend/tests/test_api_backtest_coded.py backend/tests/test_coded_rule_exits.py
 git commit -m "$(cat <<'EOF'
 refactor(rules): delete the structured rule DTOs
 

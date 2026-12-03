@@ -10,8 +10,8 @@ two metrics are the identical number, so a DTW distance reads on the familiar
 import numpy as np
 import pytest
 
-from auto_trader.core.pattern_dtw import dtw_distance, refine
-from auto_trader.core.pattern_scan import Match, brute_distances
+from chartkar.core.pattern_dtw import dtw_distance, refine
+from chartkar.core.pattern_scan import Match, brute_distances
 
 
 def _curve(n: int, seed: int = 7) -> np.ndarray:
@@ -119,12 +119,12 @@ class TestMatcherRegistry:
     """The mode string picks a matcher; the existing modes wrap unchanged."""
 
     def test_the_four_modes_are_registered(self):
-        from auto_trader.core.pattern_matchers import MATCHERS
+        from chartkar.core.pattern_matchers import MATCHERS
 
         assert set(MATCHERS) == {"shape", "ohlc", "close", "dtw"}
 
     def test_rigid_modes_have_no_refine_stage(self):
-        from auto_trader.core.pattern_matchers import MATCHERS
+        from chartkar.core.pattern_matchers import MATCHERS
 
         assert MATCHERS["ohlc"].refine is None
         assert MATCHERS["close"].refine is None
@@ -132,7 +132,7 @@ class TestMatcherRegistry:
         assert MATCHERS["close"].scan == "close"
 
     def test_dtw_refines_full_candles_from_a_deep_candidate_pool(self):
-        from auto_trader.core.pattern_matchers import MATCHERS
+        from chartkar.core.pattern_matchers import MATCHERS
 
         m = MATCHERS["dtw"]
         assert m.scan == "ohlc"

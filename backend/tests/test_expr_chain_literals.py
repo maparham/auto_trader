@@ -1,5 +1,5 @@
-from auto_trader.strategy.expr import nodes as N
-from auto_trader.strategy.expr.literals import literals, substitute
+from chartkar.strategy.expr import nodes as N
+from chartkar.strategy.expr.literals import literals, substitute
 
 
 def _cmp(op, a, b):

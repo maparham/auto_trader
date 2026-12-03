@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.core import (
+from chartkar.core.models import Candle
+from chartkar.indicators.core import (
     atr_series,
     atr_smoothed_series,
     avwap_series,
@@ -90,7 +90,7 @@ def test_volma(golden):
 
 
 def test_sr_levels(golden):
-    from auto_trader.indicators.sr_levels import SrConfig, sr_series
+    from chartkar.indicators.sr_levels import SrConfig, sr_series
 
     candles, _, series = golden
     cfg = SrConfig(pivot_len=5, atr_mult=0.5, min_touches=2, max_levels=8, max_bars=500)
@@ -102,8 +102,8 @@ def test_sr_levels(golden):
 
 
 def test_auto_fib(golden, golden_raw):
-    from auto_trader.indicators.auto_fib import auto_fib_series, parse_auto_fib_config
-    from auto_trader.indicators.mtf import align_htf_to_base
+    from chartkar.indicators.auto_fib import auto_fib_series, parse_auto_fib_config
+    from chartkar.indicators.mtf import align_htf_to_base
 
     candles, _, series = golden
     # Configs mirrored by indicatorParityGolden.test.ts VALUE FOR VALUE.
@@ -136,7 +136,7 @@ def test_auto_fib(golden, golden_raw):
 
 
 def test_fvg(golden):
-    from auto_trader.indicators.fvg import FvgConfig, fvg_series
+    from chartkar.indicators.fvg import FvgConfig, fvg_series
 
     candles, _, series = golden
     cfg = FvgConfig(min_size=0.25, max_bars=500, max_gaps=10)
@@ -204,7 +204,7 @@ def test_trendlines_log_math_bits(golden):
     """tl_log / tl_exp reproduce TS tlLog / tlExp BIT FOR BIT, not just
     closely: Log Scale gates read ln prices, and a 1-ULP drift there deletes a
     line on one side only."""
-    from auto_trader.indicators.trendlines import tl_exp, tl_log
+    from chartkar.indicators.trendlines import tl_exp, tl_log
 
     _, _, series = golden
     for name, fn, src in (("TL_LOG", tl_log, "TL_LOG_IN"), ("TL_EXP", tl_exp, "TL_EXP_IN")):
@@ -213,7 +213,7 @@ def test_trendlines_log_math_bits(golden):
 
 
 def test_trendlines(golden):
-    from auto_trader.indicators.trendlines import TrendlinesConfig, trendlines_series
+    from chartkar.indicators.trendlines import TrendlinesConfig, trendlines_series
 
     candles, _, series = golden
     cfg = TrendlinesConfig(**_TL_BASE)
@@ -225,7 +225,7 @@ def test_trendlines(golden):
 
 @pytest.mark.parametrize("name", sorted(_TL_VARIANTS))
 def test_trendlines_variant(golden, name):
-    from auto_trader.indicators.trendlines import TrendlinesConfig, trendlines_series
+    from chartkar.indicators.trendlines import TrendlinesConfig, trendlines_series
 
     candles, _, series = golden
     cfg = TrendlinesConfig(**{**_TL_BASE, **_TL_VARIANTS[name]})
@@ -244,7 +244,7 @@ def test_trendlines_touch_gaps_sorts_and_guards():
     The two guards must DIFFER: no-gap is widest 0 (no ceiling crossed) and
     narrowest inf (no floor crossed). Zero for both would put every guarded
     line under every floor above zero."""
-    from auto_trader.indicators.trendlines import touch_gaps
+    from chartkar.indicators.trendlines import touch_gaps
 
     assert touch_gaps([10, 50]) == (40, 40)
     # A touch between the anchors, recorded last: the 40-bar gap splits in two.
@@ -283,7 +283,7 @@ def test_mtf_alignment(golden_raw):
         )
         for c in data["htfCandles"]
     ]
-    from auto_trader.indicators.mtf import align_htf_to_base
+    from chartkar.indicators.mtf import align_htf_to_base
 
     htf_ema = ema_series([c.close for c in htf], 9)
     aligned = align_htf_to_base(base_times_ms, htf, htf_ema, 4 * 3600 * 1000)
@@ -292,7 +292,7 @@ def test_mtf_alignment(golden_raw):
 
 def test_slope(golden):
     candles, _, series = golden
-    from auto_trader.indicators.mtf import slope_of
+    from chartkar.indicators.mtf import slope_of
 
     ema9 = ema_series([c.close for c in candles], 9)
     assert_series_equal(slope_of(ema9, 3, 1.0), series["EMA_9~3"], "EMA_9~3")

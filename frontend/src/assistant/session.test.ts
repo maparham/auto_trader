@@ -136,10 +136,10 @@ describe("session loop", () => {
     const done = s.send("add rsi");
     await new Promise((r) => setTimeout(r, 50));
     s.dispose();
-    storage.removeItem("auto-trader.assistant.session.c1");
+    storage.removeItem("chartkar.assistant.session.c1");
     await done;
     expect(exec).toHaveBeenCalledTimes(1);
-    expect(storage.getItem("auto-trader.assistant.session.c1")).toBeNull();
+    expect(storage.getItem("chartkar.assistant.session.c1")).toBeNull();
   });
 
   it("moves with its own market_select to the chart it opened", async () => {
@@ -152,8 +152,8 @@ describe("session loop", () => {
     await s.send("open gold and add rsi");
     expect(exec).toHaveBeenCalledTimes(2);
     expect(s.cellId).toBe("c2");
-    expect(storage.getItem("auto-trader.assistant.session.c1")).toBeNull();
-    expect(storage.getItem("auto-trader.assistant.session.c2")).not.toBeNull();
+    expect(storage.getItem("chartkar.assistant.session.c1")).toBeNull();
+    expect(storage.getItem("chartkar.assistant.session.c2")).not.toBeNull();
     expect(s.state.value.turns.at(-1)).not.toHaveProperty("error");
   });
 
@@ -161,8 +161,8 @@ describe("session loop", () => {
     const storage = mem();
     const one = setup([msg([text("one")])], storage);
     await one.s.send("hi");
-    expect(storage.getItem("auto-trader.assistant.session.c1")).toContain("one");
-    expect(storage.getItem("auto-trader.assistant.session.c2")).toBeNull();
+    expect(storage.getItem("chartkar.assistant.session.c1")).toContain("one");
+    expect(storage.getItem("chartkar.assistant.session.c2")).toBeNull();
   });
 
   it("ask_user details ride on the turn, and a blank one is dropped", async () => {
@@ -315,7 +315,7 @@ describe("session loop", () => {
     const storage = mem();
     const { s } = setup([msg([tu("b", "indicator_add")], "tool_use"), msg([text("ok")])], storage);
     await s.send("add");
-    const saved = JSON.parse(storage.getItem(`auto-trader.assistant.session.c1`)!) as { turns: Turn[] };
+    const saved = JSON.parse(storage.getItem(`chartkar.assistant.session.c1`)!) as { turns: Turn[] };
     const t = saved.turns.at(-1)!;
     expect(t.role === "assistant" && t.changes[0]).toMatchObject({ label: "Added RSI", cellId: "c1" });
     expect(t.role === "assistant" && (t.changes[0] as { undo?: unknown }).undo).toBeUndefined();
@@ -642,14 +642,14 @@ describe("pruneSessions", () => {
   it("drops chats of closed charts and the old global chat, keeps open ones and other keys", () => {
     const st = window.sessionStorage;
     st.clear();
-    st.setItem("auto-trader.assistant.session", "{}");
-    st.setItem("auto-trader.assistant.session.c1", "{}");
-    st.setItem("auto-trader.assistant.session.gone", "{}");
-    st.setItem("auto-trader.other", "x");
+    st.setItem("chartkar.assistant.session", "{}");
+    st.setItem("chartkar.assistant.session.c1", "{}");
+    st.setItem("chartkar.assistant.session.gone", "{}");
+    st.setItem("chartkar.other", "x");
     pruneSessions(["c1"], st);
-    expect(st.getItem("auto-trader.assistant.session")).toBeNull();
-    expect(st.getItem("auto-trader.assistant.session.gone")).toBeNull();
-    expect(st.getItem("auto-trader.assistant.session.c1")).toBe("{}");
-    expect(st.getItem("auto-trader.other")).toBe("x");
+    expect(st.getItem("chartkar.assistant.session")).toBeNull();
+    expect(st.getItem("chartkar.assistant.session.gone")).toBeNull();
+    expect(st.getItem("chartkar.assistant.session.c1")).toBe("{}");
+    expect(st.getItem("chartkar.other")).toBe("x");
   });
 });

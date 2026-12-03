@@ -52,7 +52,7 @@ heatmap.
 
 - **Native indicators** — EMA, SMA, RSI, AVWAP, VOL, VOLMA — over their `length`,
   per-operand `timeframe` (`@tf`), and `slope` window (`~len`). All six already have
-  parity-tested Python leaf implementations in `backend/auto_trader/indicators/`.
+  parity-tested Python leaf implementations in `backend/chartkar/indicators/`.
 - **Const operand thresholds** — the number in a comparison (`kind:"const"`).
 - **Exit rule counts** — "fire on the Nth occurrence."
 - **Risk stop/target values and mults** — already patchable via the existing

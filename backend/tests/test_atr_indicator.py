@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.atr import (
+from chartkar.core.models import Candle
+from chartkar.indicators.atr import (
     AtrConfig, atr_outputs, atr_warmup, parse_atr_config, atr_pane_series,
 )
-from auto_trader.indicators.core import atr_series, atr_smoothed_series
-from auto_trader.indicators.registry import SERIES_INDICATORS, resolve_instances
+from chartkar.indicators.core import atr_series, atr_smoothed_series
+from chartkar.indicators.registry import SERIES_INDICATORS, resolve_instances
 
 FIXTURE = Path(__file__).parent / "fixtures" / "indicator_golden.json"
 

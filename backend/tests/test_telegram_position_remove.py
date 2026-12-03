@@ -13,12 +13,12 @@ import httpx
 import pytest
 import respx
 
-from auto_trader.api.alert_hooks import PositionRemoval
-from auto_trader.api.auth import can_deal_from_telegram
-from auto_trader.core.alert_store import AlertStore
-from auto_trader.core.models import Candle, OrderResult, OrderStatus, Position, Side
-from auto_trader.core.position_watch import PositionWatch
-from auto_trader.core.telegram_notify import TELEGRAM, AlertHooks
+from chartkar.api.alert_hooks import PositionRemoval
+from chartkar.api.auth import can_deal_from_telegram
+from chartkar.core.alert_store import AlertStore
+from chartkar.core.models import Candle, OrderResult, OrderStatus, Position, Side
+from chartkar.core.position_watch import PositionWatch
+from chartkar.core.telegram_notify import TELEGRAM, AlertHooks
 
 TOKEN = "123:ABC-token"
 ACCT = "capital-live:live"
@@ -498,7 +498,7 @@ async def test_trailing_checked_before_level(tmp_path):
 async def test_modify_timeout_is_unconfirmed(tmp_path, monkeypatch):
     import asyncio
 
-    import auto_trader.api.alert_hooks as hooks_mod
+    import chartkar.api.alert_hooks as hooks_mod
 
     monkeypatch.setattr(hooks_mod, "_MODIFY_TIMEOUT_S", 0.01)
     h = H(tmp_path)
@@ -599,7 +599,7 @@ async def test_remove_refuses_when_alert_deleted(tmp_path):
 
 @pytest.mark.anyio
 async def test_delete_hook_tells_position_watch(tmp_path, monkeypatch):
-    import auto_trader.api.alert_hooks as hooks_mod
+    import chartkar.api.alert_hooks as hooks_mod
 
     store = AlertStore(str(tmp_path / "a.db"))
     monkeypatch.setattr(hooks_mod, "ALERT_STORE", store)

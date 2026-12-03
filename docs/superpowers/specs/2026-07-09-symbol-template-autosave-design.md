@@ -15,11 +15,11 @@ indicators become the global default.
 
 - Per-symbol templates are keyed by epic (per broker): `SymbolTemplate`
   = `{ epic, indicators, indicatorConfigs, drawings, avwapAnchors, savedAt }`,
-  stored at `auto-trader.b.<broker>.template.<epic>`
+  stored at `chartkar.b.<broker>.template.<epic>`
   (`frontend/src/lib/persist/defaults.ts:220`).
 - The global default template is symbol-agnostic:
   `DefaultTemplate = { indicators, indicatorConfigs, savedAt }` at
-  `auto-trader.defaultTemplate` — **no drawings, no AVWAP anchors**
+  `chartkar.defaultTemplate` — **no drawings, no AVWAP anchors**
   (`defaults.ts:259`).
 - Capture/apply live in `frontend/src/lib/templates.ts`:
   `captureSymbolTemplate` / `captureDefaultTemplate` read the **persisted**

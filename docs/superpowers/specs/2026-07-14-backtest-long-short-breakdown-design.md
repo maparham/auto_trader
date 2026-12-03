@@ -199,15 +199,15 @@ stays as-is (it already does ALL/LONG/SHORT).
 ## Files to change
 
 Backend:
-- `backend/auto_trader/engine/analysis.py` — extract `_analysis_for`, add
+- `backend/chartkar/engine/analysis.py` — extract `_analysis_for`, add
   `partition_by_leg`, nest `by_leg`.
-- `backend/auto_trader/engine/metrics.py` — add `metrics_by_leg` builder over
+- `backend/chartkar/engine/metrics.py` — add `metrics_by_leg` builder over
   leg subsets (reuses `leg_metrics`).
-- `backend/auto_trader/engine/whatif.py` — extract per-subset body, nest
+- `backend/chartkar/engine/whatif.py` — extract per-subset body, nest
   `by_leg`.
-- `backend/auto_trader/api/routers/backtest.py` — fresh run passthrough +
+- `backend/chartkar/api/routers/backtest.py` — fresh run passthrough +
   `get_run` recompute of `metrics_by_leg` and the Results leg table (reload fix).
-- `backend/auto_trader/api/schemas.py` — optional `by_leg` / `metrics_by_leg`
+- `backend/chartkar/api/schemas.py` — optional `by_leg` / `metrics_by_leg`
   fields.
 
 Frontend:

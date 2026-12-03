@@ -28,11 +28,11 @@
 ### Task 1: Backend `window_metrics` helper
 
 **Files:**
-- Modify: `backend/auto_trader/engine/metrics.py` (append at end of file)
+- Modify: `backend/chartkar/engine/metrics.py` (append at end of file)
 - Test: `backend/tests/test_metrics.py` (append)
 
 **Interfaces:**
-- Consumes: `auto_trader.core.models.Trade` (fields used: `entry_time: datetime` tz-aware UTC, `pnl: float`).
+- Consumes: `chartkar.core.models.Trade` (fields used: `entry_time: datetime` tz-aware UTC, `pnl: float`).
 - Produces: `window_metrics(trades: Sequence, bounds: Sequence[int]) -> tuple[list[dict], dict]`.
   - First element: one dict per window, keys `from`/`to` (epoch seconds, ints from `bounds`), `pnl` (float, rounded 5), `trades` (int).
   - Second element: dict with exactly the four aggregate keys from Global Constraints. `pct_windows_profitable` is a 0..1 fraction rounded to 4 places; the other three are rounded to 5.
@@ -46,8 +46,8 @@ Append to `backend/tests/test_metrics.py`:
 
 from datetime import datetime, timezone
 
-from auto_trader.core.models import Side, Trade
-from auto_trader.engine.metrics import window_metrics
+from chartkar.core.models import Side, Trade
+from chartkar.engine.metrics import window_metrics
 
 
 def _trade(entry_s: int, pnl: float) -> Trade:
@@ -117,7 +117,7 @@ Expected: FAIL / ERROR with `ImportError: cannot import name 'window_metrics'`
 
 - [ ] **Step 3: Implement `window_metrics`**
 
-Append to `backend/auto_trader/engine/metrics.py` (also add `from bisect import bisect_right` to the imports at the top, under `from collections.abc import Sequence`):
+Append to `backend/chartkar/engine/metrics.py` (also add `from bisect import bisect_right` to the imports at the top, under `from collections.abc import Sequence`):
 
 ```python
 def window_metrics(trades, bounds: Sequence[int]) -> tuple[list[dict], dict]:
@@ -162,7 +162,7 @@ Expected: ALL PASS (new window_metrics tests plus the pre-existing metrics tests
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/engine/metrics.py backend/tests/test_metrics.py
+git add backend/chartkar/engine/metrics.py backend/tests/test_metrics.py
 git commit -m "feat(sweep): window_metrics helper slices a run into sub-window robustness scores"
 ```
 
@@ -171,8 +171,8 @@ git commit -m "feat(sweep): window_metrics helper slices a run into sub-window r
 ### Task 2: Backend sweep wiring (DTOs + both sweep branches)
 
 **Files:**
-- Modify: `backend/auto_trader/api/schemas.py` (`SweepDTO` ~line 422, `SweepRowDTO` ~line 441)
-- Modify: `backend/auto_trader/api/routers/backtest.py` (`backtest_sweep` ~line 710; new helper above it)
+- Modify: `backend/chartkar/api/schemas.py` (`SweepDTO` ~line 422, `SweepRowDTO` ~line 441)
+- Modify: `backend/chartkar/api/routers/backtest.py` (`backtest_sweep` ~line 710; new helper above it)
 - Test: `backend/tests/test_api_backtest_sweep.py` (append)
 
 **Interfaces:**
@@ -245,7 +245,7 @@ Expected: FAIL (`windows` key absent from rows / no 422 on bad bounds)
 
 - [ ] **Step 3: Extend the DTOs**
 
-In `backend/auto_trader/api/schemas.py`, add to `SweepDTO` after `total: int | None = None`:
+In `backend/chartkar/api/schemas.py`, add to `SweepDTO` after `total: int | None = None`:
 
 ```python
     # Sub-window robustness bounds: ascending epoch-second boundaries (N+1 for
@@ -271,7 +271,7 @@ class SweepRowDTO(BaseModel):
 
 - [ ] **Step 4: Wire the router**
 
-In `backend/auto_trader/api/routers/backtest.py`:
+In `backend/chartkar/api/routers/backtest.py`:
 
 a) Import `window_metrics` next to the existing metrics import (find `compute_metrics` in the import block near the top and extend that import).
 
@@ -327,7 +327,7 @@ Expected: ALL PASS (new tests plus every pre-existing sweep test; the factoring 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/api/schemas.py backend/auto_trader/api/routers/backtest.py backend/tests/test_api_backtest_sweep.py
+git add backend/chartkar/api/schemas.py backend/chartkar/api/routers/backtest.py backend/tests/test_api_backtest_sweep.py
 git commit -m "feat(sweep): per-window robustness metrics on sweep rows"
 ```
 

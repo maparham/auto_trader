@@ -7,8 +7,8 @@ import asyncio
 import pytest
 from fastapi import HTTPException
 
-from auto_trader.api import deps
-from auto_trader.core.broker_health import UnknownEpic
+from chartkar.api import deps
+from chartkar.core.broker_health import UnknownEpic
 
 
 async def _unknown() -> None:

@@ -1,6 +1,6 @@
 # Chartkar shell
 
-A thin macOS menu-bar app that hosts the existing auto_trader UI in a WKWebView,
+A thin macOS menu-bar app that hosts the existing chartkar UI in a WKWebView,
 so the browser-driven live engine cannot be killed by a stray Cmd-W or a closed
 browser window.
 
@@ -46,7 +46,7 @@ tauri-shell/
     Info.plist         NSAppSleepDisabled, merged into the bundle
 ```
 
-Settings live in `~/Library/Application Support/com.mahan.autotrader.shell/settings.json`.
+Settings live in `~/Library/Application Support/com.mahan.chartkar.shell/settings.json`.
 
 Launch at login registers the binary that is running when the shell starts, and
 re-registers it on every launch, so a dev-build registration cannot survive into

@@ -23,7 +23,7 @@
 ### Task 1: Backend `month_stats`
 
 **Files:**
-- Modify: `backend/auto_trader/engine/analysis.py` (add `_month_stats`, wire into `compute_analysis` return dict)
+- Modify: `backend/chartkar/engine/analysis.py` (add `_month_stats`, wire into `compute_analysis` return dict)
 - Modify: `backend/tests/test_analysis.py` (extend the `_t` helper with `entry_time`; add month tests)
 
 **Interfaces:**
@@ -106,7 +106,7 @@ Expected: FAIL with `KeyError: 'month_stats'` (the key does not exist yet).
 
 - [ ] **Step 4: Implement `_month_stats` and wire it in**
 
-In `backend/auto_trader/engine/analysis.py`, add the import at the top (after the existing `from statistics import median` line):
+In `backend/chartkar/engine/analysis.py`, add the import at the top (after the existing `from statistics import median` line):
 
 ```python
 from datetime import datetime, timezone
@@ -162,7 +162,7 @@ Expected: PASS (the three new tests plus all pre-existing analysis tests).
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/engine/analysis.py backend/tests/test_analysis.py
+git add backend/chartkar/engine/analysis.py backend/tests/test_analysis.py
 git commit -m "feat(analysis): per-month breakdown stats"
 ```
 

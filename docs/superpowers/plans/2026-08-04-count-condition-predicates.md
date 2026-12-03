@@ -4,7 +4,7 @@
 
 **Goal:** Let strategy rules count bars matching a condition (`count(bearish(candle), barsSinceEntry) >= 3`), use `bullish`/`bearish` candle predicates as conditions or whole rows, and reference trade age via `barsSinceEntry` in exit rules.
 
-**Architecture:** Three new AST nodes (`Predicate`, `Count`, `BarsSinceEntry`) added to the backend expression pipeline (`backend/auto_trader/strategy/expr/`) and its advisory TypeScript mirror (`frontend/src/lib/expr/parser.ts`). The parser special-cases `count`'s first argument as an embedded *condition* (one comparison, one cross, or one predicate); conditions stay illegal everywhere else. Entry-free `count` precomputes via prefix sums in `series_of`; `barsSinceEntry`-bearing rows go down the per-bar recursive path with the entry bar index plumbed from `Context.long_entry_time`/`short_entry_time`. Spec: `docs/superpowers/specs/2026-08-04-count-condition-predicates-design.md`.
+**Architecture:** Three new AST nodes (`Predicate`, `Count`, `BarsSinceEntry`) added to the backend expression pipeline (`backend/chartkar/strategy/expr/`) and its advisory TypeScript mirror (`frontend/src/lib/expr/parser.ts`). The parser special-cases `count`'s first argument as an embedded *condition* (one comparison, one cross, or one predicate); conditions stay illegal everywhere else. Entry-free `count` precomputes via prefix sums in `series_of`; `barsSinceEntry`-bearing rows go down the per-bar recursive path with the entry bar index plumbed from `Context.long_entry_time`/`short_entry_time`. Spec: `docs/superpowers/specs/2026-08-04-count-condition-predicates-design.md`.
 
 **Tech Stack:** Python 3.12 dataclass AST + pytest (repo venv: `.venv/bin/pytest`, run from `backend/`); TypeScript + vitest (`cd frontend && npm run test:unit`); shared parity corpus `frontend/src/lib/expr/corpus.json` (both suites test against it).
 
@@ -29,7 +29,7 @@
 - [ ] **Step 1: Create the branch**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
+cd /Users/mahmoudparham/projects/chartkar
 git fetch origin main 2>/dev/null || true
 git checkout -b feat/expr-count-predicates main
 ```
@@ -50,8 +50,8 @@ Expected: all PASS. If the frontend run fails on unrelated suites, scope to `src
 ### Task 1: Backend AST nodes + registry
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/nodes.py`
-- Modify: `backend/auto_trader/strategy/expr/registry.py`
+- Modify: `backend/chartkar/strategy/expr/nodes.py`
+- Modify: `backend/chartkar/strategy/expr/registry.py`
 - Test: `backend/tests/test_expr_parser.py` (nodes are exercised via parser tests in Task 2; this task only needs an import-level smoke test)
 
 **Interfaces:**
@@ -125,7 +125,7 @@ COUNT = "count"
 - [ ] **Step 3: Smoke-check imports**
 
 ```bash
-cd backend && .venv/bin/python -c "from auto_trader.strategy.expr import nodes as N; print(N.Predicate, N.Count, N.BarsSinceEntry, N.Row)"
+cd backend && .venv/bin/python -c "from chartkar.strategy.expr import nodes as N; print(N.Predicate, N.Count, N.BarsSinceEntry, N.Row)"
 ```
 
 Expected: prints the three classes and the alias without error.
@@ -133,7 +133,7 @@ Expected: prints the three classes and the alias without error.
 - [ ] **Step 4: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/nodes.py backend/auto_trader/strategy/expr/registry.py
+git add backend/chartkar/strategy/expr/nodes.py backend/chartkar/strategy/expr/registry.py
 git commit -m "feat(expr): add Predicate, Count, and BarsSinceEntry AST nodes"
 ```
 
@@ -142,7 +142,7 @@ git commit -m "feat(expr): add Predicate, Count, and BarsSinceEntry AST nodes"
 ### Task 2: Backend parser
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/parser.py`
+- Modify: `backend/chartkar/strategy/expr/parser.py`
 - Test: `backend/tests/test_expr_parser.py`
 
 **Interfaces:**
@@ -289,7 +289,7 @@ Expected: PASS (including pre-existing tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/parser.py backend/tests/test_expr_parser.py
+git add backend/chartkar/strategy/expr/parser.py backend/tests/test_expr_parser.py
 git commit -m "feat(expr): parse count(cond, n), bullish/bearish predicates, barsSinceEntry"
 ```
 
@@ -298,7 +298,7 @@ git commit -m "feat(expr): parse count(cond, n), bullish/bearish predicates, bar
 ### Task 3: Backend validator
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/validate.py`
+- Modify: `backend/chartkar/strategy/expr/validate.py`
 - Test: `backend/tests/test_expr_validate.py`
 
 **Interfaces:**
@@ -439,7 +439,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/validate.py backend/tests/test_expr_validate.py
+git add backend/chartkar/strategy/expr/validate.py backend/tests/test_expr_validate.py
 git commit -m "feat(expr): validate predicates, count conditions, and exit-only barsSinceEntry"
 ```
 
@@ -448,7 +448,7 @@ git commit -m "feat(expr): validate predicates, count conditions, and exit-only 
 ### Task 4: Backend literals + substitute
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/literals.py`
+- Modify: `backend/chartkar/strategy/expr/literals.py`
 - Test: `backend/tests/test_expr_validate.py` is NOT the home — use `backend/tests/test_expr_parser.py` if literals tests live there, otherwise the dedicated literals test file (`grep -l "literals(" backend/tests` first; add to whichever file already tests `literals()`/`substitute()`).
 
 **Interfaces:**
@@ -576,7 +576,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/literals.py backend/tests/
+git add backend/chartkar/strategy/expr/literals.py backend/tests/
 git commit -m "feat(expr): literal extraction + substitution for count/predicates/barsSinceEntry"
 ```
 
@@ -585,7 +585,7 @@ git commit -m "feat(expr): literal extraction + substitution for count/predicate
 ### Task 5: Backend warm-up
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/warmup.py`
+- Modify: `backend/chartkar/strategy/expr/warmup.py`
 - Test: `backend/tests/test_expr_warmup.py`
 
 **Interfaces:**
@@ -650,7 +650,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/warmup.py backend/tests/test_expr_warmup.py
+git add backend/chartkar/strategy/expr/warmup.py backend/tests/test_expr_warmup.py
 git commit -m "feat(expr): warm-up accounting for count, predicates, and barsSinceEntry"
 ```
 
@@ -659,7 +659,7 @@ git commit -m "feat(expr): warm-up accounting for count, predicates, and barsSin
 ### Task 6: Backend evaluation — entry-free path (series_of + predicate rows)
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/evaluate.py`
+- Modify: `backend/chartkar/strategy/expr/evaluate.py`
 - Test: `backend/tests/test_expr_evaluate.py`
 
 **Interfaces:**
@@ -878,7 +878,7 @@ Expected: PASS (all, including pre-existing).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/evaluate.py backend/tests/test_expr_evaluate.py
+git add backend/chartkar/strategy/expr/evaluate.py backend/tests/test_expr_evaluate.py
 git commit -m "feat(expr): evaluate count and predicate rows on the precomputed series path"
 ```
 
@@ -887,8 +887,8 @@ git commit -m "feat(expr): evaluate count and predicate rows on the precomputed 
 ### Task 7: Backend evaluation — per-bar path (barsSinceEntry) + strategy plumbing
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/evaluate.py`
-- Modify: `backend/auto_trader/strategy/expr/strategy.py`
+- Modify: `backend/chartkar/strategy/expr/evaluate.py`
+- Modify: `backend/chartkar/strategy/expr/strategy.py`
 - Test: `backend/tests/test_expr_evaluate.py`
 
 **Interfaces:**
@@ -932,8 +932,8 @@ def test_count_dynamic_window_entry_price_condition():
 
 
 def test_strategy_passes_entry_index():
-    from auto_trader.strategy.base import Context
-    from auto_trader.strategy.expr.strategy import ExprRuleStrategy
+    from chartkar.strategy.base import Context
+    from chartkar.strategy.expr.strategy import ExprRuleStrategy
     candles = _bars([(10, 11), (11, 12), (12, 11), (11, 10), (10, 9)])
     exit_row = compile_row(parse("count(bearish(candle), barsSinceEntry) >= 3"), candles, "MINUTE_5", {})
     strat = ExprRuleStrategy([], [exit_row], [], [], quantity=1.0)
@@ -1052,7 +1052,7 @@ import bisect
         return idx if idx >= 0 else None
 ```
 
-(import `Context` from `auto_trader.strategy.base` — check the existing imports; `on_bar` already receives it.)
+(import `Context` from `chartkar.strategy.base` — check the existing imports; `on_bar` already receives it.)
 
 In `on_bar`, compute per side only when held and pass along:
 
@@ -1075,7 +1075,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/evaluate.py backend/auto_trader/strategy/expr/strategy.py backend/tests/test_expr_evaluate.py
+git add backend/chartkar/strategy/expr/evaluate.py backend/chartkar/strategy/expr/strategy.py backend/tests/test_expr_evaluate.py
 git commit -m "feat(expr): per-bar count with barsSinceEntry window, entry-bar plumbing"
 ```
 
@@ -1084,8 +1084,8 @@ git commit -m "feat(expr): per-bar count with barsSinceEntry window, entry-bar p
 ### Task 8: Backend routes — tf walkers + closeness
 
 **Files:**
-- Modify: `backend/auto_trader/api/routers/expr.py` (`_referenced_tfs`, `_tf_inner_warmup`)
-- Modify: `backend/auto_trader/strategy/expr/closeness.py` (`row_closeness`, `group_closeness` annotations)
+- Modify: `backend/chartkar/api/routers/expr.py` (`_referenced_tfs`, `_tf_inner_warmup`)
+- Modify: `backend/chartkar/strategy/expr/closeness.py` (`row_closeness`, `group_closeness` annotations)
 - Test: `backend/tests/test_expr_closeness.py`, `backend/tests/test_api_expr.py`
 
 **Interfaces:**
@@ -1157,7 +1157,7 @@ Also add a tf-walker unit test (same file or `test_api_expr.py`):
 
 ```python
 def test_referenced_tfs_sees_into_count_and_predicates():
-    from auto_trader.api.routers.expr import _referenced_tfs
+    from chartkar.api.routers.expr import _referenced_tfs
     node = parse("count(bearish(candle@1H), 10) >= 2")
     assert _referenced_tfs(node) == {"1H"}
 ```
@@ -1191,7 +1191,7 @@ In `routers/expr.py`, extend both walkers with new-node branches:
 In `closeness.py`:
 
 ```python
-from auto_trader.strategy.expr.evaluate import _cond_matches
+from chartkar.strategy.expr.evaluate import _cond_matches
 ```
 
 (`series_of` is already imported there.)
@@ -1219,7 +1219,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/routers/expr.py backend/auto_trader/strategy/expr/closeness.py backend/tests/test_expr_closeness.py backend/tests/test_api_expr.py
+git add backend/chartkar/api/routers/expr.py backend/chartkar/strategy/expr/closeness.py backend/tests/test_expr_closeness.py backend/tests/test_api_expr.py
 git commit -m "feat(expr): route tf-walkers + closeness support for count/predicate rows"
 ```
 

@@ -7,8 +7,8 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from auto_trader.api.app import app
-from auto_trader.api.routers import shell_auth
+from chartkar.api.app import app
+from chartkar.api.routers import shell_auth
 from tests import clerk_fake
 
 

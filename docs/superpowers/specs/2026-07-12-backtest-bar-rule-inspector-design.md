@@ -47,7 +47,7 @@ convention.
 
 ## Data model
 
-### Backend (`auto_trader`)
+### Backend (`chartkar`)
 
 Generalize term capture and add gate capture. Today `RuleStrategy._terms()`
 (`strategy/rule.py:363-387`) filters to passing rules on the firing bar. Add a

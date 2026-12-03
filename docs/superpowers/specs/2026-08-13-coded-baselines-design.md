@@ -39,7 +39,7 @@ So for coded runs:
 
 **Convert, then reuse everything.**
 
-1. New pure converter in `backend/auto_trader/api/baselines.py`:
+1. New pure converter in `backend/chartkar/api/baselines.py`:
 
 ```python
 def expr_request_from_structured(req: BacktestRequest) -> ExprBacktestRequest
@@ -53,7 +53,7 @@ indicators. `sweep`/`walkforward`/`baselines`/`progressId` never carried.
 `series` is dropped (the expr pipeline computes its own ATR risk series).
 
 2. The expr route's `_compiled_run` helper moves verbatim to a new shared
-module `backend/auto_trader/api/expr_exec.py`, imported by both routers.
+module `backend/chartkar/api/expr_exec.py`, imported by both routers.
 This avoids the circular import (expr.py already imports from
 routers/backtest.py). Expr route behavior is unchanged by the move.
 

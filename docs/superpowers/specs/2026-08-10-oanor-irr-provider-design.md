@@ -5,7 +5,7 @@ Status: approved (design discussed and approved in session)
 
 ## Goal
 
-Add Iranian free-market (bazaar) exchange-rate and gold data to auto_trader as a
+Add Iranian free-market (bazaar) exchange-rate and gold data to chartkar as a
 data-only broker, backed by oanor's Iran Rial Market API
 (https://www.oanor.com/api/irr-api). Covers daily charting/backtesting history
 and latest-price lookups. No execution side.
@@ -35,7 +35,7 @@ human-readable report; used to judge source quality before/after integration.
 
 ### 2. Broker
 
-`backend/auto_trader/brokers/oanor.py` — `OanorBroker(MarketDataBroker)`:
+`backend/chartkar/brokers/oanor.py` — `OanorBroker(MarketDataBroker)`:
 
 - `broker_id = "oanor"`, `display_name = "oanor (IRR bazaar)"`,
   `supports_streaming = False`.
@@ -62,7 +62,7 @@ human-readable report; used to judge source quality before/after integration.
 
 ### 3. Config
 
-`OanorSettings` in `backend/auto_trader/config.py` (pydantic-settings, env
+`OanorSettings` in `backend/chartkar/config.py` (pydantic-settings, env
 prefix `OANOR_`, `.env` in `backend/`): `OANOR_API_KEY`, optional
 `OANOR_BASE_URL` override; `has()` gate. Module singleton `oanor_settings`.
 `backend/.env.example` documents the key and the free-tier limits.

@@ -16,7 +16,7 @@
 - Reuse shared components: `Tooltip` (`frontend/src/components/Tooltip.tsx`) and `InfoTip`, never native `title=`. `InfoTip` must stay inside a styled container (see memory: renders as a black box otherwise).
 - Backend tests: `cd backend && uv run pytest tests/<file> -x -q`. Frontend tests: `cd frontend && npx vitest run <file>`. Frontend typecheck: `cd frontend && npx tsc -b`.
 - New saveLocal flat persist keys MUST be added to `DEVICE_LOCAL_FLAT_KEYS` in `frontend/src/lib/persist/core.ts:117`.
-- **Coordination:** the sweep-jobs plan (`docs/superpowers/plans/2026-07-16-parallel-sweep-jobs-remote-compute.md`) is being implemented concurrently and rewrites `frontend/src/lib/sweep.ts` (runSweep), `frontend/src/api.ts` (sweep client), `BacktestButton.tsx`, the modal's sweep footer, and `backend/auto_trader/api/routers/backtest.py` (sweep endpoint replaced by a job API; helpers move to `sweep_apply.py`). Tasks 1 to 5 avoid those surfaces or touch only stable parts (`_sweep_row` moves to `sweep_apply.py` as `sweep_row`; if it has already moved, apply the Task 2 edit there). Tasks 6 to 8 touch contested files: START THEM ONLY AFTER THE SWEEP-JOBS PLAN HAS MERGED.
+- **Coordination:** the sweep-jobs plan (`docs/superpowers/plans/2026-07-16-parallel-sweep-jobs-remote-compute.md`) is being implemented concurrently and rewrites `frontend/src/lib/sweep.ts` (runSweep), `frontend/src/api.ts` (sweep client), `BacktestButton.tsx`, the modal's sweep footer, and `backend/chartkar/api/routers/backtest.py` (sweep endpoint replaced by a job API; helpers move to `sweep_apply.py`). Tasks 1 to 5 avoid those surfaces or touch only stable parts (`_sweep_row` moves to `sweep_apply.py` as `sweep_row`; if it has already moved, apply the Task 2 edit there). Tasks 6 to 8 touch contested files: START THEM ONLY AFTER THE SWEEP-JOBS PLAN HAS MERGED.
 - `SweepRowDTO` shape is frozen by the sweep-jobs plan except for keys INSIDE the `metrics` dict, which is `dict | None` (schemas.py:449) and therefore open; Task 2 only adds dict keys.
 - Frontend line numbers cited below were verified on 2026-07-16 against main; re-verify with the given greps before editing (the concurrent work may shift them).
 
@@ -27,11 +27,11 @@
 Add Sharpe, Sortino, Calmar, CAGR, SQN, and exposure to `compute_metrics`. Pure function work; no schema change needed downstream (`BacktestResponse.metrics` is an open dict, and the run store persists `summary_json` as `{**summary, **metrics}`).
 
 **Files:**
-- Modify: `backend/auto_trader/engine/metrics.py`
+- Modify: `backend/chartkar/engine/metrics.py`
 - Test: `backend/tests/test_metrics_risk.py` (new)
 
 **Interfaces:**
-- Produces: `risk_metrics(trades, equity, starting_cash: float, res_seconds: int) -> dict` in `auto_trader.engine.metrics` with keys `sharpe`, `sortino`, `calmar`, `cagr_pct`, `sqn`, `exposure_pct` (each `float | None`). `compute_metrics(...)` (existing signature, metrics.py:85) returns its current dict merged with these six keys.
+- Produces: `risk_metrics(trades, equity, starting_cash: float, res_seconds: int) -> dict` in `chartkar.engine.metrics` with keys `sharpe`, `sortino`, `calmar`, `cagr_pct`, `sqn`, `exposure_pct` (each `float | None`). `compute_metrics(...)` (existing signature, metrics.py:85) returns its current dict merged with these six keys.
 - Consumes: nothing new. `equity` items expose `.time` (datetime) and `.equity` (float); trades expose `.pnl`, `.bars_held` (may be None), `.entry_time`/`.exit_time` (already required by `leg_metrics`).
 
 Definitions (deliberately simple and guarded; every guard returns None, never raises):
@@ -55,7 +55,7 @@ from datetime import datetime, timedelta, timezone
 from statistics import mean, pstdev
 from types import SimpleNamespace
 
-from auto_trader.engine.metrics import compute_metrics, risk_metrics
+from chartkar.engine.metrics import compute_metrics, risk_metrics
 
 UTC = timezone.utc
 T0 = datetime(2026, 1, 1, tzinfo=UTC)
@@ -125,7 +125,7 @@ Expected: FAIL with `ImportError: cannot import name 'risk_metrics'`.
 
 - [ ] **Step 3: Implement**
 
-In `backend/auto_trader/engine/metrics.py`, add near the top (`from statistics import mean as _smean, pstdev` is fine, but the module already has `_mean`; use it and add a local `_pstdev`):
+In `backend/chartkar/engine/metrics.py`, add near the top (`from statistics import mean as _smean, pstdev` is fine, but the module already has `_mean`; use it and add a local `_pstdev`):
 
 ```python
 def _pstdev(xs: Sequence[float]) -> float:
@@ -185,7 +185,7 @@ Expected: new tests PASS; full suite same count as before plus the new file (no 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/engine/metrics.py backend/tests/test_metrics_risk.py
+git add backend/chartkar/engine/metrics.py backend/tests/test_metrics_risk.py
 git commit -m "feat(metrics): sharpe, sortino, calmar, cagr, sqn and exposure"
 ```
 
@@ -194,7 +194,7 @@ git commit -m "feat(metrics): sharpe, sortino, calmar, cagr, sqn and exposure"
 ### Task 2: Surface the new metrics (sweep rows + results table + run stats)
 
 **Files:**
-- Modify: `backend/auto_trader/api/routers/backtest.py:712` (`_sweep_row`), or `backend/auto_trader/api/sweep_apply.py` (`sweep_row`) if the sweep-jobs refactor has landed; the function body is identical in both.
+- Modify: `backend/chartkar/api/routers/backtest.py:712` (`_sweep_row`), or `backend/chartkar/api/sweep_apply.py` (`sweep_row`) if the sweep-jobs refactor has landed; the function body is identical in both.
 - Modify: `frontend/src/api.ts:385` (`SweepRow.metrics` type)
 - Modify: `frontend/src/SweepResults.tsx` (MetricKey, METRIC_COLS, fmtMetric)
 - Modify: the run-stats display component (locate: `grep -rn "max_drawdown_pct\|profit_factor" frontend/src/*.tsx | grep -iv sweep`; expected in the backtest stats/summary panel)
@@ -268,15 +268,15 @@ git commit -m "feat(backtest): surface sharpe/sqn in sweep rows and run stats"
 Re-run the engine at 0x/2x/3x costs on every single (non-sweep) backtest and report per-multiple net P&L plus the breakeven cost multiple.
 
 **Files:**
-- Modify: `backend/auto_trader/api/schemas.py` (request flag + response field)
-- Modify: `backend/auto_trader/api/routers/backtest.py:257` (`backtest` handler)
-- Create: `backend/auto_trader/engine/cost_sense.py` (pure helper)
+- Modify: `backend/chartkar/api/schemas.py` (request flag + response field)
+- Modify: `backend/chartkar/api/routers/backtest.py:257` (`backtest` handler)
+- Create: `backend/chartkar/engine/cost_sense.py` (pure helper)
 - Modify: `frontend/src/api.ts` (request flag + response type), run-stats panel (one line)
 - Test: `backend/tests/test_cost_sense.py` (new), `backend/tests/test_api_backtest.py` (one added test)
 
 **Interfaces:**
 - Produces:
-  - `auto_trader.engine.cost_sense.breakeven_multiple(multiples: list[float], nets: list[float]) -> float | None`: linear-interpolated cost multiple where net P&L crosses zero, scanning ascending multiples; None if never crosses (all profitable) or the base run is already unprofitable at multiple 0.
+  - `chartkar.engine.cost_sense.breakeven_multiple(multiples: list[float], nets: list[float]) -> float | None`: linear-interpolated cost multiple where net P&L crosses zero, scanning ascending multiples; None if never crosses (all profitable) or the base run is already unprofitable at multiple 0.
   - `BacktestRequest.costSensitivity: bool = False`; `BacktestResponse.cost_sensitivity: dict | None = None` shaped `{"multiples": [0, 1, 2, 3], "net_pnl": [...], "breakeven_multiple": float | None}`.
 - Consumes: `_run_rule(req, candles)` / `_run_coded(req, candles, module, resolved_params, long_risk, short_risk, htf_candles)` exactly as the handler already calls them (routers/backtest.py:296-307). If the sweep-jobs refactor has landed, the call shapes are unchanged (thin async wrappers remain).
 
@@ -286,7 +286,7 @@ Re-run the engine at 0x/2x/3x costs on every single (non-sweep) backtest and rep
 
 ```python
 """Breakeven cost multiple: interpolation + edge cases."""
-from auto_trader.engine.cost_sense import breakeven_multiple
+from chartkar.engine.cost_sense import breakeven_multiple
 
 
 def test_interpolates_between_multiples():
@@ -313,7 +313,7 @@ Expected: FAIL with ImportError.
 
 - [ ] **Step 3: Implement the helper**
 
-`backend/auto_trader/engine/cost_sense.py`:
+`backend/chartkar/engine/cost_sense.py`:
 
 ```python
 """Cost-sensitivity summary: where does net P&L cross zero as slippage and
@@ -368,7 +368,7 @@ Run: `cd backend && uv run pytest tests/test_cost_sense.py -q`. Expected: PASS.
         }
 ```
 
-Add `from auto_trader.engine.cost_sense import breakeven_multiple` to the router imports and `cost_sensitivity=cost_sensitivity,` to the `BacktestResponse(...)` construction (line ~410). Check the actual field names on the costs DTO first: `grep -n "slippage\|commissionPerSide" backend/auto_trader/api/schemas.py | head` (the engine uses snake_case internally; the DTO is camelCase per line 372's `req.costs.commissionPerSide`).
+Add `from chartkar.engine.cost_sense import breakeven_multiple` to the router imports and `cost_sensitivity=cost_sensitivity,` to the `BacktestResponse(...)` construction (line ~410). Check the actual field names on the costs DTO first: `grep -n "slippage\|commissionPerSide" backend/chartkar/api/schemas.py | head` (the engine uses snake_case internally; the DTO is camelCase per line 372's `req.costs.commissionPerSide`).
 
 Add to `backend/tests/test_api_backtest.py`, following its existing request-builder pattern (read the top of the file and reuse its fixture/helper for a minimal profitable run):
 
@@ -671,7 +671,7 @@ git commit -m "feat(sweep): plateau scoring, spike flags and apply-plateau-cente
 Backend: a rolling-expectancy series in `compute_analysis`. Frontend: an "Edge over time" sparkline section and a small-sample grey-out on the existing context-feature tables.
 
 **Files:**
-- Modify: `backend/auto_trader/engine/analysis.py`
+- Modify: `backend/chartkar/engine/analysis.py`
 - Test: `backend/tests/test_analysis_rolling.py` (new)
 - Modify: `frontend/src/BacktestAnalysisPanel.tsx`
 
@@ -685,7 +685,7 @@ Backend: a rolling-expectancy series in `compute_analysis`. Frontend: an "Edge o
 
 ```python
 """Rolling expectancy series in compute_analysis."""
-from auto_trader.engine.analysis import compute_analysis, rolling_expectancy
+from chartkar.engine.analysis import compute_analysis, rolling_expectancy
 
 
 def trades_with_pnls(pnls):
@@ -718,7 +718,7 @@ def test_compute_analysis_carries_rolling():
     assert a["rolling"] is not None and a["rolling"]["window"] == 10
 ```
 
-Note: check what `compute_analysis` requires of a trade dict first (`sed -n '278,296p' backend/auto_trader/engine/analysis.py`); if `_analysis_for` indexes keys the fixture lacks (e.g. `mae_r`), extend `trades_with_pnls` with those keys set to None rather than changing production code.
+Note: check what `compute_analysis` requires of a trade dict first (`sed -n '278,296p' backend/chartkar/engine/analysis.py`); if `_analysis_for` indexes keys the fixture lacks (e.g. `mae_r`), extend `trades_with_pnls` with those keys set to None rather than changing production code.
 
 - [ ] **Step 2: Run to verify fail**
 
@@ -727,7 +727,7 @@ Expected: FAIL with ImportError.
 
 - [ ] **Step 3: Implement**
 
-In `backend/auto_trader/engine/analysis.py` add:
+In `backend/chartkar/engine/analysis.py` add:
 
 ```python
 def rolling_expectancy(trades: list[dict], min_trades: int = 12) -> dict | None:
@@ -1148,15 +1148,15 @@ git commit -m "feat(sweep): refine-around-result and seeded random search"
 Persist completed sweeps server-side (axes + rows), list and reopen them. The frontend posts the finished result set explicitly, so this works identically for local and remote jobs and needs nothing from the job manager's internals.
 
 **Files:**
-- Create: `backend/auto_trader/core/sweep_store.py`
-- Modify: `backend/auto_trader/config.py` (add `sweeps_db_path`, mirroring `runs_db_path`; verify with `grep -n "runs_db_path" backend/auto_trader/config.py`)
-- Modify: `backend/auto_trader/api/routers/backtest.py` (four endpoints)
+- Create: `backend/chartkar/core/sweep_store.py`
+- Modify: `backend/chartkar/config.py` (add `sweeps_db_path`, mirroring `runs_db_path`; verify with `grep -n "runs_db_path" backend/chartkar/config.py`)
+- Modify: `backend/chartkar/api/routers/backtest.py` (four endpoints)
 - Test: `backend/tests/test_api_sweep_archive.py` (new)
 - Modify: `frontend/src/api.ts` (client functions), `frontend/src/BacktestSettingsModal.tsx` (auto-save on completion + reopen picker)
 
 **Interfaces:**
 - Produces:
-  - `auto_trader.core.sweep_store.SweepStore(db_path, cap=50)` with async `insert(rec) / list(limit=50, epic=None) / get(id) / delete(id)`, module singleton `SWEEP_STORE`. Record: `{id, created_at, epic, timeframe, name, axes, rows, windows}` where `axes` is the frontend `SweepAxis[]` JSON verbatim (labels included, so reopening needs no re-derivation), `rows` the `SweepRow[]`, `windows` the bounds list or None.
+  - `chartkar.core.sweep_store.SweepStore(db_path, cap=50)` with async `insert(rec) / list(limit=50, epic=None) / get(id) / delete(id)`, module singleton `SWEEP_STORE`. Record: `{id, created_at, epic, timeframe, name, axes, rows, windows}` where `axes` is the frontend `SweepAxis[]` JSON verbatim (labels included, so reopening needs no re-derivation), `rows` the `SweepRow[]`, `windows` the bounds list or None.
   - HTTP: `POST /api/backtest/sweeps` body `{epic, timeframe, name, axes, rows, windows}` returns `{"id": str}`; `GET /api/backtest/sweeps?epic=` returns summaries `[{id, created_at, epic, timeframe, name, n_rows, best_net_pnl}]`; `GET /api/backtest/sweeps/{id}` returns the full record; `DELETE /api/backtest/sweeps/{id}` returns `{"ok": true}`. Declare the literal `/sweeps` route BEFORE `/sweeps/{id}` (same shadowing rule as the runs routes, backtest.py:456).
   - Frontend `frontend/src/api.ts`: `saveSweepArchive(rec): Promise<{id: string}>`, `listSweepArchives(epic?): Promise<SweepArchiveSummary[]>`, `getSweepArchive(id): Promise<SweepArchive>`, `deleteSweepArchive(id): Promise<void>` with the matching TS types.
 - Consumes: `SweepRow`, `SweepAxis` (types), the modal's sweep-completion site.
@@ -1169,7 +1169,7 @@ Persist completed sweeps server-side (axes + rows), list and reopen them. The fr
 """Sweep archive endpoints: roundtrip, summaries, cap, delete."""
 from fastapi.testclient import TestClient
 
-from auto_trader.api.app import app
+from chartkar.api.app import app
 
 client = TestClient(app)
 
@@ -1186,8 +1186,8 @@ def rec(name="s1", net=100.0):
 
 
 def test_roundtrip_and_summary(tmp_path, monkeypatch):
-    import auto_trader.api.routers.backtest as bt
-    from auto_trader.core.sweep_store import SweepStore
+    import chartkar.api.routers.backtest as bt
+    from chartkar.core.sweep_store import SweepStore
     monkeypatch.setattr(bt, "SWEEP_STORE", SweepStore(str(tmp_path / "s.db")))
 
     rid = client.post("/api/backtest/sweeps", json=rec()).json()["id"]
@@ -1204,8 +1204,8 @@ def test_roundtrip_and_summary(tmp_path, monkeypatch):
 
 
 def test_cap_prunes_oldest(tmp_path, monkeypatch):
-    import auto_trader.api.routers.backtest as bt
-    from auto_trader.core.sweep_store import SweepStore
+    import chartkar.api.routers.backtest as bt
+    from chartkar.core.sweep_store import SweepStore
     monkeypatch.setattr(bt, "SWEEP_STORE", SweepStore(str(tmp_path / "s.db"), cap=2))
     ids = [client.post("/api/backtest/sweeps", json=rec(name=f"s{i}")).json()["id"]
            for i in range(3)]
@@ -1222,7 +1222,7 @@ Expected: FAIL (import/404).
 
 - [ ] **Step 3: Implement store + endpoints**
 
-`backend/auto_trader/core/sweep_store.py`: copy `run_store.py`'s structure verbatim (WAL, schema-on-connect, fresh connection per op, `asyncio.to_thread`), with table:
+`backend/chartkar/core/sweep_store.py`: copy `run_store.py`'s structure verbatim (WAL, schema-on-connect, fresh connection per op, `asyncio.to_thread`), with table:
 
 ```sql
 CREATE TABLE IF NOT EXISTS sweeps (

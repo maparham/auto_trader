@@ -4,7 +4,7 @@
 
 **Goal:** Let the user write strategies as Python files (`backend/strategies/*.py`) that run through the existing backtest engine AND the live evaluate path, with an ad-hoc indicator API (`ctx.ema(9)`) that matches the chart's TS indicator math exactly.
 
-**Architecture:** A new Python indicator layer (`backend/auto_trader/indicators/`) ports the exact formulas from the frontend's TS (`mtf.ts`, `atr.ts`, `rsi.ts`, `vwap.ts`), verified by a golden-master fixture generated FROM the TS code. A `CodedStrategy(Strategy)` adapter loads a user `.py` file (discovered from `backend/strategies/`), builds a `StrategyContext` per bar (memoized indicator cache, netted-position gating), and translates user `Action`s into the existing `Signal` shape — so `BacktestEngine` and `/api/strategy/evaluate` consume it unchanged. The frontend gains a `Rules | Strategy` switch in the backtest panel plus a strategy picker (dropdown, description, read-only source).
+**Architecture:** A new Python indicator layer (`backend/chartkar/indicators/`) ports the exact formulas from the frontend's TS (`mtf.ts`, `atr.ts`, `rsi.ts`, `vwap.ts`), verified by a golden-master fixture generated FROM the TS code. A `CodedStrategy(Strategy)` adapter loads a user `.py` file (discovered from `backend/strategies/`), builds a `StrategyContext` per bar (memoized indicator cache, netted-position gating), and translates user `Action`s into the existing `Signal` shape — so `BacktestEngine` and `/api/strategy/evaluate` consume it unchanged. The frontend gains a `Rules | Strategy` switch in the backtest panel plus a strategy picker (dropdown, description, read-only source).
 
 **Tech Stack:** Python 3.12 / FastAPI / pydantic v2 / pytest (backend, run via `uv run`), React 19 + TypeScript / vitest (frontend). numpy added as a backend dependency for the ctx history arrays only — indicator internals are plain loops mirroring the TS for bit-parity.
 
@@ -154,13 +154,13 @@ git commit -m "test(parity): golden-master fixture generated from the TS indicat
 ### Task 2: Python indicator layer (base timeframe)
 
 **Files:**
-- Create: `backend/auto_trader/indicators/__init__.py`
-- Create: `backend/auto_trader/indicators/core.py`
+- Create: `backend/chartkar/indicators/__init__.py`
+- Create: `backend/chartkar/indicators/core.py`
 - Test: `backend/tests/test_indicator_parity.py`
 - Modify: `backend/pyproject.toml` (add numpy dependency)
 
 **Interfaces:**
-- Produces (all in `auto_trader.indicators.core`; every function returns `list[float | None]` of the same length as its input):
+- Produces (all in `chartkar.indicators.core`; every function returns `list[float | None]` of the same length as its input):
   - `ema_series(values: Sequence[float], length: int) -> list[float | None]`
   - `sma_series(values: Sequence[float], length: int) -> list[float | None]`
   - `rsi_series(values: Sequence[float], length: int) -> list[float | None]`
@@ -196,8 +196,8 @@ from pathlib import Path
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.core import (
+from chartkar.core.models import Candle
+from chartkar.indicators.core import (
     atr_series,
     avwap_series,
     ema_series,
@@ -287,17 +287,17 @@ def test_edge_cases():
 - [ ] **Step 3: Run to verify it fails**
 
 Run: `cd backend && uv run pytest tests/test_indicator_parity.py -v`
-Expected: FAIL — `ModuleNotFoundError: No module named 'auto_trader.indicators'`
+Expected: FAIL — `ModuleNotFoundError: No module named 'chartkar.indicators'`
 
 - [ ] **Step 4: Implement the indicator layer**
 
 ```python
-# backend/auto_trader/indicators/__init__.py
+# backend/chartkar/indicators/__init__.py
 ```
 (empty file)
 
 ```python
-# backend/auto_trader/indicators/core.py
+# backend/chartkar/indicators/core.py
 """Base-timeframe indicator math, ported operation-for-operation from the
 frontend TS so `ctx.ema(9)` in a coded strategy equals the EMA drawn on the
 chart. Sources of truth:
@@ -319,7 +319,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from auto_trader.core.models import Candle
+from chartkar.core.models import Candle
 
 
 def hlc3(c: Candle) -> float:
@@ -448,7 +448,7 @@ Expected: PASS (8 tests)
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/indicators backend/tests/test_indicator_parity.py backend/pyproject.toml backend/uv.lock
+git add backend/chartkar/indicators backend/tests/test_indicator_parity.py backend/pyproject.toml backend/uv.lock
 git commit -m "feat(indicators): Python indicator layer with golden-master TS parity"
 ```
 
@@ -459,12 +459,12 @@ git commit -m "feat(indicators): Python indicator layer with golden-master TS pa
 ### Task 3: Strategy file discovery + loader
 
 **Files:**
-- Create: `backend/auto_trader/strategy/loader.py`
+- Create: `backend/chartkar/strategy/loader.py`
 - Create: `backend/strategies/ema_cross.py` (example strategy, also used by tests)
 - Test: `backend/tests/test_strategy_loader.py`
 
 **Interfaces:**
-- Produces (`auto_trader.strategy.loader`):
+- Produces (`chartkar.strategy.loader`):
   - `STRATEGIES_DIR: Path` — `backend/strategies/`
   - `@dataclass StrategyInfo: filename: str; name: str; description: str; hedged: bool; error: str | None`
   - `class StrategyLoadError(Exception)` — message includes filename + cause
@@ -505,7 +505,7 @@ from pathlib import Path
 
 import pytest
 
-from auto_trader.strategy.loader import (
+from chartkar.strategy.loader import (
     STRATEGIES_DIR,
     StrategyLoadError,
     list_strategies,
@@ -590,12 +590,12 @@ def test_default_dir_has_the_example():
 - [ ] **Step 3: Run to verify it fails**
 
 Run: `cd backend && uv run pytest tests/test_strategy_loader.py -v`
-Expected: FAIL — `ModuleNotFoundError: No module named 'auto_trader.strategy.loader'`
+Expected: FAIL — `ModuleNotFoundError: No module named 'chartkar.strategy.loader'`
 
 - [ ] **Step 4: Implement the loader**
 
 ```python
-# backend/auto_trader/strategy/loader.py
+# backend/chartkar/strategy/loader.py
 """Discovery + loading of user-coded strategy files.
 
 Strategies are plain .py files in backend/strategies/, edited in the user's own
@@ -613,7 +613,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from types import ModuleType
 
-# backend/auto_trader/strategy/loader.py -> backend/strategies/
+# backend/chartkar/strategy/loader.py -> backend/strategies/
 STRATEGIES_DIR = Path(__file__).resolve().parents[2] / "strategies"
 
 
@@ -693,7 +693,7 @@ Expected: PASS (6 tests)
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/loader.py backend/strategies/ema_cross.py backend/tests/test_strategy_loader.py
+git add backend/chartkar/strategy/loader.py backend/strategies/ema_cross.py backend/tests/test_strategy_loader.py
 git commit -m "feat(strategy): coded-strategy file discovery + loader"
 ```
 
@@ -704,8 +704,8 @@ git commit -m "feat(strategy): coded-strategy file discovery + loader"
 The rule builder's stops come from a per-side `RiskConfig`; a coded strategy attaches levels per entry (`ctx.buy(sl=..., tp=...)`). Carry them on `Signal` and honor them in `BacktestEngine._open`.
 
 **Files:**
-- Modify: `backend/auto_trader/core/models.py` (Signal dataclass, ~line 92)
-- Modify: `backend/auto_trader/engine/backtest.py` (`_open`, ~line 241, and its call site ~line 159)
+- Modify: `backend/chartkar/core/models.py` (Signal dataclass, ~line 92)
+- Modify: `backend/chartkar/engine/backtest.py` (`_open`, ~line 241, and its call site ~line 159)
 - Test: `backend/tests/test_backtest_signal_brackets.py`
 
 **Interfaces:**
@@ -722,9 +722,9 @@ existing intra-bar exit machinery closes on them."""
 
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle, Side, Signal
-from auto_trader.engine.backtest import BacktestEngine
-from auto_trader.strategy.base import Context, Strategy
+from chartkar.core.models import Candle, Side, Signal
+from chartkar.engine.backtest import BacktestEngine
+from chartkar.strategy.base import Context, Strategy
 
 
 def bars(prices: list[tuple[float, float, float, float]]) -> list[Candle]:
@@ -802,7 +802,7 @@ Expected: FAIL — `TypeError: Signal.__init__() got an unexpected keyword argum
 
 - [ ] **Step 3: Implement**
 
-In `backend/auto_trader/core/models.py`, add two fields to `Signal` (after `combine: str = "AND"`):
+In `backend/chartkar/core/models.py`, add two fields to `Signal` (after `combine: str = "AND"`):
 
 ```python
     # Per-signal bracket levels (coded strategies): absolute stop/target prices
@@ -812,7 +812,7 @@ In `backend/auto_trader/core/models.py`, add two fields to `Signal` (after `comb
     target_level: float | None = None
 ```
 
-In `backend/auto_trader/engine/backtest.py`, change `_open` to accept and prefer signal levels:
+In `backend/chartkar/engine/backtest.py`, change `_open` to accept and prefer signal levels:
 
 ```python
     def _open(self, positions, side, risk, fill_price, bar_time, reason, qty, i,
@@ -850,7 +850,7 @@ Expected: ALL PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/models.py backend/auto_trader/engine/backtest.py backend/tests/test_backtest_signal_brackets.py
+git add backend/chartkar/core/models.py backend/chartkar/engine/backtest.py backend/tests/test_backtest_signal_brackets.py
 git commit -m "feat(engine): per-signal stop/target bracket levels on Signal"
 ```
 
@@ -859,12 +859,12 @@ git commit -m "feat(engine): per-signal stop/target bracket levels on Signal"
 ### Task 5: StrategyContext (ctx) + CodedStrategy adapter
 
 **Files:**
-- Create: `backend/auto_trader/strategy/coded.py`
+- Create: `backend/chartkar/strategy/coded.py`
 - Test: `backend/tests/test_coded_strategy.py`
 
 **Interfaces:**
-- Consumes: `auto_trader.indicators.core` (Task 2), `Signal.stop_level/target_level` (Task 4), `Strategy`/`Context` (base.py).
-- Produces (`auto_trader.strategy.coded`):
+- Consumes: `chartkar.indicators.core` (Task 2), `Signal.stop_level/target_level` (Task 4), `Strategy`/`Context` (base.py).
+- Produces (`chartkar.strategy.coded`):
   - `@dataclass(frozen=True) Action(kind: str, leg: str, qty: float | None, stop: float | None, target: float | None, reason: str, note: dict | None)` — `kind` is `"open" | "close"`, `leg` is `"long" | "short" | "any"` (`"any"` only from `ctx.exit()`).
   - `class PositionView` — `.is_long .is_short .is_flat .entry_price .entry_time .qty`
   - `class StrategyContext` — full user-facing API (below)
@@ -891,11 +891,11 @@ from datetime import datetime, timedelta, timezone
 import numpy as np
 import pytest
 
-from auto_trader.core.models import Candle, Side
-from auto_trader.engine.backtest import BacktestEngine
-from auto_trader.indicators.core import ema_series, rsi_series
-from auto_trader.strategy.base import Context
-from auto_trader.strategy.coded import CodedStrategy, StrategyRuntimeError
+from chartkar.core.models import Candle, Side
+from chartkar.engine.backtest import BacktestEngine
+from chartkar.indicators.core import ema_series, rsi_series
+from chartkar.strategy.base import Context
+from chartkar.strategy.coded import CodedStrategy, StrategyRuntimeError
 
 
 def make_candles(n: int = 60) -> list[Candle]:
@@ -951,7 +951,7 @@ def test_indicator_memoization():
     """ctx.ema(9) computes the full series ONCE per run, not once per bar."""
     candles = make_candles()
     calls = {"n": 0}
-    import auto_trader.strategy.coded as coded
+    import chartkar.strategy.coded as coded
     real = coded.ema_series
 
     def counting(values, length):
@@ -1103,12 +1103,12 @@ def test_bad_return_type_is_an_error():
 - [ ] **Step 2: Run to verify it fails**
 
 Run: `cd backend && uv run pytest tests/test_coded_strategy.py -v`
-Expected: FAIL — `ModuleNotFoundError: No module named 'auto_trader.strategy.coded'`
+Expected: FAIL — `ModuleNotFoundError: No module named 'chartkar.strategy.coded'`
 
 - [ ] **Step 3: Implement**
 
 ```python
-# backend/auto_trader/strategy/coded.py
+# backend/chartkar/strategy/coded.py
 """CodedStrategy: run a user-authored Python module (on_bar(ctx)) through the
 same Strategy seam RuleStrategy uses, in backtest AND live.
 
@@ -1134,15 +1134,15 @@ from types import ModuleType
 
 import numpy as np
 
-from auto_trader.core.models import Candle, RuleTerm, Side, Signal
-from auto_trader.indicators.core import (
+from chartkar.core.models import Candle, RuleTerm, Side, Signal
+from chartkar.indicators.core import (
     atr_series,
     avwap_series,
     ema_series,
     rsi_series,
     sma_series,
 )
-from auto_trader.strategy.base import Context, Strategy
+from chartkar.strategy.base import Context, Strategy
 
 
 class StrategyRuntimeError(Exception):
@@ -1437,7 +1437,7 @@ Expected: PASS (11 tests)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/coded.py backend/tests/test_coded_strategy.py
+git add backend/chartkar/strategy/coded.py backend/tests/test_coded_strategy.py
 git commit -m "feat(strategy): StrategyContext + CodedStrategy adapter (netted, memoized, stateless)"
 ```
 
@@ -1446,9 +1446,9 @@ git commit -m "feat(strategy): StrategyContext + CodedStrategy adapter (netted, 
 ### Task 6: /api/strategies discovery routes
 
 **Files:**
-- Create: `backend/auto_trader/api/routers/strategies.py`
-- Modify: `backend/auto_trader/api/app.py` (router include loop, ~line 97, and its import line)
-- Modify: `backend/auto_trader/api/schemas.py` (add `StrategyInfoDTO`, `StrategySourceDTO`)
+- Create: `backend/chartkar/api/routers/strategies.py`
+- Modify: `backend/chartkar/api/app.py` (router include loop, ~line 97, and its import line)
+- Modify: `backend/chartkar/api/schemas.py` (add `StrategyInfoDTO`, `StrategySourceDTO`)
 - Test: `backend/tests/test_api_strategies.py`
 
 **Interfaces:**
@@ -1466,8 +1466,8 @@ git commit -m "feat(strategy): StrategyContext + CodedStrategy adapter (netted, 
 import pytest
 from fastapi.testclient import TestClient
 
-import auto_trader.strategy.loader as loader
-from auto_trader.api.app import app
+import chartkar.strategy.loader as loader
+from chartkar.api.app import app
 
 
 @pytest.fixture
@@ -1512,7 +1512,7 @@ Expected: FAIL — 404 on `/api/strategies` (route doesn't exist)
 
 - [ ] **Step 3: Implement**
 
-Add to `backend/auto_trader/api/schemas.py` (near the live-trading section at the bottom):
+Add to `backend/chartkar/api/schemas.py` (near the live-trading section at the bottom):
 
 ```python
 # --- coded strategies: /api/strategies discovery ------------------------------
@@ -1537,7 +1537,7 @@ class StrategySourceDTO(BaseModel):
 Create the router:
 
 ```python
-# backend/auto_trader/api/routers/strategies.py
+# backend/chartkar/api/routers/strategies.py
 """Coded-strategy discovery: list backend/strategies/*.py and serve their
 source read-only. Files are authored in the user's IDE; the app never writes
 them. The loader module attribute (not a from-import) is read at call time so
@@ -1547,7 +1547,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
 
-from auto_trader.strategy import loader
+from chartkar.strategy import loader
 
 from ..schemas import StrategyInfoDTO, StrategySourceDTO
 
@@ -1577,7 +1577,7 @@ async def strategy_source(filename: str) -> StrategySourceDTO:
     return StrategySourceDTO(filename=filename, source=path.read_text())
 ```
 
-In `backend/auto_trader/api/app.py`: add `strategies` to the routers import (same line that imports `markets, trading, state, charts, backtest, strategy, stream` — find it with grep and append `strategies`), and extend the include loop:
+In `backend/chartkar/api/app.py`: add `strategies` to the routers import (same line that imports `markets, trading, state, charts, backtest, strategy, stream` — find it with grep and append `strategies`), and extend the include loop:
 
 ```python
 for _module in (markets, trading, state, charts, backtest, strategy, stream, strategies):
@@ -1592,7 +1592,7 @@ Expected: PASS (3 tests)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/routers/strategies.py backend/auto_trader/api/app.py backend/auto_trader/api/schemas.py backend/tests/test_api_strategies.py
+git add backend/chartkar/api/routers/strategies.py backend/chartkar/api/app.py backend/chartkar/api/schemas.py backend/tests/test_api_strategies.py
 git commit -m "feat(api): /api/strategies discovery + read-only source routes"
 ```
 
@@ -1601,8 +1601,8 @@ git commit -m "feat(api): /api/strategies discovery + read-only source routes"
 ### Task 7: Backtest route runs a coded strategy
 
 **Files:**
-- Modify: `backend/auto_trader/api/schemas.py` (`BacktestRequest`, ~line 303)
-- Modify: `backend/auto_trader/api/routers/backtest.py`
+- Modify: `backend/chartkar/api/schemas.py` (`BacktestRequest`, ~line 303)
+- Modify: `backend/chartkar/api/routers/backtest.py`
 - Test: `backend/tests/test_api_backtest_coded.py`
 
 **Interfaces:**
@@ -1619,8 +1619,8 @@ skips rule/series validation, surfaces load/runtime errors as structured 422s.""
 import pytest
 from fastapi.testclient import TestClient
 
-import auto_trader.strategy.loader as loader
-from auto_trader.api.app import app
+import chartkar.strategy.loader as loader
+from chartkar.api.app import app
 
 STRAT = '''"""Test strat."""
 def on_bar(ctx):
@@ -1715,7 +1715,7 @@ Expected: `test_coded_backtest_produces_trades` FAILs (codedStrategy ignored →
 
 - [ ] **Step 3: Implement**
 
-In `backend/auto_trader/api/schemas.py`, add to `BacktestRequest` (after `mask: RecurrenceMaskDTO | None = None`):
+In `backend/chartkar/api/schemas.py`, add to `BacktestRequest` (after `mask: RecurrenceMaskDTO | None = None`):
 
 ```python
     # Coded strategy (a backend/strategies/*.py filename). When set, the rule
@@ -1724,14 +1724,14 @@ In `backend/auto_trader/api/schemas.py`, add to `BacktestRequest` (after `mask: 
     codedStrategy: str | None = None
 ```
 
-In `backend/auto_trader/api/routers/backtest.py`:
+In `backend/chartkar/api/routers/backtest.py`:
 
 Add imports:
 
 ```python
-from auto_trader.strategy import loader
-from auto_trader.strategy.coded import CodedStrategy, StrategyRuntimeError
-from auto_trader.strategy.loader import StrategyLoadError
+from chartkar.strategy import loader
+from chartkar.strategy.coded import CodedStrategy, StrategyRuntimeError
+from chartkar.strategy.loader import StrategyLoadError
 ```
 
 Restructure the handler: wrap the series/rule/risk/scaling validation blocks (everything from `for name, arr in req.series.items():` through the scaling loop) in `if req.codedStrategy is None:`, then build the strategy conditionally and guard the run:
@@ -1782,7 +1782,7 @@ Expected: ALL PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/schemas.py backend/auto_trader/api/routers/backtest.py backend/tests/test_api_backtest_coded.py
+git add backend/chartkar/api/schemas.py backend/chartkar/api/routers/backtest.py backend/tests/test_api_backtest_coded.py
 git commit -m "feat(backtest): run coded strategies through /api/backtest"
 ```
 
@@ -1791,8 +1791,8 @@ git commit -m "feat(backtest): run coded strategies through /api/backtest"
 ### Task 8: Live evaluate route runs a coded strategy (hedged refused)
 
 **Files:**
-- Modify: `backend/auto_trader/api/schemas.py` (`EvaluateRequest`, ~line 444)
-- Modify: `backend/auto_trader/api/routers/strategy.py`
+- Modify: `backend/chartkar/api/schemas.py` (`EvaluateRequest`, ~line 444)
+- Modify: `backend/chartkar/api/routers/strategy.py`
 - Test: `backend/tests/test_api_evaluate_coded.py`
 
 **Interfaces:**
@@ -1810,8 +1810,8 @@ land on the ActionDTO."""
 import pytest
 from fastapi.testclient import TestClient
 
-import auto_trader.strategy.loader as loader
-from auto_trader.api.app import app
+import chartkar.strategy.loader as loader
+from chartkar.api.app import app
 
 ALWAYS_IN = '''def on_bar(ctx):
     if ctx.position.is_flat:
@@ -1891,7 +1891,7 @@ Expected: FAIL (codedStrategy unknown field / no actions)
 
 - [ ] **Step 3: Implement**
 
-In `backend/auto_trader/api/schemas.py`, add to `EvaluateRequest` (after `position: PositionStateDTO | None = None`):
+In `backend/chartkar/api/schemas.py`, add to `EvaluateRequest` (after `position: PositionStateDTO | None = None`):
 
 ```python
     # Coded strategy filename (backend/strategies/*.py). When set the rule groups
@@ -1899,14 +1899,14 @@ In `backend/auto_trader/api/schemas.py`, add to `EvaluateRequest` (after `positi
     codedStrategy: str | None = None
 ```
 
-In `backend/auto_trader/api/routers/strategy.py`:
+In `backend/chartkar/api/routers/strategy.py`:
 
 Add imports:
 
 ```python
-from auto_trader.strategy import loader
-from auto_trader.strategy.coded import CodedStrategy, StrategyRuntimeError
-from auto_trader.strategy.loader import StrategyLoadError
+from chartkar.strategy import loader
+from chartkar.strategy.coded import CodedStrategy, StrategyRuntimeError
+from chartkar.strategy.loader import StrategyLoadError
 ```
 
 Wrap the series/rule validation in `if req.codedStrategy is None:`, build the strategy conditionally (replacing the existing `strategy = RuleStrategy(...)` assignment):
@@ -1970,7 +1970,7 @@ Expected: ALL PASS
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/api/schemas.py backend/auto_trader/api/routers/strategy.py backend/tests/test_api_evaluate_coded.py
+git add backend/chartkar/api/schemas.py backend/chartkar/api/routers/strategy.py backend/tests/test_api_evaluate_coded.py
 git commit -m "feat(live): coded strategies on /api/strategy/evaluate (hedged refused)"
 ```
 
@@ -2563,12 +2563,12 @@ git commit -m "feat(frontend): signal popover renders coded-strategy note values
 ### Task 14: Python MTF alignment + slope, parity-verified
 
 **Files:**
-- Create: `backend/auto_trader/indicators/mtf.py`
+- Create: `backend/chartkar/indicators/mtf.py`
 - Modify: `frontend/src/lib/indicatorParityGolden.test.ts` (extend the fixture)
 - Modify: `backend/tests/test_indicator_parity.py` (extend)
 
 **Interfaces:**
-- Produces (`auto_trader.indicators.mtf`):
+- Produces (`chartkar.indicators.mtf`):
   - `align_htf_to_base(base_times_ms: Sequence[int], htf_candles: Sequence[Candle], htf_values: Sequence[float | None], htf_ms: int) -> list[float | None]` — port of `alignHtfToChart` with `waitClose=true` (an HTF bar is usable only at/after its CLOSE — the no-lookahead crux).
   - `slope_of(raw: Sequence[float | None], n: int, bar_hours: float) -> list[float | None]` — port of `backtestSeries.ts slopeOf`: `(v[i] − v[i−n]) / |v[i−n]| / (n × barHours) × 100` (%/hr), None for the first n bars / missing values / zero denominator.
 - Consumed by: Task 15.
@@ -2599,7 +2599,7 @@ def test_mtf_alignment(golden_raw):  # add a golden_raw fixture returning the pa
         )
         for c in data["htfCandles"]
     ]
-    from auto_trader.indicators.mtf import align_htf_to_base
+    from chartkar.indicators.mtf import align_htf_to_base
     htf_ema = ema_series([c.close for c in htf], 9)
     aligned = align_htf_to_base(base_times_ms, htf, htf_ema, 4 * 3600 * 1000)
     assert_series_equal(aligned, data["series"]["EMA_9@HOUR_4"], "EMA_9@HOUR_4")
@@ -2607,18 +2607,18 @@ def test_mtf_alignment(golden_raw):  # add a golden_raw fixture returning the pa
 
 def test_slope(golden):
     candles, _, series = golden
-    from auto_trader.indicators.mtf import slope_of
+    from chartkar.indicators.mtf import slope_of
     ema9 = ema_series([c.close for c in candles], 9)
     assert_series_equal(slope_of(ema9, 3, 1.0), series["EMA_9~3"], "EMA_9~3")
 ```
 
 Run: `cd backend && uv run pytest tests/test_indicator_parity.py -v`
-Expected: the two new tests FAIL (`No module named 'auto_trader.indicators.mtf'`)
+Expected: the two new tests FAIL (`No module named 'chartkar.indicators.mtf'`)
 
 - [ ] **Step 3: Implement**
 
 ```python
-# backend/auto_trader/indicators/mtf.py
+# backend/chartkar/indicators/mtf.py
 """MTF alignment + slope, ported from the frontend (mtf.ts alignHtfToChart with
 waitClose=true, backtestSeries.ts slopeOf). The closed-bar rule is the whole
 point: a base bar must never see an HTF bar that closes in its future, or the
@@ -2628,7 +2628,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from auto_trader.core.models import Candle
+from chartkar.core.models import Candle
 
 
 def align_htf_to_base(
@@ -2688,7 +2688,7 @@ Expected: ALL PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/indicators/mtf.py backend/tests/test_indicator_parity.py frontend/src/lib/indicatorParityGolden.test.ts backend/tests/fixtures/indicator_golden.json
+git add backend/chartkar/indicators/mtf.py backend/tests/test_indicator_parity.py frontend/src/lib/indicatorParityGolden.test.ts backend/tests/fixtures/indicator_golden.json
 git commit -m "feat(indicators): MTF alignment + slope in Python, parity-verified"
 ```
 
@@ -2699,10 +2699,10 @@ git commit -m "feat(indicators): MTF alignment + slope in Python, parity-verifie
 Ad-hoc code means the needed timeframes aren't known until the code runs. `ctx.ema(9, tf="HOUR_4")` with no HTF data raises `NeedTimeframe`; the route catches it, fetches that timeframe's candles (same seam the chart uses: `deps._fetch_symbol_candles`), and re-runs. Runs are stateless, so re-running is safe; the loop converges in ≤ (number of distinct TFs) passes.
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/coded.py` (ctx `tf=` support, `NeedTimeframe`, `htf_candles` param)
-- Modify: `backend/auto_trader/api/schemas.py` (`BacktestRequest`/`EvaluateRequest` gain `broker: str = "capital"` and `priceSide: str = "mid"`)
-- Modify: `backend/auto_trader/api/routers/backtest.py` (retry loop)
-- Modify: `backend/auto_trader/api/routers/strategy.py` (retry loop)
+- Modify: `backend/chartkar/strategy/coded.py` (ctx `tf=` support, `NeedTimeframe`, `htf_candles` param)
+- Modify: `backend/chartkar/api/schemas.py` (`BacktestRequest`/`EvaluateRequest` gain `broker: str = "capital"` and `priceSide: str = "mid"`)
+- Modify: `backend/chartkar/api/routers/backtest.py` (retry loop)
+- Modify: `backend/chartkar/api/routers/strategy.py` (retry loop)
 - Modify: `frontend/src/BacktestButton.tsx` + `frontend/src/lib/liveEngine.ts` (send `broker`/`priceSide` when coded)
 - Test: `backend/tests/test_coded_strategy_mtf.py`
 
@@ -2728,14 +2728,14 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-import auto_trader.api.deps as deps
-import auto_trader.strategy.loader as loader
-from auto_trader.api.app import app
-from auto_trader.core.models import Candle
-from auto_trader.indicators.core import ema_series
-from auto_trader.indicators.mtf import align_htf_to_base
-from auto_trader.strategy.base import Context
-from auto_trader.strategy.coded import CodedStrategy, NeedTimeframe
+import chartkar.api.deps as deps
+import chartkar.strategy.loader as loader
+from chartkar.api.app import app
+from chartkar.core.models import Candle
+from chartkar.indicators.core import ema_series
+from chartkar.indicators.mtf import align_htf_to_base
+from chartkar.strategy.base import Context
+from chartkar.strategy.coded import CodedStrategy, NeedTimeframe
 
 
 def hourly(n=64):
@@ -2816,7 +2816,7 @@ def test_slope_matches_contract():
     for i in range(41):
         ctx.history = candles[: i + 1]
         strat.on_bar(ctx)
-    from auto_trader.indicators.mtf import slope_of
+    from chartkar.indicators.mtf import slope_of
     expected = slope_of(ema_series([c.close for c in candles], 9), 3, 1.0)
     assert seen["v"] == expected[40]
 
@@ -2868,11 +2868,11 @@ Expected: FAIL — `ImportError: cannot import name 'NeedTimeframe'`
 
 - [ ] **Step 3: Implement `coded.py` changes**
 
-Add near the top of `backend/auto_trader/strategy/coded.py`:
+Add near the top of `backend/chartkar/strategy/coded.py`:
 
 ```python
-from auto_trader.core.candle_aggregate import resolution_seconds
-from auto_trader.indicators.mtf import align_htf_to_base, slope_of
+from chartkar.core.candle_aggregate import resolution_seconds
+from chartkar.indicators.mtf import align_htf_to_base, slope_of
 
 
 class NeedTimeframe(Exception):
@@ -3011,7 +3011,7 @@ Append to `backend/strategies/ema_cross.py`'s docstring: `"Higher-timeframe valu
 - [ ] **Step 7: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/coded.py backend/auto_trader/api/schemas.py backend/auto_trader/api/routers/backtest.py backend/auto_trader/api/routers/strategy.py backend/tests/test_coded_strategy_mtf.py backend/strategies/ema_cross.py frontend/src/api.ts frontend/src/BacktestButton.tsx frontend/src/lib/liveEngine.ts
+git add backend/chartkar/strategy/coded.py backend/chartkar/api/schemas.py backend/chartkar/api/routers/backtest.py backend/chartkar/api/routers/strategy.py backend/tests/test_coded_strategy_mtf.py backend/strategies/ema_cross.py frontend/src/api.ts frontend/src/BacktestButton.tsx frontend/src/lib/liveEngine.ts
 git commit -m "feat(strategy): ad-hoc MTF (tf=) + slope on ctx via fetch-retry loop"
 ```
 

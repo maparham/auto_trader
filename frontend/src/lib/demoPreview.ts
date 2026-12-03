@@ -6,7 +6,7 @@
 // seeding writes a curated layout over the workspace keys, and the tab doing
 // it belongs to the admin whose own layout lives on those very keys. So a
 // preview moves the whole workspace namespace aside instead
-// (`auto-trader-preview.*`), leaving the admin's real keys untouched and
+// (`chartkar-preview.*`), leaving the admin's real keys untouched and
 // invisible to it. Persist mirroring is off for the duration anyway
 // (isDemoMode gates it), so nothing reaches the backend either.
 //
@@ -14,7 +14,7 @@
 // and imports this to pick its PREFIX, so this must not pull anything in.
 
 /** The preview tab's workspace namespace: scratch, wiped on exit. */
-export const PREVIEW_PREFIX = "auto-trader-preview";
+export const PREVIEW_PREFIX = "chartkar-preview";
 
 const PARAM = "demo";
 const VALUE = "preview";

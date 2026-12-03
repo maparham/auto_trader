@@ -1,9 +1,9 @@
 import pytest
 
-from auto_trader.strategy.expr import nodes as N
-from auto_trader.strategy.expr.errors import BAD_CROSS_MSG, ExprError
-from auto_trader.strategy.expr.parser import parse
-from auto_trader.strategy.expr.validate import validate
+from chartkar.strategy.expr import nodes as N
+from chartkar.strategy.expr.errors import BAD_CROSS_MSG, ExprError
+from chartkar.strategy.expr.parser import parse
+from chartkar.strategy.expr.validate import validate
 
 
 def test_lone_infix_cross_above_is_bare_cross_node():

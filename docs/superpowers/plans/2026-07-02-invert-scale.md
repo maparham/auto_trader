@@ -13,7 +13,7 @@
 - Session-only: inversion is NEVER persisted (no localStorage writes, no persist.ts changes).
 - Shortcut acts on the focused cell only (per-cell handler, not a window listener).
 - No backward-compat/migration code.
-- Working dir for all commands: `/Users/mahmoudparham/auto_trader/frontend`.
+- Working dir for all commands: `/Users/mahmoudparham/projects/chartkar/frontend`.
 - Commit trailer on every commit:
   `Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>` and
   `Claude-Session: https://claude.ai/code/session_016dn6dShwmmchyBm1wmrmSB`
@@ -72,7 +72,7 @@ describe("isInvertShortcut", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `npm --prefix /Users/mahmoudparham/auto_trader/frontend run test:unit -- src/lib/invertShortcut.test.ts`
+Run: `npm --prefix /Users/mahmoudparham/projects/chartkar/frontend run test:unit -- src/lib/invertShortcut.test.ts`
 Expected: FAIL — cannot resolve `./invertShortcut`.
 
 - [ ] **Step 3: Write minimal implementation**
@@ -97,7 +97,7 @@ export function isInvertShortcut(e: {
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `npm --prefix /Users/mahmoudparham/auto_trader/frontend run test:unit -- src/lib/invertShortcut.test.ts`
+Run: `npm --prefix /Users/mahmoudparham/projects/chartkar/frontend run test:unit -- src/lib/invertShortcut.test.ts`
 Expected: PASS (5 tests).
 
 - [ ] **Step 5: Add the signal to ChartController**
@@ -112,14 +112,14 @@ In `frontend/src/lib/chartController.ts`, directly after the `autoScale` declara
 
 - [ ] **Step 6: Verify types compile and full unit suite passes**
 
-Run: `npm --prefix /Users/mahmoudparham/auto_trader/frontend run build && npm --prefix /Users/mahmoudparham/auto_trader/frontend run test:unit`
+Run: `npm --prefix /Users/mahmoudparham/projects/chartkar/frontend run build && npm --prefix /Users/mahmoudparham/projects/chartkar/frontend run test:unit`
 Expected: build OK, all tests PASS.
 
 - [ ] **Step 7: Commit**
 
 ```bash
-git -C /Users/mahmoudparham/auto_trader add frontend/src/lib/invertShortcut.ts frontend/src/lib/invertShortcut.test.ts frontend/src/lib/chartController.ts
-git -C /Users/mahmoudparham/auto_trader commit -m "feat(chart): invertScale signal + Option+I shortcut predicate"
+git -C /Users/mahmoudparham/projects/chartkar add frontend/src/lib/invertShortcut.ts frontend/src/lib/invertShortcut.test.ts frontend/src/lib/chartController.ts
+git -C /Users/mahmoudparham/projects/chartkar commit -m "feat(chart): invertScale signal + Option+I shortcut predicate"
 ```
 
 ---
@@ -199,14 +199,14 @@ In the `onKeyDown` handler (~line 4135), after the Delete/Backspace branch and B
 
 - [ ] **Step 5: Verify build + lint**
 
-Run: `npm --prefix /Users/mahmoudparham/auto_trader/frontend run build && npm --prefix /Users/mahmoudparham/auto_trader/frontend run lint`
+Run: `npm --prefix /Users/mahmoudparham/projects/chartkar/frontend run build && npm --prefix /Users/mahmoudparham/projects/chartkar/frontend run lint`
 Expected: both clean.
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git -C /Users/mahmoudparham/auto_trader add frontend/src/ChartCore.tsx
-git -C /Users/mahmoudparham/auto_trader commit -m "feat(chart): Option+I inverts the focused chart's price scale"
+git -C /Users/mahmoudparham/projects/chartkar add frontend/src/ChartCore.tsx
+git -C /Users/mahmoudparham/projects/chartkar commit -m "feat(chart): Option+I inverts the focused chart's price scale"
 ```
 
 ---
@@ -251,14 +251,14 @@ Also update the block comment above the div: `{/* Price-scale A / L / I (auto-fi
 
 - [ ] **Step 3: Verify build + lint**
 
-Run: `npm --prefix /Users/mahmoudparham/auto_trader/frontend run build && npm --prefix /Users/mahmoudparham/auto_trader/frontend run lint`
+Run: `npm --prefix /Users/mahmoudparham/projects/chartkar/frontend run build && npm --prefix /Users/mahmoudparham/projects/chartkar/frontend run lint`
 Expected: both clean.
 
 - [ ] **Step 4: Commit**
 
 ```bash
-git -C /Users/mahmoudparham/auto_trader add frontend/src/Toolbar.tsx
-git -C /Users/mahmoudparham/auto_trader commit -m "feat(toolbar): invert-scale toggle button next to A/L"
+git -C /Users/mahmoudparham/projects/chartkar add frontend/src/Toolbar.tsx
+git -C /Users/mahmoudparham/projects/chartkar commit -m "feat(toolbar): invert-scale toggle button next to A/L"
 ```
 
 ---
@@ -367,17 +367,17 @@ test("Option+I inverts the price scale; the toolbar I button mirrors and toggles
 
 - [ ] **Step 2: Run the e2e test**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx playwright test e2e/invert-scale.spec.ts`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx playwright test e2e/invert-scale.spec.ts`
 Expected: 1 passed. (If it fails on the keypress: verify with `--headed` that the chart wrap has focus after the click; the click must land on the chart canvas area, not a legend card.)
 
 - [ ] **Step 3: Run the full unit suite once more**
 
-Run: `npm --prefix /Users/mahmoudparham/auto_trader/frontend run test:unit`
+Run: `npm --prefix /Users/mahmoudparham/projects/chartkar/frontend run test:unit`
 Expected: all PASS.
 
 - [ ] **Step 4: Commit**
 
 ```bash
-git -C /Users/mahmoudparham/auto_trader add frontend/e2e/invert-scale.spec.ts
-git -C /Users/mahmoudparham/auto_trader commit -m "test(e2e): Option+I invert scale + toolbar toggle"
+git -C /Users/mahmoudparham/projects/chartkar add frontend/e2e/invert-scale.spec.ts
+git -C /Users/mahmoudparham/projects/chartkar commit -m "test(e2e): Option+I invert scale + toolbar toggle"
 ```

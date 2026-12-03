@@ -418,9 +418,9 @@ async function seedTwoTabs(page: Page): Promise<void> {
       ],
     });
     const ws = { tabs: [tab("t1", "US100"), tab("t2", "OIL_CRUDE")], activeTabId: "t1" };
-    localStorage.setItem("auto-trader.b.capital.scratch", JSON.stringify(ws));
+    localStorage.setItem("chartkar.b.capital.scratch", JSON.stringify(ws));
     localStorage.setItem(
-      "auto-trader.tab.t2.drawings.OIL_CRUDE",
+      "chartkar.tab.t2.drawings.OIL_CRUDE",
       JSON.stringify([{ name: "horizontalStraightLine", points: [{ value: 70 }] }]),
     );
     sessionStorage.setItem("__seeded", "1");
@@ -447,15 +447,15 @@ test("context-menu merge collapses t2 into t1 with content, focus and crosshair 
   await expect
     .poll(() =>
       page.evaluate(() => {
-        const ws = JSON.parse(localStorage.getItem("auto-trader.b.capital.scratch") || "null");
+        const ws = JSON.parse(localStorage.getItem("chartkar.b.capital.scratch") || "null");
         const t = ws?.tabs?.[0];
         return {
           tabCount: ws?.tabs?.length,
           layout: t?.layout,
           sync: t?.syncCrosshair,
           active: t?.activeCellId,
-          moved: localStorage.getItem("auto-trader.tab.t1.cell.t2-c0.drawings.OIL_CRUDE") != null,
-          purged: localStorage.getItem("auto-trader.tab.t2.drawings.OIL_CRUDE") == null,
+          moved: localStorage.getItem("chartkar.tab.t1.cell.t2-c0.drawings.OIL_CRUDE") != null,
+          purged: localStorage.getItem("chartkar.tab.t2.drawings.OIL_CRUDE") == null,
         };
       }),
     )
@@ -746,7 +746,7 @@ test("dragging a chip onto the chart merges it into the active tab", async ({ pa
   await expect
     .poll(() =>
       page.evaluate(() => {
-        const ws = JSON.parse(localStorage.getItem("auto-trader.b.capital.scratch") || "null");
+        const ws = JSON.parse(localStorage.getItem("chartkar.b.capital.scratch") || "null");
         return ws?.tabs?.[0]?.cells?.map((c: { id: string }) => c.id);
       }),
     )

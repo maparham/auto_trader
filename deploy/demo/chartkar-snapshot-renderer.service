@@ -1,24 +1,24 @@
 # Standalone Playwright + Chromium renderer for Telegram alert chart
-# snapshots, in its OWN cgroup, fully isolated from auto-trader-demo.
+# snapshots, in its OWN cgroup, fully isolated from chartkar-demo.
 #
 # Replaces chartkar-snapshot-browser.service (removed 2026-10-20), which
 # isolated only Chromium while the Playwright driver stayed inside the API.
 # On 2026-10-20 that driver died under memory pressure and the whole API
 # stopped answering. This unit owns Playwright end to end and starts Chromium
-# per render (see backend/auto_trader/snapshot_renderer/app.py), so it idles
+# per render (see backend/chartkar/snapshot_renderer/app.py), so it idles
 # at the bare Python process. No swap: a heavy render is OOM-killed here
 # rather than pushing the API into swap; systemd restarts it.
 #
 # MALLOC_ARENA_MAX=2 caps glibc malloc arenas (otherwise each thread grows
-# its own heap). auto-trader-demo has the same setting in a drop-in that
-# exists only on the box (auto-trader-demo.service.d/malloc.conf).
+# its own heap). chartkar-demo has the same setting in a drop-in that
+# exists only on the box (chartkar-demo.service.d/malloc.conf).
 #
 # Installed by scripts/deploy-demo.sh.
 #
 # Iran VPS (since 2026-11-18): Chromium loads https://chartkar.app (Cloudflare
 # Pages), and Cloudflare traffic from Iran stalls, so it goes through the Xray
 # proxy that demo.env sets (the gateway allowlists chartkar.app). The optional
-# /etc/auto-trader/renderer.env is read AFTER demo.env and overrides NO_PROXY so
+# /etc/chartkar/renderer.env is read AFTER demo.env and overrides NO_PROXY so
 # api.chartkar.app (this box) is fetched directly. Chromium itself was
 # downloaded through the proxy too: cdn.playwright.dev refuses Iranian IPs.
 [Unit]
@@ -27,11 +27,11 @@ After=network.target
 
 [Service]
 User=chartkar
-WorkingDirectory=/opt/auto-trader/backend
-EnvironmentFile=/etc/auto-trader/demo.env
-EnvironmentFile=-/etc/auto-trader/renderer.env
+WorkingDirectory=/opt/chartkar/backend
+EnvironmentFile=/etc/chartkar/demo.env
+EnvironmentFile=-/etc/chartkar/renderer.env
 Environment=MALLOC_ARENA_MAX=2
-ExecStart=/opt/auto-trader/venv/bin/python3 -m auto_trader.snapshot_renderer
+ExecStart=/opt/chartkar/venv/bin/python3 -m chartkar.snapshot_renderer
 Restart=always
 RestartSec=3
 MemoryHigh=600M

@@ -3,7 +3,7 @@ import sqlite3
 
 import pytest
 
-from auto_trader.core.screen_store import ScreenStore
+from chartkar.core.screen_store import ScreenStore
 
 DATA = {"name": "Oversold", "broker": "yfinance", "resolution": "DAY",
         "symbols": ["AAPL", "MSFT"], "expression": "RSI(14) < 30",

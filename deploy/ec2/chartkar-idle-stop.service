@@ -1,0 +1,7 @@
+# deploy/ec2/chartkar-idle-stop.service
+[Unit]
+Description=chartkar idle shutdown check
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/idle-stop.sh

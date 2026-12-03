@@ -1,12 +1,12 @@
 import asyncio
 from datetime import datetime, timezone
 
-import auto_trader.core.alert_indicators as alert_indicators_mod
-from auto_trader.core.alert_bars import Sample
-from auto_trader.core.alert_indicators import IndicatorHub
-from auto_trader.core.models import Candle
-from auto_trader.core.alert_kinds import upgrade_params
-from auto_trader.indicators.alert_series import SEED_CAP, key_of
+import chartkar.core.alert_indicators as alert_indicators_mod
+from chartkar.core.alert_bars import Sample
+from chartkar.core.alert_indicators import IndicatorHub
+from chartkar.core.models import Candle
+from chartkar.core.alert_kinds import upgrade_params
+from chartkar.indicators.alert_series import SEED_CAP, key_of
 
 H = 3_600_000
 
@@ -622,8 +622,8 @@ def test_gap_close_detection_is_broker_offset_safe():
     asyncio.run(main())
 
 
-from auto_trader.indicators.alert_series import line_key  # noqa: E402
-from auto_trader.indicators.trendlines import TL_DEFAULT_PARAMS  # noqa: E402
+from chartkar.indicators.alert_series import line_key  # noqa: E402
+from chartkar.indicators.trendlines import TL_DEFAULT_PARAMS  # noqa: E402
 
 TL = ind_key("TRENDLINES", TL_DEFAULT_PARAMS)
 

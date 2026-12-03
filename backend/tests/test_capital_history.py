@@ -4,13 +4,13 @@ amounts replaced."""
 
 from datetime import datetime, timezone
 
-from auto_trader.brokers._capital_history import (
+from chartkar.brokers._capital_history import (
     attach_pnl,
     history_totals,
     parse_activity,
     parse_transactions,
 )
-from auto_trader.core.models import Side
+from chartkar.core.models import Side
 
 UTC = timezone.utc
 
@@ -172,7 +172,7 @@ from datetime import date, timedelta
 
 import httpx
 
-from auto_trader.brokers._capital_history import (
+from chartkar.brokers._capital_history import (
     TX_MAX_PAGES,
     DayCache,
     fetch_activity,
@@ -264,7 +264,7 @@ def test_transactions_paging_cap_logs_a_warning(caplog):
             for i in range(100)
         ]}
     cap = FakeCapital(handler)
-    with caplog.at_level(logging.WARNING, logger="auto_trader.brokers._capital_history"):
+    with caplog.at_level(logging.WARNING, logger="chartkar.brokers._capital_history"):
         asyncio.run(fetch_transactions(cap.request, T("2026-01-01T00:00:00"), T("2026-10-21T00:00:00")))
     assert any("page" in r.message.lower() or "cap" in r.message.lower() for r in caplog.records)
 
@@ -414,7 +414,7 @@ def test_day_cache_is_bounded():
 
 # --- HistoryStore: reloads served from memory -------------------------------
 
-from auto_trader.brokers._capital_history import HistoryStore  # noqa: E402
+from chartkar.brokers._capital_history import HistoryStore  # noqa: E402
 
 
 class _Clock:

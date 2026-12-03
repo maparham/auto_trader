@@ -1,5 +1,5 @@
 // Advisory TypeScript port of the backend strategy-expression pipeline
-// (backend/auto_trader/strategy/expr/{lexer,parser,nodes,registry,validate,literals}.py).
+// (backend/chartkar/strategy/expr/{lexer,parser,nodes,registry,validate,literals}.py).
 //
 // It exists so the editor can lint, highlight, and label numeric knobs entirely
 // in the browser, in lockstep with what the backend accepts. `analyze` runs the

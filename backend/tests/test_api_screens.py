@@ -5,10 +5,10 @@ import anyio.from_thread
 import pytest
 from fastapi.testclient import TestClient
 
-from auto_trader.api import screen_jobs
-from auto_trader.api.app import app
-from auto_trader.core import screen_store
-from auto_trader.core.models import Candle
+from chartkar.api import screen_jobs
+from chartkar.api.app import app
+from chartkar.core import screen_store
+from chartkar.core.models import Candle
 
 client = TestClient(app)
 T0 = datetime(2020, 1, 1, tzinfo=timezone.utc)
@@ -26,7 +26,7 @@ def isolated(tmp_path, monkeypatch):
         return [Candle(time=T0 + timedelta(days=k), open=c, high=c, low=c, close=c, volume=1.0)
                 for k, c in enumerate(closes)], False
     monkeypatch.setattr(screen_jobs, "SCREEN_JOBS", screen_jobs.ScreenJobs(loader=load))
-    from auto_trader.api.routers import screens
+    from chartkar.api.routers import screens
     monkeypatch.setattr(screens, "SCREEN_JOBS", screen_jobs.SCREEN_JOBS)
 
 

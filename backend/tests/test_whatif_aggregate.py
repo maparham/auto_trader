@@ -1,7 +1,7 @@
 """compute_whatif: pure aggregates over TradeDTO-shaped dicts carrying the
 per-trade whatif stamps; every section is None when no trade feeds it."""
 
-from auto_trader.engine.whatif import compute_whatif
+from chartkar.engine.whatif import compute_whatif
 
 
 def _t(pnl, *, entry=100.0, exit_=None, stop=95.0, leg="long", reason="rule",

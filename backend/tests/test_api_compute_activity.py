@@ -4,8 +4,8 @@ import time
 
 from fastapi.testclient import TestClient
 
-from auto_trader.api import activity
-from auto_trader.api.app import app
+from chartkar.api import activity
+from chartkar.api.app import app
 
 
 def test_activity_reports_idle_and_jobs(monkeypatch):
@@ -23,7 +23,7 @@ def test_activity_reports_idle_and_jobs(monkeypatch):
 
 
 def test_activity_counts_running_jobs(monkeypatch):
-    from auto_trader.api import sweep_jobs
+    from chartkar.api import sweep_jobs
 
     class _Job:
         running = True
@@ -36,7 +36,7 @@ def test_activity_counts_running_jobs(monkeypatch):
 
 def test_activity_counts_running_wfo_jobs(monkeypatch):
     """WFO jobs must also keep the EC2 idle watchdog awake, not just sweeps."""
-    from auto_trader.api import sweep_jobs, wfo_jobs
+    from chartkar.api import sweep_jobs, wfo_jobs
 
     class _Job:
         running = True

@@ -5,7 +5,7 @@ import pytest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
-from auto_trader.api.auth import AUTHORIZED_PARTIES_ENV, JWKS_URL_ENV, install_auth
+from chartkar.api.auth import AUTHORIZED_PARTIES_ENV, JWKS_URL_ENV, install_auth
 from tests import clerk_fake
 
 
@@ -95,14 +95,14 @@ def test_install_rejects_empty_authorized_parties(monkeypatch):
 def test_real_app_dev_mode_still_open(monkeypatch):
     """Regression guarantee: with no Clerk env the real app behaves as today."""
     monkeypatch.delenv(JWKS_URL_ENV, raising=False)
-    from auto_trader.api.app import app
+    from chartkar.api.app import app
 
     r = TestClient(app).get("/api/agent/sessions")
     assert r.status_code == 200
 
 
 def test_real_app_hosted_mode_gated(clerk):
-    from auto_trader.api.app import app
+    from chartkar.api.app import app
 
     client = TestClient(app)
     assert client.get("/api/agent/sessions").status_code == 401
@@ -114,6 +114,6 @@ def test_real_app_hosted_mode_gated(clerk):
 
 
 def test_real_app_health_exempt_in_hosted_mode(clerk):
-    from auto_trader.api.app import app
+    from chartkar.api.app import app
 
     assert TestClient(app).get("/health").status_code == 200

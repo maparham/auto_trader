@@ -55,7 +55,7 @@ live in `persist/core` or `AccountGate` without reopening that cycle;
 Persist stops mirroring writes to the backend while impersonating
 (`mirrorEnabled = !isImpersonating()`).
 
-Audit lines go to the `auto_trader.impersonation` logger: an INFO start line
+Audit lines go to the `chartkar.impersonation` logger: an INFO start line
 per session, a throttled INFO summary while active, and an unthrottled
 WARNING for every refusal, including `verify_ws` refusing a non-admin's
 `impersonate=` query param. Logged header/param values are truncated to

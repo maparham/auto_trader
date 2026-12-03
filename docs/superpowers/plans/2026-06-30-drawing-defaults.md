@@ -15,7 +15,7 @@
 - Stored fields: line `{color,size,style}`, `showMiddle`, `priceLabels`, `visibility` (the per-timeframe `VisibilityModel` from `lib/visibility.ts` — the Visibility tab's `units`+`autoHide` object; this REPLACED the old flat `intervals: string[]`). NEVER store `text` content, `userVisible`, points/coordinates, or an explicit "extend" field (extend is captured by which trend tool you save under).
 - Storage functions MUST mirror to the backend identically to the indicator block: writes via `save()`, clears via `localStorage.removeItem` + `mirrorDelete(key)`.
 - The footer dropdown is labeled **"Defaults ▾"** (consistency with the indicator modal), not "Template".
-- `localStorage` key prefix is `auto-trader` (the `PREFIX` const). Keys: `auto-trader.drawingDefault.<name>` and `auto-trader.drawingPresets.<name>`.
+- `localStorage` key prefix is `chartkar` (the `PREFIX` const). Keys: `chartkar.drawingDefault.<name>` and `chartkar.drawingPresets.<name>`.
 - Run unit tests with `npm run test:unit` from `frontend/`.
 
 ---
@@ -49,7 +49,7 @@ describe("per-drawing defaults + templates (global, keyed by overlay name)", () 
     expect(P.loadDrawingDefault("segment")).toEqual(cfg);
     // A different overlay name has its own (absent) default.
     expect(P.loadDrawingDefault("rayLine")).toBeNull();
-    expect(localStorage.getItem("auto-trader.drawingDefault.segment")).not.toBeNull();
+    expect(localStorage.getItem("chartkar.drawingDefault.segment")).not.toBeNull();
     P.clearDrawingDefault("segment");
     expect(P.loadDrawingDefault("segment")).toBeNull();
   });
@@ -583,12 +583,12 @@ Create `frontend/e2e/drawing-defaults.spec.ts`, mirroring the structure of `e2e/
 1. Boot the app with the same stubs as `indicator-presets.spec.ts`.
 2. Draw a segment (use the existing drawing-tool interaction the `tab-drawings.spec.ts` suite uses — read it for the exact toolbar + canvas-click sequence).
 3. Open the drawing settings modal, set a distinct color, open **Defaults ▾**, click **Save as default**.
-4. Assert `localStorage` got `auto-trader.drawingDefault.segment`:
+4. Assert `localStorage` got `chartkar.drawingDefault.segment`:
    ```ts
-   const stored = await page.evaluate(() => localStorage.getItem("auto-trader.drawingDefault.segment"));
+   const stored = await page.evaluate(() => localStorage.getItem("chartkar.drawingDefault.segment"));
    expect(stored).not.toBeNull();
    ```
-5. Draw a second segment and assert its persisted style matches the default (read back via the `auto-trader.tab.*.drawings.*` key, the same way `tab-drawings.spec.ts` inspects saved drawings).
+5. Draw a second segment and assert its persisted style matches the default (read back via the `chartkar.tab.*.drawings.*` key, the same way `tab-drawings.spec.ts` inspects saved drawings).
 
 - [ ] **Step 6: Run the e2e test**
 

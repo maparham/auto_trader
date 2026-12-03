@@ -15,7 +15,7 @@
 - **Parity contract:** every new gate is a boolean gating set membership — reuse `inTouchBand` / `in_touch_band` (already cross-multiplied); introduce **no new division** anywhere in the detector.
 - **Geometry is untouched:** with the option on or off, every line's `i1/p1/i2/p2/brokenIdx/lastTouchIdx` must be identical. Opposite-side touches change `touches`, `touchIdxs`, `firstTouchIdx` — nothing else. In particular they must NOT move `lastTouchIdx` (that would change `isLive` and the span gates).
 - **`touchIdxs.length === touches`** stays an invariant (TS only; Python deliberately has no `touch_idxs`).
-- **Shared worktree:** several session-dirty files overlap this plan (`frontend/src/lib/indicators/trendlines.ts`, `backend/auto_trader/indicators/trendlines.py`, tests, `mtfCoordinator.ts`, `indicatorMeta.ts` — see pre-flight). Never stash/clean/restore; stage by explicit path only. **Pre-flight (before Task 1):** run `git status --porcelain` — if any file this plan touches is already modified, run `git diff <file>` and STOP and ask the user whether the parallel session's work should land first. Explicit-path staging still sweeps in another session's hunks in the same file.
+- **Shared worktree:** several session-dirty files overlap this plan (`frontend/src/lib/indicators/trendlines.ts`, `backend/chartkar/indicators/trendlines.py`, tests, `mtfCoordinator.ts`, `indicatorMeta.ts` — see pre-flight). Never stash/clean/restore; stage by explicit path only. **Pre-flight (before Task 1):** run `git status --porcelain` — if any file this plan touches is already modified, run `git diff <file>` and STOP and ask the user whether the parallel session's work should land first. Explicit-path staging still sweeps in another session's hunks in the same file.
 - Commit messages end with:
   `Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>` and
   `Claude-Session: https://claude.ai/code/session_01GoeD6JzRueMbJdPxos1ehz`
@@ -379,12 +379,12 @@ git commit -m "feat(trendlines): draw lines from their earliest (mixed) touch"
 - [ ] **Step 1: Build the fixture**
 
 The captured TSLA daily bid candles (1209 bars, 2021-11-22 → 2026-09-04, Capital.com) sit at
-`/private/tmp/claude-501/-Users-mahmoudparham-projects-auto-trader/e2c31771-27e2-42cc-8f7a-56246a83160f/scratchpad/htf_raw.json` in `{time (unix s), open, high, low, close, volume}` rows. Convert:
+`/private/tmp/claude-501/-Users-mahmoudparham-projects-chartkar/e2c31771-27e2-42cc-8f7a-56246a83160f/scratchpad/htf_raw.json` in `{time (unix s), open, high, low, close, volume}` rows. Convert:
 
 ```bash
 cd frontend && node -e "
 const fs = require('fs');
-const raw = JSON.parse(fs.readFileSync('/private/tmp/claude-501/-Users-mahmoudparham-projects-auto-trader/e2c31771-27e2-42cc-8f7a-56246a83160f/scratchpad/htf_raw.json'));
+const raw = JSON.parse(fs.readFileSync('/private/tmp/claude-501/-Users-mahmoudparham-projects-chartkar/e2c31771-27e2-42cc-8f7a-56246a83160f/scratchpad/htf_raw.json'));
 const bars = raw.map(c => ({ timestamp: c.time * 1000, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume }));
 if (bars.length !== 1209) throw new Error('expected 1209 bars, got ' + bars.length);
 if (bars[777].high !== 488.36) throw new Error('anchor check failed: bars[777].high=' + bars[777].high);
@@ -603,7 +603,7 @@ git commit -m "feat(trendlines): Mixed touches checkbox, wired through MTF re-de
 ### Task 7: Python port
 
 **Files:**
-- Modify: `backend/auto_trader/indicators/trendlines.py` — `_DEFAULTS` (~line 64), `TrendlinesConfig` (~line 76), `TrendLine` (~line 110), `parse_trendlines_config` (~line 179), `compute_trendlines` step 2a (~line 556) and 2b (~line 645, after the retro-count loop, before `lines.append(cand)`)
+- Modify: `backend/chartkar/indicators/trendlines.py` — `_DEFAULTS` (~line 64), `TrendlinesConfig` (~line 76), `TrendLine` (~line 110), `parse_trendlines_config` (~line 179), `compute_trendlines` step 2a (~line 556) and 2b (~line 645, after the retro-count loop, before `lines.append(cand)`)
 - Test: `backend/tests/test_trendlines_indicator.py` (new tests + add `first_touch_idx=` to the 6 existing `TrendLine(...)` literals at lines 39, 66, 78, 183, 398, 407 — use the same value as each literal's `i1`)
 
 **Interfaces:**
@@ -757,7 +757,7 @@ Expected: trendlines suite PASSES. `test_indicator_parity` also PASSES **because
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/indicators/trendlines.py backend/tests/test_trendlines_indicator.py backend/tests/test_indicator_parity.py
+git add backend/chartkar/indicators/trendlines.py backend/tests/test_trendlines_indicator.py backend/tests/test_indicator_parity.py
 git commit -m "feat(trendlines): mixed-pivot touches in the Python parity port"
 ```
 
@@ -834,7 +834,7 @@ def test_trendlines_mixed_touches(golden):
     """The mixed-touch pair: same walk, minTouches 3, option on vs off. The
     generator asserts the two differ, so a port that ignores the param fails
     one of them."""
-    from auto_trader.indicators.trendlines import TrendlinesConfig, trendlines_series
+    from chartkar.indicators.trendlines import TrendlinesConfig, trendlines_series
     candles, _anchor, series = golden
     for prefix, mixed in (("TL_MIXED", 1), ("TL_MIXED_OFF", 0)):
         cfg = TrendlinesConfig(

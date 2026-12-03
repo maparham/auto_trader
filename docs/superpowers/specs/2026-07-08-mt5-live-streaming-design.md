@@ -84,7 +84,7 @@ The streaming connection is left connected for the process lifetime and closed i
 `aclose()` alongside the RPC connection. Deregistering the last consumer
 unsubscribes the symbol but does **not** close the connection.
 
-### 2. `auto_trader/brokers/mt5_stream.py` — the listener→generator bridge
+### 2. `chartkar/brokers/mt5_stream.py` — the listener→generator bridge
 
 New module, public shape matching `ig_stream` / `capital_stream`.
 

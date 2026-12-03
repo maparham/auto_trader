@@ -20,7 +20,7 @@
 - **Long/Short tabs** in the settings modal; each tab shows that side's entry+exit groups. Time range, History depth, Costs, Presets stay shared (not per-side).
 - **Engine does no indicator math** (unchanged): the frontend posts candles + precomputed series; D1 (post candles, no re-fetch) and D6 (indicators warm on history before `tradeFromTime`, response trimmed to window) are preserved.
 - **`seriesName` contract unchanged** — indicators keyed `EMA_9` etc.; `collectSeriesOperands` now walks all four groups.
-- **Delete `backend/auto_trader/strategy/sma_cross.py`** — dead code (only reads the removed `ctx.position`, returns a single signal); nothing imports it.
+- **Delete `backend/chartkar/strategy/sma_cross.py`** — dead code (only reads the removed `ctx.position`, returns a single signal); nothing imports it.
 - **Verification commands:**
   - Backend: `cd backend && .venv/bin/python -m pytest`
   - Frontend tests: `cd frontend && npx vitest run`
@@ -33,9 +33,9 @@
 ### Task 1: Domain model — leg-aware Signal/Trade + dual-position Context + list-returning on_bar
 
 **Files:**
-- Modify: `backend/auto_trader/core/models.py` (Signal, Trade dataclasses)
-- Modify: `backend/auto_trader/strategy/base.py` (Context, Strategy.on_bar)
-- Delete: `backend/auto_trader/strategy/sma_cross.py`
+- Modify: `backend/chartkar/core/models.py` (Signal, Trade dataclasses)
+- Modify: `backend/chartkar/strategy/base.py` (Context, Strategy.on_bar)
+- Delete: `backend/chartkar/strategy/sma_cross.py`
 - Test: `backend/tests/test_models_leg.py` (new)
 
 **Interfaces:**
@@ -52,8 +52,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from auto_trader.core.models import Fill, Side, Signal, Trade
-from auto_trader.strategy.base import Context
+from chartkar.core.models import Fill, Side, Signal, Trade
+from chartkar.strategy.base import Context
 
 
 def test_signal_has_leg_defaulting_long():
@@ -93,7 +93,7 @@ Expected: FAIL — `Signal.__init__() got an unexpected keyword argument 'leg'` 
 
 - [ ] **Step 3: Add `leg` to Signal, Fill, and Trade**
 
-In `backend/auto_trader/core/models.py`, the `Signal` dataclass currently is:
+In `backend/chartkar/core/models.py`, the `Signal` dataclass currently is:
 
 ```python
 @dataclass(frozen=True, slots=True)
@@ -191,7 +191,7 @@ class Trade:
 
 - [ ] **Step 4: Update Context and Strategy.on_bar in base.py**
 
-`backend/auto_trader/strategy/base.py` currently:
+`backend/chartkar/strategy/base.py` currently:
 
 ```python
 class Context:
@@ -244,9 +244,9 @@ class Strategy(ABC):
 
 - [ ] **Step 5: Delete the dead sma_cross strategy**
 
-Run: `cd backend && rm auto_trader/strategy/sma_cross.py`
+Run: `cd backend && rm chartkar/strategy/sma_cross.py`
 
-(Nothing imports it — the GET endpoint that used it was already replaced by the rule-driven POST endpoint. Confirm with `grep -rn "sma_cross\|SmaCross" auto_trader tests` → no matches.)
+(Nothing imports it — the GET endpoint that used it was already replaced by the rule-driven POST endpoint. Confirm with `grep -rn "sma_cross\|SmaCross" chartkar tests` → no matches.)
 
 - [ ] **Step 6: Run test to verify it passes**
 
@@ -258,9 +258,9 @@ Note: the full suite will NOT pass yet — `backtest.py` and `rule.py` still use
 - [ ] **Step 7: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
-git add backend/auto_trader/core/models.py backend/auto_trader/strategy/base.py backend/tests/test_models_leg.py
-git rm backend/auto_trader/strategy/sma_cross.py
+cd /Users/mahmoudparham/projects/chartkar
+git add backend/chartkar/core/models.py backend/chartkar/strategy/base.py backend/tests/test_models_leg.py
+git rm backend/chartkar/strategy/sma_cross.py
 git commit -m "feat(backtest): leg-aware Signal/Trade + dual-position Context"
 ```
 
@@ -269,7 +269,7 @@ git commit -m "feat(backtest): leg-aware Signal/Trade + dual-position Context"
 ### Task 2: Engine — two independent position buckets + list-of-signals fills + hedged equity
 
 **Files:**
-- Modify: `backend/auto_trader/engine/backtest.py` (rewrite `run()` and fill handling)
+- Modify: `backend/chartkar/engine/backtest.py` (rewrite `run()` and fill handling)
 - Modify: `backend/tests/test_backtest.py` (update existing test-double strategies to return lists + dual-position context)
 - Test: `backend/tests/test_backtest_hedging.py` (new)
 
@@ -288,9 +288,9 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle, Side, Signal
-from auto_trader.engine.backtest import BacktestEngine
-from auto_trader.strategy.base import Context, Strategy
+from chartkar.core.models import Candle, Side, Signal
+from chartkar.engine.backtest import BacktestEngine
+from chartkar.strategy.base import Context, Strategy
 
 
 def _series(closes: list[float]) -> list[Candle]:
@@ -366,7 +366,7 @@ Expected: FAIL — engine still returns single-signal path / no `leg` on trades 
 
 - [ ] **Step 3: Rewrite the engine run loop**
 
-Replace the entire body of `run()` in `backend/auto_trader/engine/backtest.py` and remove the old `_apply` helper. The new `run()` (keep `_fill_price` as-is):
+Replace the entire body of `run()` in `backend/chartkar/engine/backtest.py` and remove the old `_apply` helper. The new `run()` (keep `_fill_price` as-is):
 
 ```python
     def run(self, candles: list[Candle]) -> BacktestResult:
@@ -532,8 +532,8 @@ Expected: PASS — existing long-only engine tests unchanged in outcome; new hed
 - [ ] **Step 6: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
-git add backend/auto_trader/engine/backtest.py backend/tests/test_backtest.py backend/tests/test_backtest_hedging.py
+cd /Users/mahmoudparham/projects/chartkar
+git add backend/chartkar/engine/backtest.py backend/tests/test_backtest.py backend/tests/test_backtest_hedging.py
 git commit -m "feat(backtest): engine tracks independent long+short buckets"
 ```
 
@@ -542,7 +542,7 @@ git commit -m "feat(backtest): engine tracks independent long+short buckets"
 ### Task 3: RuleStrategy — four rule groups, list-of-signals per bar
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/rule.py` (RuleStrategy constructor + on_bar)
+- Modify: `backend/chartkar/strategy/rule.py` (RuleStrategy constructor + on_bar)
 - Modify: `backend/tests/test_rule_strategy.py` (update construction + add short/hedge cases)
 
 **Interfaces:**
@@ -611,7 +611,7 @@ Expected: FAIL — `RuleStrategy.__init__()` takes the old `(entry, exit, ...)` 
 
 - [ ] **Step 3: Rewrite RuleStrategy constructor and on_bar**
 
-In `backend/auto_trader/strategy/rule.py`, replace the `RuleStrategy` class docstring, `__init__`, and `on_bar` (keep `_eval_group`, `_eval_rule`, `_operand_values`, `_reason` exactly as they are):
+In `backend/chartkar/strategy/rule.py`, replace the `RuleStrategy` class docstring, `__init__`, and `on_bar` (keep `_eval_group`, `_eval_rule`, `_operand_values`, `_reason` exactly as they are):
 
 ```python
 class RuleStrategy(Strategy):
@@ -698,8 +698,8 @@ Expected: PASS — long-only cases unchanged, new short/hedge/gate cases pass.
 - [ ] **Step 6: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
-git add backend/auto_trader/strategy/rule.py backend/tests/test_rule_strategy.py
+cd /Users/mahmoudparham/projects/chartkar
+git add backend/chartkar/strategy/rule.py backend/tests/test_rule_strategy.py
 git commit -m "feat(backtest): RuleStrategy drives four rule groups (long+short)"
 ```
 
@@ -708,7 +708,7 @@ git commit -m "feat(backtest): RuleStrategy drives four rule groups (long+short)
 ### Task 4: API — four request groups + leg in the response
 
 **Files:**
-- Modify: `backend/auto_trader/api/app.py` (BacktestRequest, MarkerDTO, TradeDTO, backtest handler)
+- Modify: `backend/chartkar/api/app.py` (BacktestRequest, MarkerDTO, TradeDTO, backtest handler)
 - Modify: `backend/tests/test_api_backtest.py`
 
 **Interfaces:**
@@ -857,8 +857,8 @@ Expected: all green (Task 1-4 backend work complete).
 - [ ] **Step 7: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
-git add backend/auto_trader/api/app.py backend/tests/test_api_backtest.py
+cd /Users/mahmoudparham/projects/chartkar
+git add backend/chartkar/api/app.py backend/tests/test_api_backtest.py
 git commit -m "feat(backtest): API carries four rule groups + trade/marker leg"
 ```
 
@@ -984,7 +984,7 @@ Expected: PASS.
 - [ ] **Step 6: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
+cd /Users/mahmoudparham/projects/chartkar
 git add frontend/src/lib/backtestConfig.ts frontend/src/lib/backtestConfig.test.ts frontend/src/lib/persist.ts
 git commit -m "feat(backtest): frontend config carries four rule groups; reset presets"
 ```
@@ -1093,7 +1093,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
+cd /Users/mahmoudparham/projects/chartkar
 git add frontend/src/api.ts frontend/src/lib/backtest.ts frontend/src/lib/backtestMarker.test.ts
 git commit -m "feat(backtest): leg-labelled chart markers (B+/S-/S+/B-)"
 ```
@@ -1219,7 +1219,7 @@ Expected: clean.
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
+cd /Users/mahmoudparham/projects/chartkar
 git add frontend/src/BacktestSettingsModal.tsx frontend/src/BacktestButton.tsx frontend/src/App.css
 git commit -m "feat(backtest): Long/Short tabs in settings modal + hedged run wiring"
 ```

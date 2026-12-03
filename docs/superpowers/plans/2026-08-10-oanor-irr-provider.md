@@ -4,7 +4,7 @@
 
 **Goal:** Add oanor's Iran Rial Market API as a data-only `MarketDataBroker` ("oanor") serving daily IRR bazaar candles + latest-price quotes, gated on `OANOR_API_KEY`, plus a live-evaluation probe script.
 
-**Architecture:** One new broker module `backend/auto_trader/brokers/oanor.py` modeled on `yfinance.py` (data-only, no streaming, no executor). Native resolution is DAY (single `/v1/history?limit=365` call per fetch); WEEK is folded locally from daily via `core/candle_aggregate.fold`; all other resolutions return `[]`. A pydantic `OanorSettings` block gates registration in `build_registry()`. The existing candle cache accumulates history beyond oanor's rolling 365-day window.
+**Architecture:** One new broker module `backend/chartkar/brokers/oanor.py` modeled on `yfinance.py` (data-only, no streaming, no executor). Native resolution is DAY (single `/v1/history?limit=365` call per fetch); WEEK is folded locally from daily via `core/candle_aggregate.fold`; all other resolutions return `[]`. A pydantic `OanorSettings` block gates registration in `build_registry()`. The existing candle cache accumulates history beyond oanor's rolling 365-day window.
 
 **Tech Stack:** Python 3.12, httpx.AsyncClient, pydantic-settings, pytest (+pytest-asyncio), stdlib only otherwise.
 
@@ -25,12 +25,12 @@
 ### Task 1: OanorSettings config block
 
 **Files:**
-- Modify: `backend/auto_trader/config.py` (append after `mt5_settings = MTSettings()`)
+- Modify: `backend/chartkar/config.py` (append after `mt5_settings = MTSettings()`)
 - Modify: `backend/.env.example` (append)
 - Test: `backend/tests/test_broker_oanor.py` (new file)
 
 **Interfaces:**
-- Produces: `from auto_trader.config import oanor_settings` — `OanorSettings` with fields `api_key: str = ""`, `base_url: str = "https://api.oanor.com/irr-api"`, method `has() -> bool`. Env vars `OANOR_API_KEY`, `OANOR_BASE_URL`.
+- Produces: `from chartkar.config import oanor_settings` — `OanorSettings` with fields `api_key: str = ""`, `base_url: str = "https://api.oanor.com/irr-api"`, method `has() -> bool`. Env vars `OANOR_API_KEY`, `OANOR_BASE_URL`.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -43,11 +43,11 @@ from datetime import datetime, timezone
 
 import pytest
 
-from auto_trader.core.models import Resolution
+from chartkar.core.models import Resolution
 
 
 def test_oanor_settings_gate():
-    from auto_trader.config import OanorSettings
+    from chartkar.config import OanorSettings
 
     assert OanorSettings(api_key="", _env_file=None).has() is False
     s = OanorSettings(api_key="oanor_live_xyz", _env_file=None)
@@ -62,7 +62,7 @@ Expected: FAIL with `ImportError: cannot import name 'OanorSettings'`
 
 - [ ] **Step 3: Write minimal implementation**
 
-Append to `backend/auto_trader/config.py` (after `mt5_settings = MTSettings()`), matching the file's existing style:
+Append to `backend/chartkar/config.py` (after `mt5_settings = MTSettings()`), matching the file's existing style:
 
 ```python
 # oanor (oanor.com) serves Iran's free-market (bazaar) rial/gold prices — daily
@@ -111,7 +111,7 @@ Expected: PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/config.py backend/.env.example backend/tests/test_broker_oanor.py
+git add backend/chartkar/config.py backend/.env.example backend/tests/test_broker_oanor.py
 git commit -m "feat(oanor): OanorSettings config block gating the IRR data broker"
 ```
 
@@ -120,11 +120,11 @@ git commit -m "feat(oanor): OanorSettings config block gating the IRR data broke
 ### Task 2: Row parsing — oanor history rows → Candles
 
 **Files:**
-- Create: `backend/auto_trader/brokers/oanor.py`
+- Create: `backend/chartkar/brokers/oanor.py`
 - Test: `backend/tests/test_broker_oanor.py` (append)
 
 **Interfaces:**
-- Produces (module-level in `auto_trader.brokers.oanor`):
+- Produces (module-level in `chartkar.brokers.oanor`):
   - `_parse_date(s: str) -> datetime` — "2026/06/10" → `datetime(2026, 6, 10, tzinfo=timezone.utc)`; raises `ValueError` on garbage.
   - `_rows_to_candles(rows: list[dict], now: datetime | None = None) -> list[Candle]` — newest-first oanor rows (keys `date/open/high/low/close`) → ascending closed `Candle`s (volume 0.0). Drops rows with missing/zero OHLC and any bar whose day hasn't completed (`time + 1 day > now`).
 
@@ -139,7 +139,7 @@ def _row(date, o=1785100, h=1785200, low=1757800, c=1758050):
 
 
 def test_parse_date_gregorian_slash_format():
-    from auto_trader.brokers.oanor import _parse_date
+    from chartkar.brokers.oanor import _parse_date
 
     assert _parse_date("2026/06/10") == datetime(2026, 6, 10, tzinfo=timezone.utc)
     with pytest.raises(ValueError):
@@ -147,7 +147,7 @@ def test_parse_date_gregorian_slash_format():
 
 
 def test_rows_to_candles_ascending_closed_only():
-    from auto_trader.brokers.oanor import _rows_to_candles
+    from chartkar.brokers.oanor import _rows_to_candles
 
     now = datetime(2026, 6, 10, 12, 0, tzinfo=timezone.utc)
     rows = [_row("2026/06/10"), _row("2026/06/09"), _row("2026/06/08")]  # newest-first
@@ -160,7 +160,7 @@ def test_rows_to_candles_ascending_closed_only():
 
 
 def test_rows_to_candles_drops_zero_and_missing_ohlc():
-    from auto_trader.brokers.oanor import _rows_to_candles
+    from chartkar.brokers.oanor import _rows_to_candles
 
     now = datetime(2026, 6, 20, tzinfo=timezone.utc)
     rows = [
@@ -175,11 +175,11 @@ def test_rows_to_candles_drops_zero_and_missing_ohlc():
 - [ ] **Step 2: Run tests to verify they fail**
 
 Run: `cd backend && python -m pytest tests/test_broker_oanor.py -v`
-Expected: new tests FAIL with `ModuleNotFoundError: auto_trader.brokers.oanor`
+Expected: new tests FAIL with `ModuleNotFoundError: chartkar.brokers.oanor`
 
 - [ ] **Step 3: Write minimal implementation**
 
-Create `backend/auto_trader/brokers/oanor.py`:
+Create `backend/chartkar/brokers/oanor.py`:
 
 ```python
 """oanor (oanor.com) — Iran's free-market (bazaar) rial & gold prices as a
@@ -209,9 +209,9 @@ from datetime import datetime, timedelta, timezone
 
 import httpx
 
-from auto_trader.brokers.base import MarketDataBroker
-from auto_trader.core.candle_aggregate import BucketRule, bucket_end, fold
-from auto_trader.core.models import Candle, Resolution
+from chartkar.brokers.base import MarketDataBroker
+from chartkar.core.candle_aggregate import BucketRule, bucket_end, fold
+from chartkar.core.models import Candle, Resolution
 
 _BASE_URL = "https://api.oanor.com/irr-api"
 _MAX_ROWS = 365  # upstream hard cap on /v1/history limit
@@ -261,7 +261,7 @@ Expected: PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/brokers/oanor.py backend/tests/test_broker_oanor.py
+git add backend/chartkar/brokers/oanor.py backend/tests/test_broker_oanor.py
 git commit -m "feat(oanor): history row parsing (newest-first daily rows -> closed Candles)"
 ```
 
@@ -270,11 +270,11 @@ git commit -m "feat(oanor): history row parsing (newest-first daily rows -> clos
 ### Task 3: OanorBroker — candles, weekly fold, quote
 
 **Files:**
-- Modify: `backend/auto_trader/brokers/oanor.py` (append)
+- Modify: `backend/chartkar/brokers/oanor.py` (append)
 - Test: `backend/tests/test_broker_oanor.py` (append)
 
 **Interfaces:**
-- Consumes: `_rows_to_candles`, `_parse_date` from Task 2; `fold`/`bucket_end`/`BucketRule` from `auto_trader.core.candle_aggregate`.
+- Consumes: `_rows_to_candles`, `_parse_date` from Task 2; `fold`/`bucket_end`/`BucketRule` from `chartkar.core.candle_aggregate`.
 - Produces:
   - `async _api_get(client: httpx.AsyncClient, path: str, params: dict) -> dict` — module-level HTTP seam; tests monkeypatch `oanor._api_get`.
   - `class OanorBroker(MarketDataBroker)` — `__init__(self, api_key: str, base_url: str = _BASE_URL)`; `get_candles`, `get_recent_candles`, `get_quote` per the base ABC; `async aclose()`.
@@ -293,7 +293,7 @@ def _history_payload(dates):
 
 def _patch_api(monkeypatch, payloads):
     """Replace the HTTP seam; records (path, params) calls, pops payloads FIFO."""
-    from auto_trader.brokers import oanor
+    from chartkar.brokers import oanor
 
     calls = []
 
@@ -307,7 +307,7 @@ def _patch_api(monkeypatch, payloads):
 
 @pytest.fixture
 def broker():
-    from auto_trader.brokers.oanor import OanorBroker
+    from chartkar.brokers.oanor import OanorBroker
 
     return OanorBroker(api_key="oanor_test_key")
 
@@ -364,7 +364,7 @@ async def test_get_quote_malformed_payload_is_none_none(monkeypatch, broker):
 
 
 async def test_http_errors_propagate(monkeypatch, broker):
-    from auto_trader.brokers import oanor
+    from chartkar.brokers import oanor
 
     async def boom(client, path, params):
         raise httpx.HTTPStatusError(
@@ -389,7 +389,7 @@ Expected: FAIL with `ImportError: cannot import name 'OanorBroker'`
 
 - [ ] **Step 3: Write minimal implementation**
 
-Append to `backend/auto_trader/brokers/oanor.py`:
+Append to `backend/chartkar/brokers/oanor.py`:
 
 ```python
 async def _api_get(client: httpx.AsyncClient, path: str, params: dict) -> dict:
@@ -494,7 +494,7 @@ Expected: PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/brokers/oanor.py backend/tests/test_broker_oanor.py
+git add backend/chartkar/brokers/oanor.py backend/tests/test_broker_oanor.py
 git commit -m "feat(oanor): OanorBroker daily candles, local weekly fold, quote"
 ```
 
@@ -503,7 +503,7 @@ git commit -m "feat(oanor): OanorBroker daily candles, local weekly fold, quote"
 ### Task 4: Instrument catalogue from /v1/symbols
 
 **Files:**
-- Modify: `backend/auto_trader/brokers/oanor.py` (extend `OanorBroker.__init__` + append methods)
+- Modify: `backend/chartkar/brokers/oanor.py` (extend `OanorBroker.__init__` + append methods)
 - Test: `backend/tests/test_broker_oanor.py` (append)
 
 **Interfaces:**
@@ -618,7 +618,7 @@ Expected: PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/brokers/oanor.py backend/tests/test_broker_oanor.py
+git add backend/chartkar/brokers/oanor.py backend/tests/test_broker_oanor.py
 git commit -m "feat(oanor): instrument catalogue from /v1/symbols with in-process cache"
 ```
 
@@ -627,9 +627,9 @@ git commit -m "feat(oanor): instrument catalogue from /v1/symbols with in-proces
 ### Task 5: Wiring — register(), build_registry, broker-health timeout, frontend label
 
 **Files:**
-- Modify: `backend/auto_trader/brokers/oanor.py` (append `register`)
-- Modify: `backend/auto_trader/brokers/registry.py` (`build_registry`, ~line 104)
-- Modify: `backend/auto_trader/api/deps.py:78` (`BROKER_HEALTH`)
+- Modify: `backend/chartkar/brokers/oanor.py` (append `register`)
+- Modify: `backend/chartkar/brokers/registry.py` (`build_registry`, ~line 104)
+- Modify: `backend/chartkar/api/deps.py:78` (`BROKER_HEALTH`)
 - Modify: `frontend/src/lib/trading.ts` (~line 92, `BROKER_LABELS`)
 - Test: `backend/tests/test_broker_oanor.py` (append)
 
@@ -643,8 +643,8 @@ Append to `backend/tests/test_broker_oanor.py`:
 
 ```python
 def test_register_adds_data_only_broker():
-    from auto_trader.brokers.oanor import OanorBroker, register
-    from auto_trader.brokers.registry import BrokerRegistry
+    from chartkar.brokers.oanor import OanorBroker, register
+    from chartkar.brokers.registry import BrokerRegistry
 
     registry = BrokerRegistry()
     broker = register(registry, api_key="k")
@@ -658,8 +658,8 @@ def test_register_adds_data_only_broker():
 
 
 def test_build_registry_gates_on_key(monkeypatch):
-    from auto_trader.brokers import registry as registry_mod
-    from auto_trader import config
+    from chartkar.brokers import registry as registry_mod
+    from chartkar import config
 
     monkeypatch.setattr(config, "oanor_settings", config.OanorSettings(api_key="", _env_file=None))
     assert "oanor" not in registry_mod.build_registry().data
@@ -677,7 +677,7 @@ Expected: FAIL with `ImportError: cannot import name 'register'`
 
 - [ ] **Step 3: Write the implementation**
 
-Append to `backend/auto_trader/brokers/oanor.py`:
+Append to `backend/chartkar/brokers/oanor.py`:
 
 ```python
 def register(registry, *, api_key: str, base_url: str = _BASE_URL) -> OanorBroker:
@@ -688,13 +688,13 @@ def register(registry, *, api_key: str, base_url: str = _BASE_URL) -> OanorBroke
     return broker
 ```
 
-In `build_registry()` (`backend/auto_trader/brokers/registry.py`): add `oanor` to the broker-module import line, import the settings inside the function body the way `ig_settings`/`mt5_settings` are, and append after the mt5 block:
+In `build_registry()` (`backend/chartkar/brokers/registry.py`): add `oanor` to the broker-module import line, import the settings inside the function body the way `ig_settings`/`mt5_settings` are, and append after the mt5 block:
 
 ```python
     # oanor: Iranian free-market (bazaar) rial/gold daily history + latest price.
     # Data-only, like dukascopy/yfinance, but needs an API key — registered only
     # when OANOR_API_KEY is set, so an absent key never shows a dead entry.
-    from auto_trader.config import oanor_settings
+    from chartkar.config import oanor_settings
 
     if oanor_settings.has():
         oanor.register(
@@ -704,9 +704,9 @@ In `build_registry()` (`backend/auto_trader/brokers/registry.py`): add `oanor` t
         )
 ```
 
-(Import `oanor` alongside the others: `from auto_trader.brokers import capital, dukascopy, ig, mt5, oanor, yfinance`. Keep the `from auto_trader.config import oanor_settings` import inside `build_registry` — module-level attribute access is what lets the gating test monkeypatch `config.oanor_settings`; import the module and read the attribute: `from auto_trader import config` … `config.oanor_settings` — match how the test patches it.)
+(Import `oanor` alongside the others: `from chartkar.brokers import capital, dukascopy, ig, mt5, oanor, yfinance`. Keep the `from chartkar.config import oanor_settings` import inside `build_registry` — module-level attribute access is what lets the gating test monkeypatch `config.oanor_settings`; import the module and read the attribute: `from chartkar import config` … `config.oanor_settings` — match how the test patches it.)
 
-In `backend/auto_trader/api/deps.py:78` extend the timeout map:
+In `backend/chartkar/api/deps.py:78` extend the timeout map:
 
 ```python
 BROKER_HEALTH = BrokerHealth(per_key_timeout={"mt5": 90.0, "dukascopy": 45.0, "oanor": 20.0})
@@ -727,7 +727,7 @@ Expected: PASS (including the pre-existing registry suite)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/brokers/oanor.py backend/auto_trader/brokers/registry.py backend/auto_trader/api/deps.py frontend/src/lib/trading.ts backend/tests/test_broker_oanor.py
+git add backend/chartkar/brokers/oanor.py backend/chartkar/brokers/registry.py backend/chartkar/api/deps.py frontend/src/lib/trading.ts backend/tests/test_broker_oanor.py
 git commit -m "feat(oanor): register data-only broker gated on OANOR_API_KEY"
 ```
 
@@ -836,7 +836,7 @@ def analyze_history(rows: list[dict]) -> dict:
 
 
 async def _probe(symbols: list[str]) -> None:
-    from auto_trader.config import oanor_settings
+    from chartkar.config import oanor_settings
 
     if not oanor_settings.has():
         sys.exit("OANOR_API_KEY not set (backend/.env) — get one at "

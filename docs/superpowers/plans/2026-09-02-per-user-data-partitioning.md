@@ -28,7 +28,7 @@
 ### Task 1: Migration helper (`core/db_migrate.py`)
 
 **Files:**
-- Create: `backend/auto_trader/core/db_migrate.py`
+- Create: `backend/chartkar/core/db_migrate.py`
 - Test: `backend/tests/test_db_migrate.py`
 
 **Interfaces:**
@@ -45,7 +45,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from auto_trader.core.db_migrate import run_migrations, table_columns
+from chartkar.core.db_migrate import run_migrations, table_columns
 
 
 def _mem() -> sqlite3.Connection:
@@ -102,11 +102,11 @@ def test_table_columns():
 - [ ] **Step 2: Run tests to verify they fail**
 
 Run: `cd backend && uv run pytest tests/test_db_migrate.py -v`
-Expected: FAIL — `ModuleNotFoundError: No module named 'auto_trader.core.db_migrate'`
+Expected: FAIL — `ModuleNotFoundError: No module named 'chartkar.core.db_migrate'`
 
 - [ ] **Step 3: Implement**
 
-`backend/auto_trader/core/db_migrate.py`:
+`backend/chartkar/core/db_migrate.py`:
 
 ```python
 """Minimal sqlite migration runner, shared by the user-data stores.
@@ -157,7 +157,7 @@ Expected: all PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/db_migrate.py backend/tests/test_db_migrate.py
+git add backend/chartkar/core/db_migrate.py backend/tests/test_db_migrate.py
 git commit -m "feat(store): user_version-gated sqlite migration runner"
 ```
 
@@ -166,8 +166,8 @@ git commit -m "feat(store): user_version-gated sqlite migration runner"
 ### Task 2: StateStore per-user + scoped /ws/state fan-out
 
 **Files:**
-- Modify: `backend/auto_trader/core/state_store.py` (whole file is ~100 lines)
-- Modify: `backend/auto_trader/api/routers/state.py` (whole file is ~100 lines)
+- Modify: `backend/chartkar/core/state_store.py` (whole file is ~100 lines)
+- Modify: `backend/chartkar/api/routers/state.py` (whole file is ~100 lines)
 - Test: `backend/tests/test_state_store_users.py`, `backend/tests/test_api_state_users.py`
 
 **Interfaces:**
@@ -192,7 +192,7 @@ from __future__ import annotations
 import asyncio
 import sqlite3
 
-from auto_trader.core.state_store import StateStore
+from chartkar.core.state_store import StateStore
 
 
 def test_users_have_disjoint_documents(tmp_path):
@@ -235,7 +235,7 @@ Expected: FAIL — `set()` takes 3 positional args / wrong signature.
 Replace the class body (docstring: update the "single-user … ONE global state document" paragraph to say the store is per-user keyed since the SaaS partitioning; keep the rest). New code:
 
 ```python
-from auto_trader.core.db_migrate import run_migrations, table_columns
+from chartkar.core.db_migrate import run_migrations, table_columns
 
 _SCHEMA = (
     "CREATE TABLE IF NOT EXISTS app_state ("
@@ -386,7 +386,7 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from auto_trader.api.app import app
+from chartkar.api.app import app
 from tests import clerk_fake
 
 client = TestClient(app)
@@ -438,12 +438,12 @@ def test_dev_mode_still_single_document(monkeypatch):
 Note: these tests hit the app's real STATE_STORE singleton (its DB path comes from settings). Add an autouse fixture at the top of THIS file that repoints the router at a temp store, mirroring `tests/conftest.py`'s `_isolated_run_store` pattern:
 
 ```python
-from auto_trader.core.state_store import StateStore
+from chartkar.core.state_store import StateStore
 
 
 @pytest.fixture(autouse=True)
 def _isolated_state_store(tmp_path, monkeypatch):
-    import auto_trader.api.routers.state as state_router
+    import chartkar.api.routers.state as state_router
     monkeypatch.setattr(
         state_router, "STATE_STORE", StateStore(str(tmp_path / "state.db"))
     )
@@ -458,7 +458,7 @@ Run: `uv run pytest -q` — no new failures (pre-existing state tests may need t
 - [ ] **Step 8: Commit**
 
 ```bash
-git add backend/auto_trader/core/state_store.py backend/auto_trader/api/routers/state.py backend/auto_trader/api/deps.py backend/tests/test_state_store_users.py backend/tests/test_api_state_users.py
+git add backend/chartkar/core/state_store.py backend/chartkar/api/routers/state.py backend/chartkar/api/deps.py backend/tests/test_state_store_users.py backend/tests/test_api_state_users.py
 git commit -m "feat(state): per-user workspace documents and user-scoped /ws/state fan-out"
 ```
 
@@ -467,9 +467,9 @@ git commit -m "feat(state): per-user workspace documents and user-scoped /ws/sta
 ### Task 3: RunStore per-user + runs routes + owned progress registry
 
 **Files:**
-- Modify: `backend/auto_trader/core/run_store.py`
-- Modify: `backend/auto_trader/core/progress.py`
-- Modify: `backend/auto_trader/api/routers/backtest.py` (runs routes at ~lines 337, 648–676; progress/cancel routes at ~628–646; progress registration in `backtest()` at ~187)
+- Modify: `backend/chartkar/core/run_store.py`
+- Modify: `backend/chartkar/core/progress.py`
+- Modify: `backend/chartkar/api/routers/backtest.py` (runs routes at ~lines 337, 648–676; progress/cancel routes at ~628–646; progress registration in `backtest()` at ~187)
 - Test: `backend/tests/test_run_store_users.py`, `backend/tests/test_api_runs_users.py`
 
 **Interfaces:**
@@ -487,7 +487,7 @@ from __future__ import annotations
 import asyncio
 import sqlite3
 
-from auto_trader.core.run_store import RunStore
+from chartkar.core.run_store import RunStore
 
 
 def _rec(rid: str, ts: int) -> dict:
@@ -574,7 +574,7 @@ def _migrate_v1(conn: sqlite3.Connection) -> None:
 
 - [ ] **Step 5: Wire `routers/backtest.py` (runs + progress only — sweeps/wfo are Task 4)**
 
-- Add `Request` to the fastapi import; `from ..deps import current_user` (deps is already imported as a module there — check the existing import style with `grep -n "^from \|^import " backend/auto_trader/api/routers/backtest.py | head -20` and match it).
+- Add `Request` to the fastapi import; `from ..deps import current_user` (deps is already imported as a module there — check the existing import style with `grep -n "^from \|^import " backend/chartkar/api/routers/backtest.py | head -20` and match it).
 - `backtest()` handler (`@router.post("/api/backtest")`): add `request: Request` param; compute `user = current_user(request)` at the top; `pr.set_progress(pid, stage=..., owner=user)` at all three `set_progress` call sites in this handler (~lines 189, 227, 271, 370); the `RUN_STORE.insert({...})` call (~337) becomes `RUN_STORE.insert(user, {...})`.
 - `backtest_progress` (~628) and `cancel_backtest` (~638): add `request: Request`; pass `owner=current_user(request)` to `pr.get_progress` / `pr.request_cancel`.
 - Runs routes (~648–676): add `request: Request`; `RUN_STORE.list(current_user(request), limit=limit, epic=epic)`, `RUN_STORE.get(current_user(request), run_id)`, `RUN_STORE.delete(current_user(request), run_id)`.
@@ -591,8 +591,8 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from auto_trader.api.app import app
-from auto_trader.core import progress as pr
+from chartkar.api.app import app
+from chartkar.core import progress as pr
 from tests import clerk_fake
 
 client = TestClient(app)
@@ -608,7 +608,7 @@ def _auth(sub: str) -> dict:
 
 
 def test_runs_listing_is_per_user(clerk):
-    import auto_trader.api.routers.backtest as bt
+    import chartkar.api.routers.backtest as bt
 
     rec = {
         "id": "r-alice", "created_at": 1, "epic": "US100", "timeframe": "1h",
@@ -643,7 +643,7 @@ Run: `uv run pytest -q` — no new failures.
 - [ ] **Step 8: Commit**
 
 ```bash
-git add backend/auto_trader/core/run_store.py backend/auto_trader/core/progress.py backend/auto_trader/api/routers/backtest.py backend/tests/test_run_store_users.py backend/tests/test_api_runs_users.py
+git add backend/chartkar/core/run_store.py backend/chartkar/core/progress.py backend/chartkar/api/routers/backtest.py backend/tests/test_run_store_users.py backend/tests/test_api_runs_users.py
 git commit -m "feat(runs): per-user run archive and owner-scoped progress registry"
 ```
 
@@ -652,8 +652,8 @@ git commit -m "feat(runs): per-user run archive and owner-scoped progress regist
 ### Task 4: SweepStore + WfoStore per-user + archive routes
 
 **Files:**
-- Modify: `backend/auto_trader/core/sweep_store.py`, `backend/auto_trader/core/wfo_store.py`
-- Modify: `backend/auto_trader/api/routers/backtest.py` (sweep archive routes ~695–725; wfo archive/insert routes — find with `grep -n "WFO_STORE" backend/auto_trader/api/routers/backtest.py`)
+- Modify: `backend/chartkar/core/sweep_store.py`, `backend/chartkar/core/wfo_store.py`
+- Modify: `backend/chartkar/api/routers/backtest.py` (sweep archive routes ~695–725; wfo archive/insert routes — find with `grep -n "WFO_STORE" backend/chartkar/api/routers/backtest.py`)
 - Test: `backend/tests/test_sweep_wfo_store_users.py`
 
 **Interfaces:**
@@ -671,8 +671,8 @@ from __future__ import annotations
 import asyncio
 import sqlite3
 
-from auto_trader.core.sweep_store import SweepStore
-from auto_trader.core.wfo_store import WfoStore
+from chartkar.core.sweep_store import SweepStore
+from chartkar.core.wfo_store import WfoStore
 
 
 def _sweep(sid: str, ts: int) -> dict:
@@ -742,7 +742,7 @@ DELETE FROM sweeps WHERE user_id = ? AND id NOT IN
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/core/sweep_store.py backend/auto_trader/core/wfo_store.py backend/auto_trader/api/routers/backtest.py backend/tests/test_sweep_wfo_store_users.py
+git add backend/chartkar/core/sweep_store.py backend/chartkar/core/wfo_store.py backend/chartkar/api/routers/backtest.py backend/tests/test_sweep_wfo_store_users.py
 git commit -m "feat(archive): per-user sweep and WFO archives"
 ```
 
@@ -751,8 +751,8 @@ git commit -m "feat(archive): per-user sweep and WFO archives"
 ### Task 5: CostProfileStore per-user + costs routes
 
 **Files:**
-- Modify: `backend/auto_trader/core/cost_profiles.py`
-- Modify: `backend/auto_trader/api/routers/costs.py` (routes at ~50–79)
+- Modify: `backend/chartkar/core/cost_profiles.py`
+- Modify: `backend/chartkar/api/routers/costs.py` (routes at ~50–79)
 - Test: `backend/tests/test_cost_profiles_users.py`
 
 **Interfaces:**
@@ -770,7 +770,7 @@ from __future__ import annotations
 import asyncio
 import sqlite3
 
-from auto_trader.core.cost_profiles import CostProfileStore
+from chartkar.core.cost_profiles import CostProfileStore
 
 
 def test_profiles_are_per_user(tmp_path):
@@ -822,7 +822,7 @@ def test_migrates_old_pk_to_composite(tmp_path):
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/core/cost_profiles.py backend/auto_trader/api/routers/costs.py backend/tests/test_cost_profiles_users.py
+git add backend/chartkar/core/cost_profiles.py backend/chartkar/api/routers/costs.py backend/tests/test_cost_profiles_users.py
 git commit -m "feat(costs): per-user cost profiles"
 ```
 
@@ -831,10 +831,10 @@ git commit -m "feat(costs): per-user cost profiles"
 ### Task 6: FairGate + owned sweep/WFO jobs
 
 **Files:**
-- Create: `backend/auto_trader/api/fair_gate.py`
-- Modify: `backend/auto_trader/api/sweep_jobs.py` (SweepJob dataclass ~35, manager `__init__` ~57-64, the `self._gate.acquire()` call site in the worker thread — find with `grep -n "_gate" backend/auto_trader/api/sweep_jobs.py`)
-- Modify: `backend/auto_trader/api/wfo_jobs.py` (same three touchpoints)
-- Modify: `backend/auto_trader/api/routers/backtest.py` (sweep job routes ~790+, wfo job routes — find with `grep -n "JOBS\.\|WFO_JOBS\." backend/auto_trader/api/routers/backtest.py`)
+- Create: `backend/chartkar/api/fair_gate.py`
+- Modify: `backend/chartkar/api/sweep_jobs.py` (SweepJob dataclass ~35, manager `__init__` ~57-64, the `self._gate.acquire()` call site in the worker thread — find with `grep -n "_gate" backend/chartkar/api/sweep_jobs.py`)
+- Modify: `backend/chartkar/api/wfo_jobs.py` (same three touchpoints)
+- Modify: `backend/chartkar/api/routers/backtest.py` (sweep job routes ~790+, wfo job routes — find with `grep -n "JOBS\.\|WFO_JOBS\." backend/chartkar/api/routers/backtest.py`)
 - Test: `backend/tests/test_fair_gate.py`, plus owner-filter additions in `backend/tests/test_api_jobs_users.py`
 
 **Interfaces:**
@@ -851,7 +851,7 @@ from __future__ import annotations
 
 import threading
 
-from auto_trader.api.fair_gate import FairGate
+from chartkar.api.fair_gate import FairGate
 
 
 def test_round_robin_across_owners():
@@ -964,7 +964,7 @@ class FairGate:
 
 - [ ] **Step 5: Wire the managers and routes**
 
-- `sweep_jobs.py`: `SweepJob` gains field `owner: str = "dev"` (with the other defaulted fields). Manager `__init__`: replace `self._gate = threading.Semaphore(1)` with `from auto_trader.api.fair_gate import FairGate` (module top) and `self._gate = FairGate()`. The worker-thread `self._gate.acquire()` call becomes `self._gate.acquire(job.owner)` (release call unchanged — FairGate.release matches). `submit(...)` gains keyword `owner: str = "dev"` and sets it on the job.
+- `sweep_jobs.py`: `SweepJob` gains field `owner: str = "dev"` (with the other defaulted fields). Manager `__init__`: replace `self._gate = threading.Semaphore(1)` with `from chartkar.api.fair_gate import FairGate` (module top) and `self._gate = FairGate()`. The worker-thread `self._gate.acquire()` call becomes `self._gate.acquire(job.owner)` (release call unchanged — FairGate.release matches). `submit(...)` gains keyword `owner: str = "dev"` and sets it on the job.
 - `wfo_jobs.py`: identical three changes for `WfoJob` / `WfoJobManager`.
 - `routers/backtest.py` job routes: submitting handlers (`submit_sweep_job`, and the WFO submit — find via grep) add `request: Request`, pass `owner=current_user(request)` into `.submit(...)`; every job status/rows/cancel/list route adds `request: Request` and filters: single-job routes 404 when `job.owner != current_user(request)` (same response as unknown id); list routes return only the caller's jobs. Find every route touching `JOBS.` / `WFO_JOBS.` and cover ALL of them — a missed route is a cross-tenant leak.
 - Check DTOs: if `SweepJobInfoDTO`/WFO DTOs are built via dataclass `asdict`, ensure `owner` is not leaked into API payloads unintentionally — if the DTO is explicit pydantic fields (it is), nothing to do.
@@ -980,8 +980,8 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from auto_trader.api.app import app
-from auto_trader.api.sweep_jobs import JOBS, SweepJob
+from chartkar.api.app import app
+from chartkar.api.sweep_jobs import JOBS, SweepJob
 from tests import clerk_fake
 
 client = TestClient(app)
@@ -1027,7 +1027,7 @@ def test_job_listing_filtered(clerk, alice_job):
 - [ ] **Step 8: Commit**
 
 ```bash
-git add backend/auto_trader/api/fair_gate.py backend/auto_trader/api/sweep_jobs.py backend/auto_trader/api/wfo_jobs.py backend/auto_trader/api/routers/backtest.py backend/tests/test_fair_gate.py backend/tests/test_api_jobs_users.py
+git add backend/chartkar/api/fair_gate.py backend/chartkar/api/sweep_jobs.py backend/chartkar/api/wfo_jobs.py backend/chartkar/api/routers/backtest.py backend/tests/test_fair_gate.py backend/tests/test_api_jobs_users.py
 git commit -m "feat(jobs): owner-scoped sweep/WFO jobs with per-user round-robin gate"
 ```
 
@@ -1069,8 +1069,8 @@ afterEach(() => {
 });
 
 it("clears mirrored keys instead of seeding when backend is empty in hosted mode", async () => {
-  localStorage.setItem("auto-trader.b.capital.layouts", "[1]");
-  localStorage.setItem("auto-trader.activeLayoutId", '"x"'); // device-local: kept
+  localStorage.setItem("chartkar.b.capital.layouts", "[1]");
+  localStorage.setItem("chartkar.activeLayoutId", '"x"'); // device-local: kept
   localStorage.setItem("unrelated.key", "1");
   const puts: string[] = [];
   vi.stubGlobal("fetch", vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
@@ -1079,8 +1079,8 @@ it("clears mirrored keys instead of seeding when backend is empty in hosted mode
   }));
   await hydrateFromBackend();
   expect(puts).toEqual([]); // no seeding
-  expect(localStorage.getItem("auto-trader.b.capital.layouts")).toBeNull();
-  expect(localStorage.getItem("auto-trader.activeLayoutId")).toBe('"x"');
+  expect(localStorage.getItem("chartkar.b.capital.layouts")).toBeNull();
+  expect(localStorage.getItem("chartkar.activeLayoutId")).toBe('"x"');
   expect(localStorage.getItem("unrelated.key")).toBe("1");
 });
 ```

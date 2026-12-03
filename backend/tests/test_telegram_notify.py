@@ -11,10 +11,10 @@ import pytest
 import respx
 from fastapi.testclient import TestClient
 
-from auto_trader.api.app import app
-from auto_trader.core import telegram_notify as telegram_notify_mod
-from auto_trader.core.alert_store import AlertStore
-from auto_trader.core.telegram_notify import TELEGRAM
+from chartkar.api.app import app
+from chartkar.core import telegram_notify as telegram_notify_mod
+from chartkar.core.alert_store import AlertStore
+from chartkar.core.telegram_notify import TELEGRAM
 from tests import clerk_fake
 
 client = TestClient(app)
@@ -310,7 +310,7 @@ async def test_poller_floor_bounds_request_rate_on_instant_empty_responses(store
 
 @pytest.fixture
 def routed_store(store, monkeypatch):
-    import auto_trader.api.routers.alerts as alerts_router
+    import chartkar.api.routers.alerts as alerts_router
     monkeypatch.setattr(alerts_router, "ALERT_STORE", store)
     return store
 
@@ -319,14 +319,14 @@ def routed_store(store, monkeypatch):
 def test_telegram_link_returns_deep_link(clerk, routed_store):
     TELEGRAM.configure(TOKEN, routed_store)
     respx.get(f"https://api.telegram.org/bot{TOKEN}/getMe").mock(
-        return_value=httpx.Response(200, json={"ok": True, "result": {"username": "AutoTraderBot"}})
+        return_value=httpx.Response(200, json={"ok": True, "result": {"username": "ChartkarBot"}})
     )
 
     res = client.post("/api/alerts/telegram/link", headers=_auth("alice"))
 
     assert res.status_code == 200
     url = res.json()["url"]
-    assert url.startswith("https://t.me/AutoTraderBot?start=")
+    assert url.startswith("https://t.me/ChartkarBot?start=")
 
 
 def test_telegram_link_503_without_token(clerk, routed_store):
@@ -430,7 +430,7 @@ async def test_run_poller_401_logs_scrubbed_message_no_exc_info(store, caplog):
         return_value=httpx.Response(401, json={"ok": False, "description": "Unauthorized"})
     )
 
-    with caplog.at_level("WARNING", logger="auto_trader.core.telegram_notify"):
+    with caplog.at_level("WARNING", logger="chartkar.core.telegram_notify"):
         task = asyncio.create_task(TELEGRAM.run_poller())
         await asyncio.sleep(0.05)
         task.cancel()

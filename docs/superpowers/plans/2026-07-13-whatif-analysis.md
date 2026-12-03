@@ -18,8 +18,8 @@
 - No run-store schema changes; per-trade what-if data rides inside `trades_json`.
 - R units: 1R = |entry_price − stop_initial|. Trades without `stop_initial` get None for R-based scenario fields, never fabricated values.
 - v1 constants (not user-tunable): replay horizon 500 bars; limit entry at the signal-bar close (offset 0) with a 3-bar fill window; stop curve grid 0.1..1.0 step 0.1; target curve grid 0.5..5.0 step 0.5.
-- Backend tests: `cd /Users/mahmoudparham/auto_trader/backend && .venv/bin/python -m pytest <paths> -q`. NO pytest-asyncio: async handlers are tested via `asyncio.run(...)` + `pytest.raises(HTTPException)` (mirror `backend/tests/test_api_backtest.py`). `backend/tests/conftest.py` already isolates `RUN_STORE` per test.
-- Frontend tests: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run <path>`. Typecheck: `npx tsc -b` (NOT `--noEmit`, which is a no-op). 60 pre-existing errors exist in unrelated files; introduce none.
+- Backend tests: `cd /Users/mahmoudparham/projects/chartkar/backend && .venv/bin/python -m pytest <paths> -q`. NO pytest-asyncio: async handlers are tested via `asyncio.run(...)` + `pytest.raises(HTTPException)` (mirror `backend/tests/test_api_backtest.py`). `backend/tests/conftest.py` already isolates `RUN_STORE` per test.
+- Frontend tests: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run <path>`. Typecheck: `npx tsc -b` (NOT `--noEmit`, which is a no-op). 60 pre-existing errors exist in unrelated files; introduce none.
 - UI copy: plain trading language; bulleted sentences and small flat tables; NO bar charts; NEVER use "—"/"--" as punctuation in any text (numeric ranges like `0.5–1` are allowed); `InfoTip` must sit inside a styled ancestor wired into the grouped `.ind-info` selectors in `App.css` or it renders as a black circle.
 - Commit directly to main; do NOT push. Other sessions commit concurrently: `git add` only your specific files, never `-A`.
 
@@ -28,11 +28,11 @@
 ### Task 1: Replay helper
 
 **Files:**
-- Create: `backend/auto_trader/engine/whatif.py`
+- Create: `backend/chartkar/engine/whatif.py`
 - Test: `backend/tests/test_whatif_replay.py` (new)
 
 **Interfaces:**
-- Consumes: `Candle` from `auto_trader.core.models` (fields: time, open, high, low, close, volume).
+- Consumes: `Candle` from `chartkar.core.models` (fields: time, open, high, low, close, volume).
 - Produces: `replay_bracket(candles, start, leg, stop, target, horizon=500) -> tuple[str, int | None]` returning `("target" | "stop" | "undecided", exit_bar_index_or_None)`. Task 2 builds on it in this same file.
 
 - [ ] **Step 1: Write the failing test**
@@ -45,8 +45,8 @@ bracket rules (mirrors BacktestEngine._intrabar_exit ordering)."""
 
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle
-from auto_trader.engine.whatif import replay_bracket
+from chartkar.core.models import Candle
+from chartkar.engine.whatif import replay_bracket
 
 
 def _mk(bars):
@@ -116,12 +116,12 @@ def test_start_beyond_array_is_undecided():
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && .venv/bin/python -m pytest tests/test_whatif_replay.py -q`
-Expected: FAIL with `ModuleNotFoundError: auto_trader.engine.whatif`.
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && .venv/bin/python -m pytest tests/test_whatif_replay.py -q`
+Expected: FAIL with `ModuleNotFoundError: chartkar.engine.whatif`.
 
 - [ ] **Step 3: Implement**
 
-Create `backend/auto_trader/engine/whatif.py`. Before writing, read `BacktestEngine._intrabar_exit` in `backend/auto_trader/engine/backtest.py` (~line 411) to confirm the ordering being mirrored; the helper below reproduces it without slippage (counterfactuals compare levels, not fill costs):
+Create `backend/chartkar/engine/whatif.py`. Before writing, read `BacktestEngine._intrabar_exit` in `backend/chartkar/engine/backtest.py` (~line 411) to confirm the ordering being mirrored; the helper below reproduces it without slippage (counterfactuals compare levels, not fill costs):
 
 ```python
 """Per-trade what-if counterfactuals for backtest analysis.
@@ -145,7 +145,7 @@ share one code path.
 
 from __future__ import annotations
 
-from auto_trader.core.models import Candle, Trade
+from chartkar.core.models import Candle, Trade
 
 REPLAY_HORIZON = 500      # max bars a replay walks; beyond -> undecided
 LIMIT_FILL_WINDOW = 3     # bars a v1 limit entry stays working
@@ -188,13 +188,13 @@ def replay_bracket(
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && .venv/bin/python -m pytest tests/test_whatif_replay.py -q`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && .venv/bin/python -m pytest tests/test_whatif_replay.py -q`
 Expected: 9 passed.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/engine/whatif.py backend/tests/test_whatif_replay.py
+git add backend/chartkar/engine/whatif.py backend/tests/test_whatif_replay.py
 git commit -m "feat(backtest): what-if bracket replay helper"
 ```
 
@@ -203,8 +203,8 @@ git commit -m "feat(backtest): what-if bracket replay helper"
 ### Task 2: Per-trade what-if enrichment
 
 **Files:**
-- Modify: `backend/auto_trader/core/models.py` (Trade dataclass, directly after `context: dict | None = None`)
-- Modify: `backend/auto_trader/engine/whatif.py` (append)
+- Modify: `backend/chartkar/core/models.py` (Trade dataclass, directly after `context: dict | None = None`)
+- Modify: `backend/chartkar/engine/whatif.py` (append)
 - Test: `backend/tests/test_whatif_enrich.py` (new)
 
 **Interfaces:**
@@ -217,7 +217,7 @@ git commit -m "feat(backtest): what-if bracket replay helper"
 
 - [ ] **Step 1: Add the Trade field**
 
-In `backend/auto_trader/core/models.py`, after `context: dict | None = None` on `Trade`:
+In `backend/chartkar/core/models.py`, after `context: dict | None = None` on `Trade`:
 
 ```python
     # Per-trade counterfactual results (see engine.whatif): exit-rule replay,
@@ -236,8 +236,8 @@ missing, never fabricated."""
 
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle, Side, Trade
-from auto_trader.engine.whatif import enrich_trades_whatif
+from chartkar.core.models import Candle, Side, Trade
+from chartkar.engine.whatif import enrich_trades_whatif
 
 T0 = datetime(2026, 1, 5, tzinfo=timezone.utc)
 
@@ -401,12 +401,12 @@ def test_empty_inputs_no_crash():
 
 - [ ] **Step 3: Run test to verify it fails**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && .venv/bin/python -m pytest tests/test_whatif_enrich.py -q`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && .venv/bin/python -m pytest tests/test_whatif_enrich.py -q`
 Expected: FAIL with `ImportError: cannot import name 'enrich_trades_whatif'`.
 
 - [ ] **Step 4: Implement**
 
-Append to `backend/auto_trader/engine/whatif.py`:
+Append to `backend/chartkar/engine/whatif.py`:
 
 ```python
 RULE_EXIT_MECHANICAL = {"stop", "trail", "target", "range end"}
@@ -518,13 +518,13 @@ def enrich_trades_whatif(trades: list[Trade], candles: list[Candle]) -> None:
 
 - [ ] **Step 5: Run tests to verify they pass, plus no regression on Task 1**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && .venv/bin/python -m pytest tests/test_whatif_enrich.py tests/test_whatif_replay.py -q`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && .venv/bin/python -m pytest tests/test_whatif_enrich.py tests/test_whatif_replay.py -q`
 Expected: all pass. Hand-check the two arithmetic tests against the comments if one fails; fix the CODE only if the comment math is right.
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/core/models.py backend/auto_trader/engine/whatif.py backend/tests/test_whatif_enrich.py
+git add backend/chartkar/core/models.py backend/chartkar/engine/whatif.py backend/tests/test_whatif_enrich.py
 git commit -m "feat(backtest): per-trade what-if enrichment (rule exit, target, fill delay, limit entry)"
 ```
 
@@ -533,8 +533,8 @@ git commit -m "feat(backtest): per-trade what-if enrichment (rule exit, target, 
 ### Task 3: Aggregates
 
 **Files:**
-- Modify: `backend/auto_trader/engine/whatif.py` (append)
-- Modify: `backend/auto_trader/engine/analysis.py` (one line in `compute_analysis`)
+- Modify: `backend/chartkar/engine/whatif.py` (append)
+- Modify: `backend/chartkar/engine/analysis.py` (one line in `compute_analysis`)
 - Test: `backend/tests/test_whatif_aggregate.py` (new)
 
 **Interfaces:**
@@ -567,7 +567,7 @@ Create `backend/tests/test_whatif_aggregate.py`:
 """compute_whatif: pure aggregates over TradeDTO-shaped dicts carrying the
 per-trade whatif stamps; every section is None when no trade feeds it."""
 
-from auto_trader.engine.whatif import compute_whatif
+from chartkar.engine.whatif import compute_whatif
 
 
 def _t(pnl, *, entry=100.0, exit_=None, stop=95.0, leg="long", reason="rule",
@@ -662,15 +662,15 @@ def test_fill_delay_and_limit_entry():
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && .venv/bin/python -m pytest tests/test_whatif_aggregate.py -q`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && .venv/bin/python -m pytest tests/test_whatif_aggregate.py -q`
 Expected: FAIL with `ImportError: cannot import name 'compute_whatif'`.
 
 - [ ] **Step 3: Implement**
 
-Append to `backend/auto_trader/engine/whatif.py`. Reuse `_realized_r` from the sibling aggregates module rather than duplicating it:
+Append to `backend/chartkar/engine/whatif.py`. Reuse `_realized_r` from the sibling aggregates module rather than duplicating it:
 
 ```python
-from auto_trader.engine.analysis import _realized_r  # place with the top imports
+from chartkar.engine.analysis import _realized_r  # place with the top imports
 
 
 def _round4(x: float) -> float:
@@ -777,13 +777,13 @@ def compute_whatif(trades: list[dict]) -> dict:
             "fill_delay": fill_delay, "limit_entry": limit_entry}
 ```
 
-In `backend/auto_trader/engine/analysis.py`, add the import at the top
-(`from auto_trader.engine.whatif import compute_whatif` creates a cycle since
+In `backend/chartkar/engine/analysis.py`, add the import at the top
+(`from chartkar.engine.whatif import compute_whatif` creates a cycle since
 whatif imports `_realized_r` from analysis — import INSIDE the function
 instead) and extend `compute_analysis`'s return dict:
 
 ```python
-    from auto_trader.engine.whatif import compute_whatif  # local: avoids cycle
+    from chartkar.engine.whatif import compute_whatif  # local: avoids cycle
 
     return {
         "n_trades": len(trades),
@@ -798,13 +798,13 @@ instead) and extend `compute_analysis`'s return dict:
 
 - [ ] **Step 4: Run tests to verify they pass, plus analysis regression**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && .venv/bin/python -m pytest tests/test_whatif_aggregate.py tests/test_analysis.py -q`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && .venv/bin/python -m pytest tests/test_whatif_aggregate.py tests/test_analysis.py -q`
 Expected: all pass (existing analysis tests still pass; they don't assert key absence).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/engine/whatif.py backend/auto_trader/engine/analysis.py backend/tests/test_whatif_aggregate.py
+git add backend/chartkar/engine/whatif.py backend/chartkar/engine/analysis.py backend/tests/test_whatif_aggregate.py
 git commit -m "feat(backtest): what-if aggregates wired into the analysis payload"
 ```
 
@@ -813,8 +813,8 @@ git commit -m "feat(backtest): what-if aggregates wired into the analysis payloa
 ### Task 4: API wiring
 
 **Files:**
-- Modify: `backend/auto_trader/api/schemas.py` (TradeDTO, after `context: dict | None = None` ~line 99)
-- Modify: `backend/auto_trader/api/routers/backtest.py` (import; enrichment call after `enrich_trades(result.trades, candles)` at ~line 312; TradeDTO conversion)
+- Modify: `backend/chartkar/api/schemas.py` (TradeDTO, after `context: dict | None = None` ~line 99)
+- Modify: `backend/chartkar/api/routers/backtest.py` (import; enrichment call after `enrich_trades(result.trades, candles)` at ~line 312; TradeDTO conversion)
 - Test: `backend/tests/test_api_backtest_analysis.py` (extend)
 
 **Interfaces:**
@@ -847,23 +847,23 @@ that file show the exact call pattern for `backtest`/`get_run`.)
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && .venv/bin/python -m pytest tests/test_api_backtest_analysis.py -q`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && .venv/bin/python -m pytest tests/test_api_backtest_analysis.py -q`
 Expected: the new test FAILS on the missing `whatif` trade key (analysis["whatif"] may already pass via Task 3).
 
 - [ ] **Step 3: Implement**
 
-`backend/auto_trader/api/schemas.py`, on `TradeDTO` after `context`:
+`backend/chartkar/api/schemas.py`, on `TradeDTO` after `context`:
 
 ```python
     # Per-trade counterfactuals (see engine.whatif); None when not computed.
     whatif: dict | None = None
 ```
 
-`backend/auto_trader/api/routers/backtest.py`:
+`backend/chartkar/api/routers/backtest.py`:
 
 1. Import next to the other engine imports:
 ```python
-from auto_trader.engine.whatif import enrich_trades_whatif
+from chartkar.engine.whatif import enrich_trades_whatif
 ```
 2. Directly after the existing `enrich_trades(result.trades, candles)` call
 (~line 312), best-effort:
@@ -885,13 +885,13 @@ analysis from stored trades.
 
 - [ ] **Step 4: Run tests to verify they pass, plus the full backend suite**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && .venv/bin/python -m pytest tests/test_api_backtest_analysis.py -q && .venv/bin/python -m pytest -q`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && .venv/bin/python -m pytest tests/test_api_backtest_analysis.py -q && .venv/bin/python -m pytest -q`
 Expected: all pass (was 733 + new tests; additive fields with defaults break nothing).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/schemas.py backend/auto_trader/api/routers/backtest.py backend/tests/test_api_backtest_analysis.py
+git add backend/chartkar/api/schemas.py backend/chartkar/api/routers/backtest.py backend/tests/test_api_backtest_analysis.py
 git commit -m "feat(backtest): ship per-trade whatif through the API and run store"
 ```
 
@@ -1016,7 +1016,7 @@ and add tests:
 
 - [ ] **Step 3: Run test to verify it fails**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/BacktestAnalysisPanel.test.tsx`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/BacktestAnalysisPanel.test.tsx`
 Expected: the two new tests FAIL (no what-if section rendered).
 
 - [ ] **Step 4: Implement**
@@ -1149,7 +1149,7 @@ declarations.)
 
 - [ ] **Step 5: Run tests + typecheck**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/BacktestAnalysisPanel.test.tsx && npx tsc -b`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/BacktestAnalysisPanel.test.tsx && npx tsc -b`
 Expected: all tests pass; `tsc -b` error count unchanged (60 pre-existing, none in touched files).
 
 - [ ] **Step 6: Commit**
@@ -1165,12 +1165,12 @@ git commit -m "feat(backtest): What-if section in the Analysis tab"
 
 - [ ] **Step 1: Backend full suite**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && .venv/bin/python -m pytest -q`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && .venv/bin/python -m pytest -q`
 Expected: all pass.
 
 - [ ] **Step 2: Frontend full suite + typecheck**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run && npx tsc -b`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run && npx tsc -b`
 Expected: all pass except the KNOWN pre-existing failure in
 `src/lib/backtestSeries.test.ts` (MA Slope label, unrelated); tsc error count
 unchanged at 60 in untouched files.

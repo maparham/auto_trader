@@ -25,12 +25,12 @@
 ## File Structure
 
 **Backend (new):**
-- `backend/auto_trader/engine/schedule.py` — `RecurrenceMask` dataclass + `is_active(mask, dt)` pure predicate.
+- `backend/chartkar/engine/schedule.py` — `RecurrenceMask` dataclass + `is_active(mask, dt)` pure predicate.
 - `backend/tests/test_schedule.py` — predicate unit tests.
 
 **Backend (modify):**
-- `backend/auto_trader/engine/backtest.py` — `BacktestEngine.__init__` gains `mask`; `run` adds entry-gate + force-flat.
-- `backend/auto_trader/api/app.py` — `RecurrenceMaskDTO`, `BacktestRequest.mask`, wire into engine, tz validation.
+- `backend/chartkar/engine/backtest.py` — `BacktestEngine.__init__` gains `mask`; `run` adds entry-gate + force-flat.
+- `backend/chartkar/api/app.py` — `RecurrenceMaskDTO`, `BacktestRequest.mask`, wire into engine, tz validation.
 - `backend/tests/test_backtest.py` (or new `test_backtest_mask.py`) — engine mask behavior.
 - `backend/tests/test_api_backtest.py` — DTO round-trip + validation.
 
@@ -50,7 +50,7 @@
 ## Task 1: Backend `is_active` predicate (`schedule.py`)
 
 **Files:**
-- Create: `backend/auto_trader/engine/schedule.py`
+- Create: `backend/chartkar/engine/schedule.py`
 - Test: `backend/tests/test_schedule.py`
 
 **Interfaces:**
@@ -64,7 +64,7 @@
 # backend/tests/test_schedule.py
 from datetime import datetime, timezone
 
-from auto_trader.engine.schedule import RecurrenceMask, is_active
+from chartkar.engine.schedule import RecurrenceMask, is_active
 
 
 def _utc(y, mo, d, h=0, mi=0):
@@ -126,12 +126,12 @@ def test_filters_are_anded():
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `cd backend && python -m pytest tests/test_schedule.py -v`
-Expected: FAIL with `ModuleNotFoundError: No module named 'auto_trader.engine.schedule'`.
+Expected: FAIL with `ModuleNotFoundError: No module named 'chartkar.engine.schedule'`.
 
 - [ ] **Step 3: Write minimal implementation**
 
 ```python
-# backend/auto_trader/engine/schedule.py
+# backend/chartkar/engine/schedule.py
 """Recurrence mask: a per-bar activity predicate for the backtest engine.
 
 The mask NEVER filters candles — indicators compute over the full stream. This
@@ -201,7 +201,7 @@ Expected: PASS (all 8 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/engine/schedule.py backend/tests/test_schedule.py
+git add backend/chartkar/engine/schedule.py backend/tests/test_schedule.py
 git commit -m "feat(backtest): recurrence mask is_active predicate"
 ```
 
@@ -210,7 +210,7 @@ git commit -m "feat(backtest): recurrence mask is_active predicate"
 ## Task 2: Engine entry-gate + force-flat (`backtest.py`)
 
 **Files:**
-- Modify: `backend/auto_trader/engine/backtest.py` (`BacktestEngine.__init__` ~line 74; `run` ~line 96–185)
+- Modify: `backend/chartkar/engine/backtest.py` (`BacktestEngine.__init__` ~line 74; `run` ~line 96–185)
 - Test: `backend/tests/test_backtest_mask.py` (new)
 
 **Interfaces:**
@@ -223,15 +223,15 @@ git commit -m "feat(backtest): recurrence mask is_active predicate"
 # backend/tests/test_backtest_mask.py
 from datetime import datetime, timezone
 
-from auto_trader.engine.backtest import BacktestEngine, Candle
-from auto_trader.engine.schedule import RecurrenceMask
+from chartkar.engine.backtest import BacktestEngine, Candle
+from chartkar.engine.schedule import RecurrenceMask
 
 
 class _AlwaysBuyLong:
     """Signals a long entry every bar (fills next open); no exits.
     Mirrors the Strategy protocol the engine calls: on_bar(ctx) -> list[Signal]."""
     def __init__(self):
-        from auto_trader.engine.backtest import Signal, Side
+        from chartkar.engine.backtest import Signal, Side
         self._Signal, self._Side = Signal, Side
 
     def on_bar(self, ctx):
@@ -291,7 +291,7 @@ In `BacktestEngine.__init__` (around line 74), add a keyword parameter and store
 Add the import near the top of `backtest.py`:
 
 ```python
-from auto_trader.engine.schedule import RecurrenceMask, is_active
+from chartkar.engine.schedule import RecurrenceMask, is_active
 ```
 
 - [ ] **Step 4: Add the entry-gate + force-flat to `run`**
@@ -327,7 +327,7 @@ Expected: PASS (new mask tests pass; existing backtest tests unaffected).
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/engine/backtest.py backend/tests/test_backtest_mask.py
+git add backend/chartkar/engine/backtest.py backend/tests/test_backtest_mask.py
 git commit -m "feat(backtest): engine gates entries + force-flats on inactive bars"
 ```
 
@@ -336,7 +336,7 @@ git commit -m "feat(backtest): engine gates entries + force-flats on inactive ba
 ## Task 3: Backend DTO + endpoint wiring (`app.py`)
 
 **Files:**
-- Modify: `backend/auto_trader/api/app.py` (DTOs ~394–435; endpoint ~1181–1239)
+- Modify: `backend/chartkar/api/app.py` (DTOs ~394–435; endpoint ~1181–1239)
 - Test: `backend/tests/test_api_backtest.py`
 
 **Interfaces:**
@@ -411,7 +411,7 @@ Add imports at the top of `app.py`:
 
 ```python
 from zoneinfo import ZoneInfo
-from auto_trader.engine.schedule import RecurrenceMask
+from chartkar.engine.schedule import RecurrenceMask
 ```
 
 Add the field to `BacktestRequest` (after `tradeFromTime`):
@@ -434,7 +434,7 @@ Expected: PASS (new mask tests + existing tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/app.py backend/tests/test_api_backtest.py
+git add backend/chartkar/api/app.py backend/tests/test_api_backtest.py
 git commit -m "feat(backtest): accept recurrence mask in the backtest request"
 ```
 
@@ -581,7 +581,7 @@ Expected: FAIL — cannot resolve `./backtestSchedule`.
 
 ```ts
 // frontend/src/lib/backtestSchedule.ts
-// Mirror of the backend predicate (auto_trader/engine/schedule.py). Wire
+// Mirror of the backend predicate (chartkar/engine/schedule.py). Wire
 // conventions MUST match: daysOfWeek = JS getDay 0=Sun..6=Sat, monthsOfYear
 // 1=Jan..12=Dec, timeOfDay minutes-from-midnight in `tz`, half-open + wrap.
 // tz evaluation uses Intl (no external deps). Keep pure — pass timestamps in.

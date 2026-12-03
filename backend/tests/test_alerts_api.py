@@ -6,10 +6,10 @@ from datetime import datetime, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-import auto_trader.api.deps as deps_mod
-from auto_trader.api.app import app
-from auto_trader.core.alert_kinds import INDICATOR
-from auto_trader.core.models import Candle
+import chartkar.api.deps as deps_mod
+from chartkar.api.app import app
+from chartkar.core.alert_kinds import INDICATOR
+from chartkar.core.models import Candle
 from tests import clerk_fake
 
 client = TestClient(app)
@@ -340,7 +340,7 @@ def test_bad_expires_at_422_on_patch(clerk):
 
 
 def test_patch_level_updates_row_and_notifies_engine(clerk, monkeypatch):
-    import auto_trader.core.alert_engine as alert_engine
+    import chartkar.core.alert_engine as alert_engine
 
     calls = []
     monkeypatch.setattr(
@@ -391,7 +391,7 @@ def test_patch_unknown_404(clerk):
 
 
 def test_delete_then_404(clerk, monkeypatch):
-    import auto_trader.core.alert_engine as alert_engine
+    import chartkar.core.alert_engine as alert_engine
 
     calls = []
     monkeypatch.setattr(
@@ -568,7 +568,7 @@ def test_vwma_intrabar_422_on_quote_only_broker(clerk):
 
 def test_triggered_entries_carry_parsed_alert(clerk):
     import json
-    from auto_trader.api.routers import alerts as alerts_router
+    from chartkar.api.routers import alerts as alerts_router
     store = alerts_router.ALERT_STORE
     import asyncio
     asyncio.run(store.add_triggered("alice", {
@@ -585,7 +585,7 @@ def test_triggered_entries_upgrade_old_shape_indicator_params(clerk):
     import asyncio
     import json
 
-    from auto_trader.api.routers import alerts as alerts_router
+    from chartkar.api.routers import alerts as alerts_router
     store = alerts_router.ALERT_STORE
     old_params = {
         "indicator": "RSI", "calcParams": [14], "config": {"source": "close"}, "line": "value",
@@ -605,7 +605,7 @@ def test_triggered_entries_upgrade_old_shape_indicator_params(clerk):
 
 
 def test_list_includes_status_for_indicator_alerts(clerk, monkeypatch):
-    from auto_trader.api.routers import alerts as alerts_router
+    from chartkar.api.routers import alerts as alerts_router
     client.post("/api/alerts", json=_ind_body(), headers=_auth("alice"))
     client.post("/api/alerts", json=_body(id="al-p"), headers=_auth("alice"))
     monkeypatch.setattr(alerts_router.ALERT_ENGINE, "statuses",
@@ -688,7 +688,7 @@ def test_line_patch_refuses_geometry(clerk, bars):
 def test_line_rows_report_a_status(clerk, bars, monkeypatch):
     # Pins the router's line branch: with no engine status for the row, a
     # line alert still reports waiting_for_data (a price alert would not).
-    from auto_trader.api.routers import alerts as alerts_router
+    from chartkar.api.routers import alerts as alerts_router
     client.post("/api/alerts", json=_line_body(), headers=_auth("alice"))
     monkeypatch.setattr(alerts_router.ALERT_ENGINE, "statuses", lambda u: {})
     rows = client.get("/api/alerts", headers=_auth("alice")).json()["alerts"]
@@ -705,14 +705,14 @@ class _FakeExec:
         return {"balance": 2000.0, "available": 500.0, "deposit": 0, "profitLoss": 0.0, "currency": "EUR"}
 
     async def get_positions(self, epic=None):
-        from auto_trader.core.models import Position, Side
+        from chartkar.core.models import Position, Side
         return [Position(epic="US100", side=Side.BUY, quantity=1, open_level=1, deal_id="d", upnl=0.0, margin=1500.0)]
 
 
 @pytest.fixture
 def account_monitor(monkeypatch):
-    from auto_trader.api.routers import alerts as alerts_router
-    from auto_trader.core.account_monitor import ACCOUNT_MONITOR
+    from chartkar.api.routers import alerts as alerts_router
+    from chartkar.core.account_monitor import ACCOUNT_MONITOR
     async def _noop(uid, msg): pass
     ACCOUNT_MONITOR.configure(store=alerts_router.ALERT_STORE, get_exec=deps_mod.get_exec, broadcast=_noop, notifiers=[])
     ACCOUNT_MONITOR._alerts.clear(); ACCOUNT_MONITOR._state.clear(); ACCOUNT_MONITOR._latest.clear(); ACCOUNT_MONITOR._unmonitored.clear()
@@ -722,7 +722,7 @@ def account_monitor(monkeypatch):
 
 @pytest.fixture
 def account_registry(monkeypatch, account_monitor):
-    from auto_trader.brokers.registry import BrokerRegistry
+    from chartkar.brokers.registry import BrokerRegistry
     reg = BrokerRegistry()
     reg.exec["capital-live:live"] = _FakeExec()
     paper = _FakeExec(); paper.env = "paper"
@@ -733,7 +733,7 @@ def account_registry(monkeypatch, account_monitor):
 
 @pytest.fixture
 def admin(monkeypatch, clerk):
-    from auto_trader.api import auth
+    from chartkar.api import auth
     monkeypatch.setenv(auth.ADMIN_USER_IDS_ENV, "root")
     return _auth("root")
 
@@ -790,7 +790,7 @@ def test_telegram_hooks_route_account_rows_to_the_monitor(monkeypatch, clerk, ac
     router's _notify does, so an account row never reaches the price engine
     (it would open a feed for ("capital-live:live", ""))."""
     import asyncio
-    from auto_trader.api import alert_hooks
+    from chartkar.api import alert_hooks
 
     seen: list[tuple] = []
 
@@ -833,7 +833,7 @@ def _fire_from_history(user: str, **overrides) -> dict:
     import asyncio
     import json
 
-    from auto_trader.api.routers import alerts as alerts_router
+    from chartkar.api.routers import alerts as alerts_router
     r = client.post("/api/alerts", json=_body(**overrides), headers=_auth(user))
     assert r.status_code == 200, r.text
     row = r.json()

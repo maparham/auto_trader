@@ -2,9 +2,9 @@
 (fills at bar 1's open) and the engine closes at range end."""
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle, Side, Signal
-from auto_trader.engine.backtest import BacktestEngine
-from auto_trader.strategy.base import Context, Strategy
+from chartkar.core.models import Candle, Side, Signal
+from chartkar.engine.backtest import BacktestEngine
+from chartkar.strategy.base import Context, Strategy
 
 
 def bars(prices: list[float], start=datetime(2026, 1, 5, tzinfo=timezone.utc)) -> list[Candle]:

@@ -9,9 +9,9 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.brokers.capital import CapitalComBroker
-from auto_trader.config import settings
-from auto_trader.core.models import Resolution
+from chartkar.brokers.capital import CapitalComBroker
+from chartkar.config import settings
+from chartkar.core.models import Resolution
 
 EPIC = "EURUSD"  # a safe, always-available demo instrument
 

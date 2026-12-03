@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from auto_trader.core.pattern_scan import (
+from chartkar.core.pattern_scan import (
     Match,
     brute_distances,
     prefix_sums,
@@ -467,7 +467,7 @@ def test_default_scales_reach_an_extreme_tempo_recurrence():
     rungs. The old 0.5x-2x ladder scores both as noise; the ladder must
     reach far enough that each comes back as a near-exact hit at its own
     length."""
-    from auto_trader.core.pattern_scan import DEFAULT_SCALES, stretch
+    from chartkar.core.pattern_scan import DEFAULT_SCALES, stretch
 
     ohlc = _series(2000, seed=42)
     query = ohlc[100:148].copy()

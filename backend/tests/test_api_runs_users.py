@@ -6,8 +6,8 @@ import asyncio
 import pytest
 from fastapi.testclient import TestClient
 
-from auto_trader.api.app import app
-from auto_trader.core import progress as pr
+from chartkar.api.app import app
+from chartkar.core import progress as pr
 from tests import clerk_fake
 
 client = TestClient(app)
@@ -23,7 +23,7 @@ def _auth(sub: str) -> dict:
 
 
 def test_runs_listing_is_per_user(clerk):
-    import auto_trader.api.routers.backtest as bt
+    import chartkar.api.routers.backtest as bt
 
     rec = {
         "id": "r-alice", "created_at": 1, "epic": "US100", "timeframe": "HOUR",

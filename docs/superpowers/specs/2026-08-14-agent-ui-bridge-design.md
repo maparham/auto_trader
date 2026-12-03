@@ -6,7 +6,7 @@
 ## Goal
 
 Let AI agents (Claude Code and other MCP clients) see everything the user
-sees in the running auto_trader UI and drive it — configure and run
+sees in the running chartkar UI and drive it — configure and run
 backtests, sweeps, and walk-forwards, read results, manage tabs and
 indicators — without screen-scraping a browser through Chrome automation.
 
@@ -61,7 +61,7 @@ Three components:
   The invoke resolves only after the click; no click within the timeout
   (default 120 s) resolves as rejected.
 
-### 2. Backend relay (`backend/auto_trader/api/routers/agent.py`)
+### 2. Backend relay (`backend/chartkar/api/routers/agent.py`)
 
 - `WS /ws/agent-ui` — frontend tabs connect here. Each connection gets a
   session id; the relay tracks last-activity per session.

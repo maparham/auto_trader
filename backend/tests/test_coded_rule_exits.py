@@ -5,12 +5,12 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from auto_trader.core.models import Candle, Side, Signal
-from auto_trader.strategy.base import Context, Strategy
-from auto_trader.strategy.coded import CodedWithExprExits
-from auto_trader.strategy.expr.evaluate import compile_row
-from auto_trader.strategy.expr.parser import parse
-from auto_trader.strategy.expr.strategy import ExprRuleStrategy
+from chartkar.core.models import Candle, Side, Signal
+from chartkar.strategy.base import Context, Strategy
+from chartkar.strategy.coded import CodedWithExprExits
+from chartkar.strategy.expr.evaluate import compile_row
+from chartkar.strategy.expr.parser import parse
+from chartkar.strategy.expr.strategy import ExprRuleStrategy
 
 
 def make_candles(closes):

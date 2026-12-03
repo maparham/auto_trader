@@ -1,6 +1,6 @@
-from auto_trader.strategy.expr.literals import literals, substitute
-from auto_trader.strategy.expr.parser import parse
-from auto_trader.strategy.expr.evaluate import series_of
+from chartkar.strategy.expr.literals import literals, substitute
+from chartkar.strategy.expr.parser import parse
+from chartkar.strategy.expr.evaluate import series_of
 
 
 def test_ordinals_and_labels():

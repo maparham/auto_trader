@@ -9,7 +9,7 @@ import { isDemoPreview, PREVIEW_PREFIX } from "./demoPreview";
  *  of their real one; see demoPreview.ts. Decided once at module init from
  *  the URL, so the many `const KEY = `${PREFIX}.x`` constants around the app
  *  are correct no matter what order modules load in. */
-export const PREFIX = isDemoPreview() ? PREVIEW_PREFIX : "auto-trader";
+export const PREFIX = isDemoPreview() ? PREVIEW_PREFIX : "chartkar";
 
 /** Remove every namespaced workspace key from localStorage.
  *

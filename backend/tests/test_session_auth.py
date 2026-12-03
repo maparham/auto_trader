@@ -19,8 +19,8 @@ from datetime import datetime, timedelta, timezone
 import httpx
 import pytest
 
-import auto_trader.brokers.capital as capital_mod
-from auto_trader.brokers.capital import CapitalComBroker
+import chartkar.brokers.capital as capital_mod
+from chartkar.brokers.capital import CapitalComBroker
 
 
 def _make_broker(transport: httpx.MockTransport) -> CapitalComBroker:
@@ -158,7 +158,7 @@ def _waf_403() -> httpx.Response:
 
 def test_session_waf_block_raises_broker_blocked() -> None:
     """A WAF/HTML 403 on /session is a blocked network path, not an auth error."""
-    from auto_trader.core.broker_health import BrokerBlocked
+    from chartkar.core.broker_health import BrokerBlocked
 
     broker = _make_broker(httpx.MockTransport(lambda r: _waf_403()))
 
@@ -175,7 +175,7 @@ def test_session_waf_block_raises_broker_blocked() -> None:
 def test_request_waf_block_raises_broker_blocked() -> None:
     """A WAF/HTML 403 on an ordinary API call (session still in TTL) is also
     classified as a blocked network path — the block can start mid-session."""
-    from auto_trader.core.broker_health import BrokerBlocked
+    from chartkar.core.broker_health import BrokerBlocked
 
     broker = _make_broker(httpx.MockTransport(lambda r: _waf_403()))
     broker._cst = "cst-existing"
@@ -225,7 +225,7 @@ def test_html_503_is_broker_down_not_blocked() -> None:
     down. That is the broker's outage, not the user's network: BrokerDown,
     never BrokerBlocked, so the app doesn't tell the user to check their
     connection."""
-    from auto_trader.core.broker_health import BrokerBlocked, BrokerDown
+    from chartkar.core.broker_health import BrokerBlocked, BrokerDown
 
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(
@@ -251,7 +251,7 @@ def test_html_429_is_neither_blocked_nor_down(monkeypatch: pytest.MonkeyPatch) -
     """A 429 page from the edge is rate limiting, not a blocked network: it
     stays an ordinary HTTPStatusError after the session retries run out."""
     monkeypatch.setattr(capital_mod.asyncio, "sleep", _no_sleep)
-    from auto_trader.core.broker_health import BrokerBlocked, BrokerDown
+    from chartkar.core.broker_health import BrokerBlocked, BrokerDown
 
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(429, headers={"content-type": "text/html"}, content=_WAF_HTML)
@@ -301,7 +301,7 @@ async def _cut_off_logins(broker: CapitalComBroker, n: int) -> None:
 
 
 def test_client_rebuilt_after_calls_cut_off_in_a_row(monkeypatch: pytest.MonkeyPatch) -> None:
-    import auto_trader.brokers._session as session_mod
+    import chartkar.brokers._session as session_mod
 
     monkeypatch.setattr(session_mod, "_OLD_CLIENT_CLOSE_DELAY", 0.0)
     monkeypatch.setattr(session_mod, "_STALL_MIN_WAIT_S", 0.0)
@@ -324,7 +324,7 @@ def test_client_rebuilt_after_calls_cut_off_in_a_row(monkeypatch: pytest.MonkeyP
 
 
 def test_an_answer_resets_the_cut_off_count(monkeypatch: pytest.MonkeyPatch) -> None:
-    import auto_trader.brokers._session as session_mod
+    import chartkar.brokers._session as session_mod
 
     monkeypatch.setattr(session_mod, "_STALL_MIN_WAIT_S", 0.0)
 
@@ -356,7 +356,7 @@ def test_an_answer_resets_the_cut_off_count(monkeypatch: pytest.MonkeyPatch) -> 
 
 def test_quick_cancels_do_not_count() -> None:
     """A fetch cancelled at once (a closed chart) says nothing about the client."""
-    import auto_trader.brokers._session as session_mod
+    import chartkar.brokers._session as session_mod
 
     broker = _make_broker(_stuck_transport())
     first = broker._client
@@ -374,7 +374,7 @@ def test_quick_cancels_do_not_count() -> None:
 
 def test_late_cut_offs_on_the_old_client_do_not_count(monkeypatch: pytest.MonkeyPatch) -> None:
     """Calls still hung on a replaced client must not count against the new one."""
-    import auto_trader.brokers._session as session_mod
+    import chartkar.brokers._session as session_mod
 
     monkeypatch.setattr(session_mod, "_STALL_MIN_WAIT_S", 0.0)
     broker = _make_broker(_stuck_transport())

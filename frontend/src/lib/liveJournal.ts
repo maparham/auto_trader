@@ -24,7 +24,7 @@ export interface JournalTrade {
   closed?: ClosedTradeView;
 }
 
-const KEY = "auto-trader.live.journal";
+const KEY = "chartkar.live.journal";
 
 function load(): JournalTrade[] {
   try {

@@ -5,9 +5,9 @@ cross-runtime parity is separately pinned by test_indicator_parity.py."""
 
 from datetime import datetime, timezone
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.registry import SERIES_INDICATORS
-from auto_trader.indicators.sr_levels import (
+from chartkar.core.models import Candle
+from chartkar.indicators.registry import SERIES_INDICATORS
+from chartkar.indicators.sr_levels import (
     SrConfig,
     parse_sr_config,
     sr_outputs,

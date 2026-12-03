@@ -1,5 +1,5 @@
-from auto_trader.strategy.expr import nodes as N
-from auto_trader.strategy.expr.lexer import tokenize
+from chartkar.strategy.expr import nodes as N
+from chartkar.strategy.expr.lexer import tokenize
 
 
 def test_keywords_lex_as_dedicated_tokens():

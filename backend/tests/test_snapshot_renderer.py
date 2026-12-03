@@ -2,7 +2,7 @@
 convention as test_chart_snapshot.py (snapshot_probe covers the real browser)."""
 from fastapi.testclient import TestClient
 
-from auto_trader.snapshot_renderer import app as renderer
+from chartkar.snapshot_renderer import app as renderer
 
 client = TestClient(renderer.app)
 

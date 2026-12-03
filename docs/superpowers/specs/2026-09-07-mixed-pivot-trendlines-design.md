@@ -123,7 +123,7 @@ No other draw-path change: handles, clipping and the `x N` tag already read
 
 ## Parity
 
-`backend/auto_trader/indicators/trendlines.py` ports the same predicate,
+`backend/chartkar/indicators/trendlines.py` ports the same predicate,
 operation for operation. Everything added here is a boolean that gates set
 membership, so it carries no quotient: the backward scan reuses `in_touch_band`,
 which is already cross-multiplied by the exact positive integer span.

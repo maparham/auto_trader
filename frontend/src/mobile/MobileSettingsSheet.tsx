@@ -4,7 +4,7 @@
 // choice (mirrors AppearanceMenu.tsx's THEMES — the app only has "dark" |
 // "light", no "system" value, so this offers exactly those two), and a
 // switch-to-desktop escape hatch for anyone who booted into the mobile shell
-// by mistake (MobileBoot.tsx reads the same "auto-trader.mobileBoot" flag).
+// by mistake (MobileBoot.tsx reads the same "chartkar.mobileBoot" flag).
 import { useEffect, useState } from "react";
 import Sheet from "./Sheet";
 import { pushSupported, isSubscribed, subscribePush, unsubscribePush } from "../lib/pushClient";
@@ -90,7 +90,7 @@ export default function MobileSettingsSheet({ onClose }: { onClose: () => void }
   }
 
   function switchToDesktop() {
-    localStorage.setItem("auto-trader.mobileBoot", "0");
+    localStorage.setItem("chartkar.mobileBoot", "0");
     location.assign("/?m=0");
   }
 

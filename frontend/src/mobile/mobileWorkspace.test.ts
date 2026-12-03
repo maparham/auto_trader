@@ -60,11 +60,11 @@ describe("mobileWorkspace", () => {
   });
 
   it("classifies workspace-affecting persist keys", () => {
-    expect(isWorkspaceKey("auto-trader.f.capital.layouts")).toBe(true);
-    expect(isWorkspaceKey("auto-trader.f.capital.layout.layout-abc")).toBe(true);
-    expect(isWorkspaceKey("auto-trader.b.capital.defaultLayoutId")).toBe(true);
-    expect(isWorkspaceKey("auto-trader.b.capital.view.US100")).toBe(false);
-    expect(isWorkspaceKey("auto-trader.tab.t1.drawings.US100")).toBe(false);
+    expect(isWorkspaceKey("chartkar.f.capital.layouts")).toBe(true);
+    expect(isWorkspaceKey("chartkar.f.capital.layout.layout-abc")).toBe(true);
+    expect(isWorkspaceKey("chartkar.b.capital.defaultLayoutId")).toBe(true);
+    expect(isWorkspaceKey("chartkar.b.capital.view.US100")).toBe(false);
+    expect(isWorkspaceKey("chartkar.tab.t1.drawings.US100")).toBe(false);
   });
 });
 

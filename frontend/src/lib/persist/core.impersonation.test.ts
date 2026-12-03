@@ -35,7 +35,7 @@ it("does not mirror writes while impersonating", async () => {
   const calls = stubFetch();
   await hydrateFromBackend();
   calls.length = 0;
-  save("auto-trader.b.capital.layouts", [1]);
+  save("chartkar.b.capital.layouts", [1]);
   expect(calls.filter((c) => c.method === "PUT")).toHaveLength(0);
 });
 
@@ -43,6 +43,6 @@ it("mirrors writes normally when not impersonating", async () => {
   const calls = stubFetch();
   await hydrateFromBackend();
   calls.length = 0;
-  save("auto-trader.b.capital.layouts", [1]);
+  save("chartkar.b.capital.layouts", [1]);
   expect(calls.filter((c) => c.method === "PUT")).toHaveLength(1);
 });

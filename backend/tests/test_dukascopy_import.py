@@ -6,8 +6,8 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, timezone
 
-from auto_trader.core.candle_cache import CandleCache
-from auto_trader.core.models import Candle, Resolution
+from chartkar.core.candle_cache import CandleCache
+from chartkar.core.models import Candle, Resolution
 from scripts.dukascopy_import import prefill
 
 

@@ -4,7 +4,7 @@
 
 **Goal:** Move rule-series computation to the backend (business logic belongs server-side) and add parameter sweeping to the rule-based backtest that rides on it.
 
-**Architecture:** A new pure Python assembler rebuilds the `series` dict `RuleStrategy` consumes — from the candles the request already carries — reusing the parity-tested leaf math in `backend/auto_trader/indicators/`. The single-run route stops trusting browser-shipped native series and calls the assembler; the sweep route loops over combos, patching the rule tree/risk per combo, memoizing each distinct series once per run. Chart-operand/drawing (`kind:"series"`) series remain browser-supplied and are the one exception.
+**Architecture:** A new pure Python assembler rebuilds the `series` dict `RuleStrategy` consumes — from the candles the request already carries — reusing the parity-tested leaf math in `backend/chartkar/indicators/`. The single-run route stops trusting browser-shipped native series and calls the assembler; the sweep route loops over combos, patching the rule tree/risk per combo, memoizing each distinct series once per run. Chart-operand/drawing (`kind:"series"`) series remain browser-supplied and are the one exception.
 
 **Tech Stack:** Python 3.12 / FastAPI / Pydantic v2 (backend), pytest; TypeScript / React / Preact-signals (frontend), Vitest.
 
@@ -22,7 +22,7 @@
 ## File Structure
 
 **Create:**
-- `backend/auto_trader/strategy/rule_series.py` — the pure eager series assembler.
+- `backend/chartkar/strategy/rule_series.py` — the pure eager series assembler.
 - `backend/tests/test_rule_series.py` — unit tests for the assembler.
 - `backend/tests/test_rule_series_parity.py` — config-level parity gate vs frontend `buildSeries`.
 - `backend/tests/fixtures/rule_series_golden.json` — generated golden (candles + config + htf + expected series).
@@ -30,8 +30,8 @@
 - `backend/tests/test_api_backtest_rule_sweep.py` — rule-sweep endpoint tests.
 
 **Modify:**
-- `backend/auto_trader/api/routers/backtest.py` — validation inversion, `_run_rule` extraction, `_apply_rule_combo`, sweep generalization.
-- `backend/auto_trader/api/schemas.py` — `SweepDTO` docstring (rule target grammar).
+- `backend/chartkar/api/routers/backtest.py` — validation inversion, `_run_rule` extraction, `_apply_rule_combo`, sweep generalization.
+- `backend/chartkar/api/schemas.py` — `SweepDTO` docstring (rule target grammar).
 - `frontend/src/BacktestButton.tsx` — stop shipping native/ATR series; allow rule sweep.
 - `frontend/src/lib/backtestSeries.ts` — split out a "chart-operand series only" build for the request.
 - `frontend/src/lib/sweep.ts` — extend `SweepAxis.target` grammar comment.
@@ -44,7 +44,7 @@
 ### Task 1: Base-timeframe assembler (native indicators, slope, ATR)
 
 **Files:**
-- Create: `backend/auto_trader/strategy/rule_series.py`
+- Create: `backend/chartkar/strategy/rule_series.py`
 - Test: `backend/tests/test_rule_series.py`
 
 **Interfaces:**
@@ -58,10 +58,10 @@
 ```python
 # backend/tests/test_rule_series.py
 from datetime import datetime, timezone
-from auto_trader.core.models import Candle
-from auto_trader.indicators.core import ema_series, sma_series, rsi_series, avwap_series
-from auto_trader.strategy.rule import Operand
-from auto_trader.strategy.rule_series import build_rule_series, htf_timeframes
+from chartkar.core.models import Candle
+from chartkar.indicators.core import ema_series, sma_series, rsi_series, avwap_series
+from chartkar.strategy.rule import Operand
+from chartkar.strategy.rule_series import build_rule_series, htf_timeframes
 
 
 def _candles(closes, vols=None):
@@ -121,12 +121,12 @@ def test_htf_timeframes_collects_non_base():
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `cd backend && python -m pytest tests/test_rule_series.py -x -q`
-Expected: FAIL — `ModuleNotFoundError: auto_trader.strategy.rule_series`.
+Expected: FAIL — `ModuleNotFoundError: chartkar.strategy.rule_series`.
 
 - [ ] **Step 3: Write minimal implementation**
 
 ```python
-# backend/auto_trader/strategy/rule_series.py
+# backend/chartkar/strategy/rule_series.py
 """Eager server-side assembly of the series dict RuleStrategy consumes.
 
 The frontend's buildSeries (frontend/src/lib/backtestSeries.ts) is the source of
@@ -139,13 +139,13 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 
-from auto_trader.core.candle_aggregate import resolution_seconds
-from auto_trader.core.models import Candle
-from auto_trader.indicators.core import (
+from chartkar.core.candle_aggregate import resolution_seconds
+from chartkar.core.models import Candle
+from chartkar.indicators.core import (
     atr_series, avwap_series, ema_series, rsi_series, sma_series,
 )
-from auto_trader.indicators.mtf import align_htf_to_base, slope_of
-from auto_trader.strategy.rule import Operand, series_name
+from chartkar.indicators.mtf import align_htf_to_base, slope_of
+from chartkar.strategy.rule import Operand, series_name
 
 
 def _tf_hours(resolution: str) -> float:
@@ -225,7 +225,7 @@ Expected: PASS (4 passed). The HTF test only exercises `htf_timeframes`; alignme
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/rule_series.py backend/tests/test_rule_series.py
+git add backend/chartkar/strategy/rule_series.py backend/tests/test_rule_series.py
 git commit -m "feat(backtest): eager backend rule-series assembler (base timeframe)"
 ```
 
@@ -234,7 +234,7 @@ git commit -m "feat(backtest): eager backend rule-series assembler (base timefra
 ### Task 2: HTF alignment path in the assembler
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/rule_series.py` (already handles the HTF branch — this task adds the test that proves it)
+- Modify: `backend/chartkar/strategy/rule_series.py` (already handles the HTF branch — this task adds the test that proves it)
 - Test: `backend/tests/test_rule_series.py`
 
 **Interfaces:**
@@ -245,8 +245,8 @@ git commit -m "feat(backtest): eager backend rule-series assembler (base timefra
 
 ```python
 # append to backend/tests/test_rule_series.py
-from auto_trader.indicators.mtf import align_htf_to_base
-from auto_trader.indicators.core import ema_series
+from chartkar.indicators.mtf import align_htf_to_base
+from chartkar.indicators.core import ema_series
 
 
 def test_htf_ema_aligned_closed_bar():
@@ -362,9 +362,9 @@ from pathlib import Path
 
 import pytest
 
-from auto_trader.api.schemas import OperandDTO, RiskConfigDTO, RuleGroupDTO
-from auto_trader.core.models import Candle
-from auto_trader.strategy.rule_series import build_rule_series, htf_timeframes
+from chartkar.api.schemas import OperandDTO, RiskConfigDTO, RuleGroupDTO
+from chartkar.core.models import Candle
+from chartkar.strategy.rule_series import build_rule_series, htf_timeframes
 
 GOLDEN = Path(__file__).parent / "fixtures" / "rule_series_golden.json"
 
@@ -433,7 +433,7 @@ git commit -m "test(backtest): config-level parity gate for backend rule-series 
 Extract the "collect operands → fetch HTF → build series" orchestration so both the single-run route and the sweep loop share it.
 
 **Files:**
-- Modify: `backend/auto_trader/api/routers/backtest.py`
+- Modify: `backend/chartkar/api/routers/backtest.py`
 - Test: `backend/tests/test_api_backtest.py` (add one integration assertion)
 
 **Interfaces:**
@@ -516,14 +516,14 @@ async def _assemble_rule_series(
     return {**{k: v for k, v in chart_series.items() if v is not None}, **computed}
 ```
 
-Add the import at the top: `from auto_trader.strategy.rule_series import build_rule_series, htf_timeframes`.
+Add the import at the top: `from chartkar.strategy.rule_series import build_rule_series, htf_timeframes`.
 
 - [ ] **Step 4: Not passing yet — the route still validates.** Proceed to Task 5, which wires this in and removes the stale validation. Run the Task 4 test again after Task 5.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/routers/backtest.py
+git add backend/chartkar/api/routers/backtest.py
 git commit -m "feat(backtest): _assemble_rule_series helper (native recompute + HTF fetch + chart-operand merge)"
 ```
 
@@ -532,7 +532,7 @@ git commit -m "feat(backtest): _assemble_rule_series helper (native recompute + 
 ### Task 5: Migrate the single-run route + invert validation
 
 **Files:**
-- Modify: `backend/auto_trader/api/routers/backtest.py` (lines 166–195 validation; 216–239 rule branch)
+- Modify: `backend/chartkar/api/routers/backtest.py` (lines 166–195 validation; 216–239 rule branch)
 - Test: `backend/tests/test_api_backtest.py`
 
 **Interfaces:**
@@ -634,7 +634,7 @@ Expected: PASS, including the Task 4 test. Fix any updated legacy tests until gr
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/routers/backtest.py backend/tests/test_api_backtest.py
+git add backend/chartkar/api/routers/backtest.py backend/tests/test_api_backtest.py
 git commit -m "feat(backtest): single-run rule route recomputes series backend-side; invert validation to chart-operands only"
 ```
 
@@ -645,8 +645,8 @@ git commit -m "feat(backtest): single-run rule route recomputes series backend-s
 ### Task 6: `_apply_rule_combo` — target-path patcher
 
 **Files:**
-- Modify: `backend/auto_trader/api/routers/backtest.py`
-- Modify: `backend/auto_trader/api/schemas.py` (`SweepDTO` docstring)
+- Modify: `backend/chartkar/api/routers/backtest.py`
+- Modify: `backend/chartkar/api/schemas.py` (`SweepDTO` docstring)
 - Test: `backend/tests/test_api_backtest_rule_sweep.py`
 
 **Interfaces:**
@@ -662,8 +662,8 @@ git commit -m "feat(backtest): single-run rule route recomputes series backend-s
 # backend/tests/test_api_backtest_rule_sweep.py
 import pytest
 from fastapi import HTTPException
-from auto_trader.api.routers.backtest import _apply_rule_combo
-from auto_trader.api.schemas import BacktestRequest
+from chartkar.api.routers.backtest import _apply_rule_combo
+from chartkar.api.schemas import BacktestRequest
 
 
 def _req(**over):
@@ -766,7 +766,7 @@ Expected: PASS (3 passed).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/routers/backtest.py backend/auto_trader/api/schemas.py backend/tests/test_api_backtest_rule_sweep.py
+git add backend/chartkar/api/routers/backtest.py backend/chartkar/api/schemas.py backend/tests/test_api_backtest_rule_sweep.py
 git commit -m "feat(backtest): rule-tree sweep target grammar (_apply_rule_combo)"
 ```
 
@@ -775,7 +775,7 @@ git commit -m "feat(backtest): rule-tree sweep target grammar (_apply_rule_combo
 ### Task 7: Generalize `/api/backtest/sweep` for rule strategies
 
 **Files:**
-- Modify: `backend/auto_trader/api/routers/backtest.py` (`backtest_sweep`, lines 335–384)
+- Modify: `backend/chartkar/api/routers/backtest.py` (`backtest_sweep`, lines 335–384)
 - Test: `backend/tests/test_api_backtest_rule_sweep.py`
 
 **Interfaces:**
@@ -856,7 +856,7 @@ Expected: PASS — rule sweep works AND the existing coded sweep tests still pas
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/routers/backtest.py backend/tests/test_api_backtest_rule_sweep.py
+git add backend/chartkar/api/routers/backtest.py backend/tests/test_api_backtest_rule_sweep.py
 git commit -m "feat(backtest): rule-based parameter sweep endpoint"
 ```
 

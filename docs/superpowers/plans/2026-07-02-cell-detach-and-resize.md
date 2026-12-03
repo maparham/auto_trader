@@ -16,7 +16,7 @@
 - No backward-compat/migration code: `sizes` is optional; absent = equal split. Nothing else.
 - UI conventions: no drop-shadows, content-sized menus, dismiss on outside click / Escape, light theme is canonical.
 - Frontend dev server is the user's (HMR) — do NOT kill or restart it. Unit tests: `cd frontend && npx vitest run src/lib/persist.test.ts`. E2E: `cd frontend && npx playwright test e2e/<file> --reporter=line`.
-- All paths below are relative to the repo root `/Users/mahmoudparham/auto_trader`.
+- All paths below are relative to the repo root `/Users/mahmoudparham/projects/chartkar`.
 
 ---
 
@@ -57,14 +57,14 @@ describe("cell sizes + detach support", () => {
   });
 
   it("copyScopeContent is exported and copies scope keys", () => {
-    localStorage.setItem("auto-trader.tab.src.drawings.EPIC", "[1]");
+    localStorage.setItem("chartkar.tab.src.drawings.EPIC", "[1]");
     copyScopeContent("tab.src", "tab.dst");
-    expect(localStorage.getItem("auto-trader.tab.dst.drawings.EPIC")).toBe("[1]");
+    expect(localStorage.getItem("chartkar.tab.dst.drawings.EPIC")).toBe("[1]");
   });
 });
 ```
 
-(`SYM`/`PERIOD`: reuse whatever symbol/period fixtures the file already defines; if none, inline minimal literals matching the `Instrument`/`Period` types used by neighboring tests. The storage prefix is `auto-trader` — verify against the file's existing key literals and match them.)
+(`SYM`/`PERIOD`: reuse whatever symbol/period fixtures the file already defines; if none, inline minimal literals matching the `Instrument`/`Period` types used by neighboring tests. The storage prefix is `chartkar` — verify against the file's existing key literals and match them.)
 
 - [ ] **Step 2: Run tests to verify they fail**
 
@@ -159,7 +159,7 @@ test("detach handle opens the cell as a new in-app tab with its drawings", async
   // The new tab's primary scope carries the copied drawing (1 drawing key).
   const dstCount = await page.evaluate(() => {
     const tabsRaw = Object.keys(localStorage).filter((k) =>
-      /auto-trader\.tab\.[^.]+\.drawings\./.test(k));
+      /chartkar\.tab\.[^.]+\.drawings\./.test(k));
     return tabsRaw.length;
   });
   expect(dstCount).toBeGreaterThanOrEqual(2); // source cell's + the copy

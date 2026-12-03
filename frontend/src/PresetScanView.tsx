@@ -35,7 +35,7 @@ import type { PatternBar, PatternMatch } from "./lib/patternSearch";
 
 // Idealized close paths per built-in family, (t, value) knots in the unit
 // square — one representative variant per family, lifted straight from the
-// backend's ARCHETYPES (auto_trader/core/pattern_presets.py) so the glyph is
+// backend's ARCHETYPES (chartkar/core/pattern_presets.py) so the glyph is
 // literally the shape the family looks for.
 const GLYPHS: Record<string, [number, number][]> = {
   hns: [[0.0, 0.1], [0.15, 0.6], [0.3, 0.2], [0.5, 1.0], [0.7, 0.22], [0.85, 0.58], [1.0, 0.05]],

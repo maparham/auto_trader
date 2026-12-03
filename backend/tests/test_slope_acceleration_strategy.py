@@ -5,11 +5,11 @@ flattens below the exit threshold. ATR stop as disaster protection."""
 
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle
-from auto_trader.engine.backtest import BacktestEngine
-from auto_trader.strategy.coded import CodedStrategy
-from auto_trader.strategy.loader import load_strategy
-from auto_trader.strategy.params import resolve_params
+from chartkar.core.models import Candle
+from chartkar.engine.backtest import BacktestEngine
+from chartkar.strategy.coded import CodedStrategy
+from chartkar.strategy.loader import load_strategy
+from chartkar.strategy.params import resolve_params
 
 
 def bars_from_closes(closes: list[float], spread: float = 0.5) -> list[Candle]:

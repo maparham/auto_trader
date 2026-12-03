@@ -9,8 +9,8 @@ flat commission per side.
 """
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle, Side, Trade
-from auto_trader.engine.oracle import PlannedTrade, plan_corrected, replay_planned
+from chartkar.core.models import Candle, Side, Trade
+from chartkar.engine.oracle import PlannedTrade, plan_corrected, replay_planned
 
 T0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
 

@@ -6,8 +6,8 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from auto_trader.api.app import app
-from auto_trader.api.auth import ADMIN_EMAILS_ENV
+from chartkar.api.app import app
+from chartkar.api.auth import ADMIN_EMAILS_ENV
 from tests import clerk_fake
 
 ADMIN_EMAIL = "boss@example.com"
@@ -30,7 +30,7 @@ def plain_token() -> str:
 
 
 def test_ws_admin_impersonates(clerk):
-    from auto_trader.api.routers.state import _state_subscribers
+    from chartkar.api.routers.state import _state_subscribers
 
     url = f"/ws/state?token={admin_token()}&impersonate=user_target"
     with client.websocket_connect(url):
@@ -52,7 +52,7 @@ def test_ws_non_admin_impersonating_is_closed(clerk):
 
 
 def test_ws_render_token_with_impersonate_is_closed(clerk):
-    from auto_trader.api.auth import mint_render_token
+    from chartkar.api.auth import mint_render_token
 
     url = f"/ws/state?token={mint_render_token('user_rendered')}&impersonate=user_target"
     with pytest.raises(WebSocketDisconnect) as exc:
@@ -64,12 +64,12 @@ def test_ws_render_token_with_impersonate_is_closed(clerk):
 def test_ws_render_token_with_impersonate_is_logged(clerk, caplog):
     import logging
 
-    from auto_trader.api.auth import mint_render_token
-    from auto_trader.core import impersonation_audit
+    from chartkar.api.auth import mint_render_token
+    from chartkar.core import impersonation_audit
 
     impersonation_audit.reset()
     url = f"/ws/state?token={mint_render_token('user_rendered')}&impersonate=user_target"
-    with caplog.at_level(logging.WARNING, logger="auto_trader.impersonation"):
+    with caplog.at_level(logging.WARNING, logger="chartkar.impersonation"):
         with pytest.raises(WebSocketDisconnect):
             with client.websocket_connect(url):
                 pass
@@ -81,11 +81,11 @@ def test_ws_render_token_with_impersonate_is_logged(clerk, caplog):
 def test_ws_non_admin_impersonating_is_logged(clerk, caplog):
     import logging
 
-    from auto_trader.core import impersonation_audit
+    from chartkar.core import impersonation_audit
 
     impersonation_audit.reset()
     url = f"/ws/state?token={plain_token()}&impersonate=user_target"
-    with caplog.at_level(logging.WARNING, logger="auto_trader.impersonation"):
+    with caplog.at_level(logging.WARNING, logger="chartkar.impersonation"):
         with pytest.raises(WebSocketDisconnect):
             with client.websocket_connect(url):
                 pass

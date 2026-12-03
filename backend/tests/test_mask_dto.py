@@ -1,4 +1,4 @@
-from auto_trader.api.schemas import RecurrenceMaskDTO
+from chartkar.api.schemas import RecurrenceMaskDTO
 
 
 def test_exclude_dates_round_trips_through_to_mask():

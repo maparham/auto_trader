@@ -89,7 +89,7 @@ const EPIC = "US100";
 // The one key lib/replaySession keeps every scope's record under. Addressed
 // directly (rather than through localStorage.clear) because the node-env
 // storage stand-in this suite runs against does not implement clear().
-const REPLAY_KEY = "auto-trader.replaySessions";
+const REPLAY_KEY = "chartkar.replaySessions";
 
 function seedSession(over: Partial<ReplaySessionRecord>): void {
   const rec: ReplaySessionRecord = {

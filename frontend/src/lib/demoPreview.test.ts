@@ -26,7 +26,7 @@ describe("PREFIX selection", () => {
   it("gives the preview its own namespace, distinct from the real one", async () => {
     const { PREFIX } = await import("./workspaceKeys");
     // This test file boots without the param, so it must see the real one.
-    expect(PREFIX).toBe("auto-trader");
+    expect(PREFIX).toBe("chartkar");
     expect(PREVIEW_PREFIX).not.toBe(PREFIX);
   });
 });
@@ -35,8 +35,8 @@ describe("exitDemoPreview", () => {
   it("drops preview keys and leaves the real workspace alone", () => {
     localStorage.setItem(`${PREVIEW_PREFIX}.b.dukascopy.layouts`, "[]");
     localStorage.setItem(`${PREVIEW_PREFIX}.tab.T1.indicators`, '["EMA"]');
-    localStorage.setItem("auto-trader.b.dukascopy.layouts", '[{"id":"a"}]');
-    localStorage.setItem("auto-trader.tab.T1.indicators", '["RSI"]');
+    localStorage.setItem("chartkar.b.dukascopy.layouts", '[{"id":"a"}]');
+    localStorage.setItem("chartkar.tab.T1.indicators", '["RSI"]');
 
     // jsdom is not in play here (node env), so stub the navigation away.
     const nav = { assign: () => {} };
@@ -48,7 +48,7 @@ describe("exitDemoPreview", () => {
 
     expect(localStorage.getItem(`${PREVIEW_PREFIX}.b.dukascopy.layouts`)).toBeNull();
     expect(localStorage.getItem(`${PREVIEW_PREFIX}.tab.T1.indicators`)).toBeNull();
-    expect(localStorage.getItem("auto-trader.b.dukascopy.layouts")).toBe('[{"id":"a"}]');
-    expect(localStorage.getItem("auto-trader.tab.T1.indicators")).toBe('["RSI"]');
+    expect(localStorage.getItem("chartkar.b.dukascopy.layouts")).toBe('[{"id":"a"}]');
+    expect(localStorage.getItem("chartkar.tab.T1.indicators")).toBe('["RSI"]');
   });
 });

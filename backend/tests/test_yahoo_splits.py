@@ -5,8 +5,8 @@ import asyncio
 import threading
 import time
 
-from auto_trader.brokers.yahoo_splits import SplitRegistry, yahoo_ticker
-from auto_trader.core.candle_clean import Split
+from chartkar.brokers.yahoo_splits import SplitRegistry, yahoo_ticker
+from chartkar.core.candle_clean import Split
 
 
 def test_yahoo_ticker_maps_catalogue_stocks_and_plain_tickers():

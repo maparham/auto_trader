@@ -17,7 +17,7 @@
 - No em dash or "--" as punctuation anywhere in copy or comments (rephrase with colon/comma/period).
 - Typecheck via `npx tsc -b` from `frontend/`: 60 pre-existing errors, zero new.
 - All work happens on `main` directly (1-person repo convention). Commit per task.
-- Test command: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/BacktestAnalysisPanel.test.tsx`
+- Test command: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/BacktestAnalysisPanel.test.tsx`
 
 ## Key codebase facts (read before starting)
 
@@ -116,7 +116,7 @@ const DEVICE_LOCAL_FLAT_KEYS = new Set([
 
 - [ ] **Step 3: Typecheck**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx tsc -b 2>&1 | grep -c "error TS"`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx tsc -b 2>&1 | grep -c "error TS"`
 Expected: `60` (the pre-existing count; zero new errors).
 
 - [ ] **Step 4: Commit**
@@ -311,7 +311,7 @@ describe("BacktestAnalysisPanel", () => {
 
 - [ ] **Step 2: Run tests to verify the new ones fail**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/BacktestAnalysisPanel.test.tsx`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/BacktestAnalysisPanel.test.tsx`
 Expected: FAIL. Every test calling `showTab` fails with "Unable to find an accessible element with the role tab" (no tablist exists yet).
 
 - [ ] **Step 3: Restructure BacktestAnalysisPanel into sub-tabs**
@@ -450,12 +450,12 @@ Notes for the implementer:
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/BacktestAnalysisPanel.test.tsx`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/BacktestAnalysisPanel.test.tsx`
 Expected: PASS (all tests).
 
 - [ ] **Step 5: Typecheck**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx tsc -b 2>&1 | grep -c "error TS"`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx tsc -b 2>&1 | grep -c "error TS"`
 Expected: `60`.
 
 - [ ] **Step 6: Commit**
@@ -519,7 +519,7 @@ Append inside the top-level `describe("BacktestAnalysisPanel", ...)` block in `f
 
     it("ignores unknown slugs in the stored array; unlisted sections stay expanded", () => {
       localStorage.setItem(
-        "auto-trader.backtestAnalysisCollapsed",
+        "chartkar.backtestAnalysisCollapsed",
         JSON.stringify(["bogus-slug", "exit-reasons"]),
       );
       render(<BacktestAnalysisPanel analysis={analysis} />);
@@ -542,7 +542,7 @@ Append inside the top-level `describe("BacktestAnalysisPanel", ...)` block in `f
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/BacktestAnalysisPanel.test.tsx`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/BacktestAnalysisPanel.test.tsx`
 Expected: FAIL. The new tests fail with "Unable to find an accessible element with the role button and name /exit reasons/i" (headers are plain h4s).
 
 - [ ] **Step 3: Implement collapsible headers**
@@ -816,12 +816,12 @@ Context page. Exit reasons plus the mapped tables; the tuple array gains a slug 
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/BacktestAnalysisPanel.test.tsx`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/BacktestAnalysisPanel.test.tsx`
 Expected: PASS (all tests, including the Task 2 suite).
 
 - [ ] **Step 5: Typecheck**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx tsc -b 2>&1 | grep -c "error TS"`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx tsc -b 2>&1 | grep -c "error TS"`
 Expected: `60`.
 
 - [ ] **Step 6: Commit**

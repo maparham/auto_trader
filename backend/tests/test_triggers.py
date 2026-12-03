@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from auto_trader.brokers.paper_exec import evaluate_triggers, validate_levels
-from auto_trader.core.models import Position, Side, WorkingOrder
+from chartkar.brokers.paper_exec import evaluate_triggers, validate_levels
+from chartkar.core.models import Position, Side, WorkingOrder
 
 
 def _pos(side: Side, stop=None, tp=None, deal_id="D1") -> Position:

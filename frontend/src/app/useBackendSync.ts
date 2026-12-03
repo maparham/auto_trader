@@ -236,7 +236,7 @@ export function useBackendSync({
       // this is a FRESH START (each broker begins blank). Drop the abandoned old
       // GLOBAL workspace roots once — AFTER hydrate so the deletes reach the backend
       // (else the next hydrate re-seeds them). Idempotent (sentinel-gated); preserves
-      // global preferences and every per-broker `auto-trader.b.*` key.
+      // global preferences and every per-broker `chartkar.b.*` key.
       pruneLegacyGlobalWorkspace();
       // The working tab set now lives in the layout body / scratch; drop the
       // abandoned per-broker `.tabs` roots (localStorage + backend).

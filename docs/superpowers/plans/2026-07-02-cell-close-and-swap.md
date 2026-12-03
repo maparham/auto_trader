@@ -57,10 +57,10 @@ test("close button removes a cell and downgrades the layout", async ({ page }) =
   // read pattern as split-layout.spec.ts.
   const tabState = () =>
     page.evaluate(() => {
-      const __lid = JSON.parse(localStorage.getItem("auto-trader.activeLayoutId") || "null");
+      const __lid = JSON.parse(localStorage.getItem("chartkar.activeLayoutId") || "null");
       // seedSingleChartDefault always seeds activeLayoutId="L0", so the named-
       // layout body is the single source here (same read as split-layout.spec).
-      const __body = JSON.parse(localStorage.getItem(`auto-trader.layout.${__lid}`) || "null");
+      const __body = JSON.parse(localStorage.getItem(`chartkar.layout.${__lid}`) || "null");
       const tabs = __body?.tabs ?? [];
       const active = __body?.activeTabId ?? "";
       const t = tabs.find((tt: { id: string }) => tt.id === active);
@@ -248,8 +248,8 @@ test("border swap button exchanges adjacent cells", async ({ page }) => {
 
   const cellIds = () =>
     page.evaluate(() => {
-      const __lid = JSON.parse(localStorage.getItem("auto-trader.activeLayoutId") || "null");
-      const __body = JSON.parse(localStorage.getItem(`auto-trader.layout.${__lid}`) || "null");
+      const __lid = JSON.parse(localStorage.getItem("chartkar.activeLayoutId") || "null");
+      const __body = JSON.parse(localStorage.getItem(`chartkar.layout.${__lid}`) || "null");
       const tabs = __body?.tabs ?? [];
       const active = __body?.activeTabId ?? "";
       return tabs

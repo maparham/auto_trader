@@ -12,8 +12,8 @@ import pytest
 import respx
 from fastapi.testclient import TestClient
 
-import auto_trader.strategy.loader as loader
-from auto_trader.api.app import app
+import chartkar.strategy.loader as loader
+from chartkar.api.app import app
 
 from test_api_backtest_coded import make_candles
 

@@ -1,7 +1,7 @@
 """Aggregate analytics over TradeDTO-shaped dicts: SL/TP efficiency, exit-reason
 breakdown, R-multiple histogram, context group-bys with low-sample flags."""
 
-from auto_trader.engine.analysis import compute_analysis
+from chartkar.engine.analysis import compute_analysis
 
 
 def _t(pnl, *, entry=100.0, exit_=None, stop=95.0, target=None, leg="long",
@@ -287,7 +287,7 @@ def test_per_leg_duration_hist_empty_leg_renders_zero_split():
 
 
 def test_compute_analysis_splits_by_leg():
-    from auto_trader.engine.analysis import compute_analysis
+    from chartkar.engine.analysis import compute_analysis
 
     def trade(pnl, leg, reason):
         return {
@@ -315,7 +315,7 @@ def test_compute_analysis_splits_by_leg():
 
 
 def test_compute_analysis_missing_leg_defaults_long():
-    from auto_trader.engine.analysis import compute_analysis
+    from chartkar.engine.analysis import compute_analysis
     t = {
         "pnl": 1.0, "reason": "target",
         "entry_price": 100.0, "exit_price": 101.0, "stop_initial": 99.0,

@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.alert_specs import ALERT_SPECS, PRICE
-from auto_trader.indicators.prev_hl import PREV_HL_OUTPUTS, estimate_bar_ms
-from auto_trader.indicators.registry import SERIES_INDICATORS
+from chartkar.core.models import Candle
+from chartkar.indicators.alert_specs import ALERT_SPECS, PRICE
+from chartkar.indicators.prev_hl import PREV_HL_OUTPUTS, estimate_bar_ms
+from chartkar.indicators.registry import SERIES_INDICATORS
 
 FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "indicator_parity" / "prev_hl.json").read_text())
 CANDLES = [
@@ -62,7 +62,7 @@ def test_bar_spacing_is_the_median_gap():
 def test_bar_spacing_is_memoized_across_outputs(monkeypatch):
     # series() runs once per output (8 per PREV_HL instance); the same
     # candles shouldn't re-walk and re-sort the whole history every time.
-    from auto_trader.indicators import prev_hl
+    from chartkar.indicators import prev_hl
 
     prev_hl._BAR_MS_CACHE.clear()
     calls = []
@@ -99,7 +99,7 @@ def test_week_key_matches_a_known_monday_sunday_boundary():
     # same one.
     from zoneinfo import ZoneInfo
 
-    from auto_trader.indicators.prev_hl import _period_key
+    from chartkar.indicators.prev_hl import _period_key
 
     utc = ZoneInfo("UTC")
     sunday = int(datetime(2024, 3, 10, 12, tzinfo=timezone.utc).timestamp() * 1000)  # Sunday

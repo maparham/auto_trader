@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.slope import (
+from chartkar.core.models import Candle
+from chartkar.indicators.slope import (
     SlopeConfig, accel_line_series, slope_line_series,
 )
 

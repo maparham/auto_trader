@@ -14,7 +14,7 @@
 - No em dashes ("—"/"--") in any UI copy or user-facing text.
 - Plain-language UI copy; audience is educated traders (standard trading terms fine).
 - Reuse shared components: `Tooltip`/`InfoTip` (never `title=`), `NumberField`, `SortHeader` idioms, existing `.seg`/`.seg-on`, `.modal-*`, `pos`/`neg` tone classes. No shadows; content-sized; light theme is canonical.
-- Frontend dir: `/Users/mahmoudparham/auto_trader/frontend`. Tests: `npx vitest run <file>` from there; typecheck with `npx tsc --noEmit`.
+- Frontend dir: `/Users/mahmoudparham/projects/chartkar/frontend`. Tests: `npx vitest run <file>` from there; typecheck with `npx tsc --noEmit`.
 - Vitest env is `node` by default; React component tests MUST start with `// @vitest-environment jsdom`.
 - Fetch mocking idiom in lib tests: `vi.spyOn(api, "<fn>")`, never global fetch stubs; timers via `vi.useFakeTimers()` + `advanceTimersByTimeAsync`.
 - Backend payloads: request DTOs are camelCase (`walkforward: {combos, axes, schedule:{mode,trainSpan,testSpan,step,minTrainTrades,minTestTrades}, objective:{metric,selection,composite}, matrixTrainSpans, evalMode}`); the `result` payload is snake_case inside camelCase envelopes. Jobs 404 one hour after completion; archive endpoints are the fallback. Fold-table key format `s{scheme}/f{fold}` via `?key=`. `combo: null` with `error: null` on a fold means "no eligible winner". Backend 422s WFO combos containing `period:`/`timeWindow:` targets and range axes without `values`.
@@ -248,7 +248,7 @@ describe("wfo api", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/lib/wfoApi.test.ts`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/lib/wfoApi.test.ts`
 Expected: FAIL (missing exports).
 
 - [ ] **Step 3: Implement** the types and functions above in `api.ts`, full bodies, following the sweep idioms byte-for-byte.

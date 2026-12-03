@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import logging
 
-from auto_trader.api.app import _TokenRedactionFilter
+from chartkar.api.app import _TokenRedactionFilter
 
 
 def _record(args) -> logging.LogRecord:

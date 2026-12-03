@@ -5,12 +5,12 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from auto_trader.core.pattern_combine import (
+from chartkar.core.pattern_combine import (
     MODE_ORDER,
     combine,
     score_window,
 )
-from auto_trader.core.pattern_scan import Match
+from chartkar.core.pattern_scan import Match
 
 
 @pytest.fixture()
@@ -45,7 +45,7 @@ def test_score_window_shape_matches_the_shape_modes_own_formula(series):
     # The "all" tab's shape column must be the number the shape mode itself
     # would show, pivot term included — otherwise the tabs disagree on the
     # same window.
-    from auto_trader.core.pattern_shape import (
+    from chartkar.core.pattern_shape import (
         ACTIVITY_WEIGHT,
         PIVOT_WEIGHT,
         activity_distance,

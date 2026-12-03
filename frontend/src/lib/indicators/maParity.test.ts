@@ -1,6 +1,6 @@
 // Writes (UPDATE_PARITY=1) or checks backend/tests/fixtures/indicator_parity/ma_pane.json:
 // the chart's own computeMa output for the MA pane options the backend port
-// (backend/auto_trader/indicators/ma.py) must reproduce.
+// (backend/chartkar/indicators/ma.py) must reproduce.
 import { describe, it, expect, vi } from "vitest";
 import { readFileSync, writeFileSync } from "node:fs";
 vi.mock("klinecharts", () => ({

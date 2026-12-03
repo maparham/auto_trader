@@ -124,7 +124,7 @@ describe("scheduleAutoSave / cancelAutoSave", () => {
 
     scheduleAutoSave(SCOPE, EPIC); // a later edit schedules another save
     cancelAutoSave(SCOPE, EPIC); // teardown cancels it
-    localStorage.removeItem(`auto-trader.${SCOPE}.indicators`); // scope purged
+    localStorage.removeItem(`chartkar.${SCOPE}.indicators`); // scope purged
     vi.advanceTimersByTime(1000);
     // The cancelled timer never ran, so the real template is intact (not blanked).
     expect(loadSymbolTemplate(EPIC)?.indicators).toHaveLength(1);

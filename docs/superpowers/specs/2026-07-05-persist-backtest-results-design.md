@@ -44,7 +44,7 @@ New per-cell store mirroring the drawings functions:
 - `clearBacktestResult(scope, epic)`
 
 Key: `ns(scope, "backtest." + epic)` →
-`auto-trader.tab.<tabId>.cell.<cellId>.backtest.<epic>`.
+`chartkar.tab.<tabId>.cell.<cellId>.backtest.<epic>`.
 
 Every `persist.ts` `save()` already mirrors per-key to the backend and rehydrates on
 startup / via the `/ws/state` subscription, so no additional backend wiring is needed.

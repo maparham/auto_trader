@@ -68,7 +68,7 @@ still in v1 scope by user decision, but the catalogue marks them approximate.
 
 ## Architecture
 
-### New module: `auto_trader/brokers/dukascopy.py`
+### New module: `chartkar/brokers/dukascopy.py`
 
 `DukascopyBroker(MarketDataBroker)` implemented against the `dukascopy-python`
 library (see Dependency below). A `register(registry)` adds it under id

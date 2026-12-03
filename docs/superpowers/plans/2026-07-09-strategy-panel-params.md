@@ -26,10 +26,10 @@
 ### Task 1: Backend param schema — validate, list, serve
 
 **Files:**
-- Create: `backend/auto_trader/strategy/params.py`
-- Modify: `backend/auto_trader/strategy/loader.py` (StrategyInfo + `_describe`)
-- Modify: `backend/auto_trader/api/schemas.py` (ParamSpecDTO, StrategyInfoDTO)
-- Modify: `backend/auto_trader/api/routers/strategies.py` (pass params through)
+- Create: `backend/chartkar/strategy/params.py`
+- Modify: `backend/chartkar/strategy/loader.py` (StrategyInfo + `_describe`)
+- Modify: `backend/chartkar/api/schemas.py` (ParamSpecDTO, StrategyInfoDTO)
+- Modify: `backend/chartkar/api/routers/strategies.py` (pass params through)
 - Test: `backend/tests/test_strategy_params.py`, extend `backend/tests/test_api_strategies.py`
 
 **Interfaces:**
@@ -45,7 +45,7 @@
 
 import pytest
 
-from auto_trader.strategy.params import validate_params_schema
+from chartkar.strategy.params import validate_params_schema
 
 
 def spec(**kw):
@@ -161,7 +161,7 @@ def test_bad_params_schema_is_a_load_error(tmp_path, monkeypatch, client):
 - [ ] **Step 2: Run tests to verify they fail**
 
 Run: `cd backend && python -m pytest tests/test_strategy_params.py tests/test_api_strategies.py -v`
-Expected: FAIL — `ModuleNotFoundError: auto_trader.strategy.params`, then missing `params` key assertions.
+Expected: FAIL — `ModuleNotFoundError: chartkar.strategy.params`, then missing `params` key assertions.
 
 - [ ] **Step 3: Implement `params.py`**
 
@@ -269,7 +269,7 @@ def _check_value(name: str, ptype: str, options, value, what: str):
 
 ```python
 # imports
-from auto_trader.strategy.params import validate_params_schema
+from chartkar.strategy.params import validate_params_schema
 
 @dataclass(frozen=True, slots=True)
 class StrategyInfo:
@@ -336,7 +336,7 @@ Expected: all PASS (including pre-existing coded tests — StrategyInfo gained a
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/params.py backend/auto_trader/strategy/loader.py backend/auto_trader/api/schemas.py backend/auto_trader/api/routers/strategies.py backend/tests/test_strategy_params.py backend/tests/test_api_strategies.py
+git add backend/chartkar/strategy/params.py backend/chartkar/strategy/loader.py backend/chartkar/api/schemas.py backend/chartkar/api/routers/strategies.py backend/tests/test_strategy_params.py backend/tests/test_api_strategies.py
 git commit -m "feat(strategies): meta['params'] schema — validated, listed via /api/strategies"
 ```
 
@@ -345,10 +345,10 @@ git commit -m "feat(strategies): meta['params'] schema — validated, listed via
 ### Task 2: Backend `ctx.param()` + `codedParams` through both routes
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/params.py` (add `resolve_params`)
-- Modify: `backend/auto_trader/strategy/coded.py` (`CodedStrategy.__init__`, `StrategyContext.param`)
-- Modify: `backend/auto_trader/api/schemas.py` (`codedParams` on both requests)
-- Modify: `backend/auto_trader/api/routers/backtest.py`, `backend/auto_trader/api/routers/strategy.py`
+- Modify: `backend/chartkar/strategy/params.py` (add `resolve_params`)
+- Modify: `backend/chartkar/strategy/coded.py` (`CodedStrategy.__init__`, `StrategyContext.param`)
+- Modify: `backend/chartkar/api/schemas.py` (`codedParams` on both requests)
+- Modify: `backend/chartkar/api/routers/backtest.py`, `backend/chartkar/api/routers/strategy.py`
 - Modify: `backend/strategies/ema_cross.py` (declare params, use `ctx.param`)
 - Test: extend `backend/tests/test_strategy_params.py`, `backend/tests/test_coded_strategy.py`, `backend/tests/test_api_backtest_coded.py`, `backend/tests/test_api_evaluate_coded.py`
 
@@ -363,7 +363,7 @@ Append to `backend/tests/test_strategy_params.py`:
 ```python
 from types import ModuleType
 
-from auto_trader.strategy.params import resolve_params
+from chartkar.strategy.params import resolve_params
 
 
 def module_with(params_meta) -> ModuleType:
@@ -491,7 +491,7 @@ def resolve_params(module, sent: dict | None) -> dict:
 `coded.py` — `CodedStrategy.__init__` gains `params: dict | None = None`; store:
 
 ```python
-from auto_trader.strategy.params import resolve_params
+from chartkar.strategy.params import resolve_params
 ...
         # Resolved panel params (defaults when none sent). Direct instantiation
         # (tests) may omit them; routes resolve first so a bad value 422s
@@ -574,7 +574,7 @@ Expected: all PASS (full suite — `ema_cross.py` changed, parity/backtest tests
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader backend/strategies/ema_cross.py backend/tests
+git add backend/chartkar backend/strategies/ema_cross.py backend/tests
 git commit -m "feat(strategies): ctx.param() + codedParams through backtest and evaluate"
 ```
 
@@ -583,9 +583,9 @@ git commit -m "feat(strategies): ctx.param() + codedParams through backtest and 
 ### Task 3: Backend — panel risk overrides file brackets on coded runs
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/coded.py` (`panel_risk_legs`, `file_brackets_overridden`)
-- Modify: `backend/auto_trader/api/schemas.py` (`BacktestResponse.fileBracketsOverridden`)
-- Modify: `backend/auto_trader/api/routers/backtest.py`, `backend/auto_trader/api/routers/strategy.py`
+- Modify: `backend/chartkar/strategy/coded.py` (`panel_risk_legs`, `file_brackets_overridden`)
+- Modify: `backend/chartkar/api/schemas.py` (`BacktestResponse.fileBracketsOverridden`)
+- Modify: `backend/chartkar/api/routers/backtest.py`, `backend/chartkar/api/routers/strategy.py`
 - Test: extend `backend/tests/test_backtest_signal_brackets.py`
 
 **Interfaces:**
@@ -687,7 +687,7 @@ Expected: all PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader backend/tests
+git add backend/chartkar backend/tests
 git commit -m "feat(coded): panel risk overrides file sl=/tp= brackets, flagged in the response"
 ```
 
@@ -696,8 +696,8 @@ git commit -m "feat(coded): panel risk overrides file sl=/tp= brackets, flagged 
 ### Task 4: Backend — exit rule groups compose onto coded runs
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/coded.py` (add `CodedWithRuleExits`)
-- Modify: `backend/auto_trader/api/routers/backtest.py`, `backend/auto_trader/api/routers/strategy.py`
+- Modify: `backend/chartkar/strategy/coded.py` (add `CodedWithRuleExits`)
+- Modify: `backend/chartkar/api/routers/backtest.py`, `backend/chartkar/api/routers/strategy.py`
 - Test: `backend/tests/test_coded_rule_exits.py`
 
 **Interfaces:**
@@ -714,10 +714,10 @@ git commit -m "feat(coded): panel risk overrides file sl=/tp= brackets, flagged 
 from datetime import datetime, timedelta, timezone
 from types import ModuleType
 
-from auto_trader.core.models import Candle, Side
-from auto_trader.engine.backtest import BacktestEngine
-from auto_trader.strategy.coded import CodedStrategy, CodedWithRuleExits
-from auto_trader.strategy.rule import Operand, Rule, RuleGroup, RuleStrategy
+from chartkar.core.models import Candle, Side
+from chartkar.engine.backtest import BacktestEngine
+from chartkar.strategy.coded import CodedStrategy, CodedWithRuleExits
+from chartkar.strategy.rule import Operand, Rule, RuleGroup, RuleStrategy
 
 HOLD_FOREVER = '''
 def on_bar(ctx):
@@ -846,7 +846,7 @@ class CodedWithRuleExits(Strategy):
         return out
 ```
 
-(`from auto_trader.strategy.rule import RuleStrategy` under `TYPE_CHECKING`, or import directly — `rule.py` does not import `coded.py`, so no cycle.)
+(`from chartkar.strategy.rule import RuleStrategy` under `TYPE_CHECKING`, or import directly — `rule.py` does not import `coded.py`, so no cycle.)
 
 Both routes' coded branches, after constructing `CodedStrategy` (inside the NeedTimeframe rebuild loop in `backtest.py`, since the strategy is rebuilt per pass):
 
@@ -872,7 +872,7 @@ Expected: all PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader backend/tests
+git add backend/chartkar backend/tests
 git commit -m "feat(coded): panel exit rule groups compose onto coded runs (backtest + live)"
 ```
 
@@ -881,8 +881,8 @@ git commit -m "feat(coded): panel exit rule groups compose onto coded runs (back
 ### Task 5: Backend sweep endpoint
 
 **Files:**
-- Modify: `backend/auto_trader/api/schemas.py` (SweepDTO, SweepRowDTO, SweepResponse, `BacktestRequest.sweep`)
-- Modify: `backend/auto_trader/api/routers/backtest.py` (extract shared run helper + `/api/backtest/sweep`)
+- Modify: `backend/chartkar/api/schemas.py` (SweepDTO, SweepRowDTO, SweepResponse, `BacktestRequest.sweep`)
+- Modify: `backend/chartkar/api/routers/backtest.py` (extract shared run helper + `/api/backtest/sweep`)
 - Test: `backend/tests/test_api_backtest_sweep.py`
 
 **Interfaces:**
@@ -1087,7 +1087,7 @@ Expected: all PASS (single-run coded tests confirm the `_run_coded` extraction c
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader backend/tests
+git add backend/chartkar backend/tests
 git commit -m "feat(backtest): /api/backtest/sweep — per-combo coded runs with shared HTF fetches"
 ```
 
@@ -1247,7 +1247,7 @@ export type CodedSetName = "backtest" | "live";
 // the cross-tab overlay stomp: two panels editing configs for DIFFERENT files
 // would race on the shared key and last-write-wins would drop one edit.
 const KEY = (set: CodedSetName, filename: string) =>
-  `auto-trader.codedCfg.${set}.${filename}`;
+  `chartkar.codedCfg.${set}.${filename}`;
 
 const emptyGroup = (): RuleGroup => ({ combine: "AND", rules: [] });
 
@@ -1956,5 +1956,5 @@ git commit -m "feat(backtest): parameter sweeps — 1-2 axes, chunked runs, tabl
 ## Post-plan checks
 
 - Full suites: `cd backend && python -m pytest tests/ -q` and `cd frontend && npx vitest run && npx tsc --noEmit -p .`
-- Parity guard: nothing in `backend/auto_trader/indicators/` changed; `python -m pytest tests/test_indicator_parity.py -q` still green.
+- Parity guard: nothing in `backend/chartkar/indicators/` changed; `python -m pytest tests/test_indicator_parity.py -q` still green.
 - Live smoke (demo account): arm coded with a param tweak + panel risk → broker order carries the panel bracket levels.

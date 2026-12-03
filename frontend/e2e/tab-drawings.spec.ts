@@ -17,9 +17,9 @@ test("tabs on the same symbol+period have independent drawings", async ({ page }
     page.evaluate(() => {
       // The active chart tab is per browser tab now: App keeps it in
       // sessionStorage (raw id), not in the persisted layout body.
-      const active = sessionStorage.getItem("auto-trader.activeTabId") ?? "";
+      const active = sessionStorage.getItem("chartkar.activeTabId") ?? "";
       const key = Object.keys(localStorage).find(
-        (k) => k.startsWith(`auto-trader.tab.${active}.drawings.`),
+        (k) => k.startsWith(`chartkar.tab.${active}.drawings.`),
       );
       return key ? (JSON.parse(localStorage.getItem(key) || "[]") as unknown[]).length : 0;
     });

@@ -56,7 +56,7 @@ render the panels, 403 means render the denial.
 
 ## 4. Backend surface
 
-New module `backend/auto_trader/api/routers/admin.py`, mounted in `app.py`
+New module `backend/chartkar/api/routers/admin.py`, mounted in `app.py`
 alongside the existing routers, all routes under `/api/admin`:
 
 | Route | Returns |
@@ -73,7 +73,7 @@ example Clerk unconfigured) never blanks the page.
 
 ## 5. Clerk user list
 
-New `backend/auto_trader/core/clerk_admin.py`: a thin async httpx client for
+New `backend/chartkar/core/clerk_admin.py`: a thin async httpx client for
 the Clerk Backend API.
 
 - Config: `CLERK_SECRET_KEY` (new env var), read per request like every other
@@ -98,7 +98,7 @@ the Clerk Backend API.
 - The response carries only the mapped fields, not the raw Clerk object.
 
 `CLERK_SECRET_KEY` handling elsewhere:
-- Added to `/etc/auto-trader/demo.env` on the box.
+- Added to `/etc/chartkar/demo.env` on the box.
 - `deploy-demo.sh`: the existing env-leak guard matches env assignments; the new
   `CLERK_SECRET_KEY=sk_live_...` line is added to the guard's allow story
   deliberately (it belongs on the box, it must never reach the frontend bundle).
@@ -127,7 +127,7 @@ its own key; one bad probe never fails the whole endpoint.
 
 ## 7. Per-user usage
 
-New `backend/auto_trader/core/admin_usage.py`. This module holds the only
+New `backend/chartkar/core/admin_usage.py`. This module holds the only
 deliberately **unscoped** queries in the codebase over tables that sub-project 2
 partitioned by `user_id`. It is imported by `routers/admin.py` and by nothing
 else: in particular no non-admin router may ever import it, and no unscoped
@@ -154,7 +154,7 @@ Missing db file or missing table is an empty contribution, not an error.
 ## 8. Logs
 
 journald is where the hosted process actually logs (systemd unit
-`auto-trader-demo`), and `deploy-demo.sh` needs `sudo` to read it, so shelling
+`chartkar-demo`), and `deploy-demo.sh` needs `sudo` to read it, so shelling
 out to `journalctl` from the API process is not dependable and is rejected.
 
 Instead: an **in-process ring buffer**. A `logging.Handler` installed at app

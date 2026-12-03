@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 import httpx
 import pytest
 
-from auto_trader.core.models import Resolution
+from chartkar.core.models import Resolution
 
 
 def _udf(ts, closes=None, s="ok"):
@@ -25,13 +25,13 @@ def _udf(ts, closes=None, s="ok"):
 
 
 def test_udf_no_data_is_empty():
-    from auto_trader.brokers.nobitex import _udf_to_candles
+    from chartkar.brokers.nobitex import _udf_to_candles
 
     assert _udf_to_candles({"s": "no_data"}, Resolution.HOUR) == []
 
 
 def test_udf_scales_toman_to_rial_not_volume():
-    from auto_trader.brokers.nobitex import _udf_to_candles
+    from chartkar.brokers.nobitex import _udf_to_candles
 
     now = datetime(2026, 8, 10, tzinfo=timezone.utc)
     ts = [int(datetime(2026, 8, 9, 10, 0, tzinfo=timezone.utc).timestamp())]
@@ -45,7 +45,7 @@ def test_udf_scales_toman_to_rial_not_volume():
 
 
 def test_udf_drops_forming_bar():
-    from auto_trader.brokers.nobitex import _udf_to_candles
+    from chartkar.brokers.nobitex import _udf_to_candles
 
     now = datetime(2026, 8, 9, 10, 30, tzinfo=timezone.utc)
     ts = [
@@ -57,7 +57,7 @@ def test_udf_drops_forming_bar():
 
 
 def test_udf_daily_restamped_to_utc_midnight_of_tehran_date():
-    from auto_trader.brokers.nobitex import _udf_to_candles
+    from chartkar.brokers.nobitex import _udf_to_candles
 
     now = datetime(2026, 8, 12, tzinfo=timezone.utc)
     # Nobitex daily bar for Tehran-date 2026-08-10 opens 2026-08-09 20:30 UTC
@@ -67,7 +67,7 @@ def test_udf_daily_restamped_to_utc_midnight_of_tehran_date():
 
 
 def test_chunks_cover_range_without_oversized_requests():
-    from auto_trader.brokers.nobitex import _chunks
+    from chartkar.brokers.nobitex import _chunks
 
     spans = list(_chunks(0, 1000 * 60, 60, max_bars=450))
     assert spans[0][0] == 0 and spans[-1][1] == 60000
@@ -78,7 +78,7 @@ def test_chunks_cover_range_without_oversized_requests():
 
 def _patch_api(monkeypatch, responder):
     """Replace the HTTP seam; records (path, params); responder(path, params)->payload."""
-    from auto_trader.brokers import nobitex
+    from chartkar.brokers import nobitex
 
     calls = []
 
@@ -92,7 +92,7 @@ def _patch_api(monkeypatch, responder):
 
 @pytest.fixture
 def broker():
-    from auto_trader.brokers.nobitex import NobitexBroker
+    from chartkar.brokers.nobitex import NobitexBroker
 
     return NobitexBroker()
 
@@ -207,8 +207,8 @@ def test_meta_curated_and_verbatim(broker):
 
 
 def test_register_adds_data_only_broker():
-    from auto_trader.brokers.nobitex import NobitexBroker, register
-    from auto_trader.brokers.registry import BrokerRegistry
+    from chartkar.brokers.nobitex import NobitexBroker, register
+    from chartkar.brokers.registry import BrokerRegistry
 
     registry = BrokerRegistry()
     b = register(registry)
@@ -219,13 +219,13 @@ def test_register_adds_data_only_broker():
 
 
 def test_build_registry_includes_nobitex():
-    from auto_trader.brokers.registry import build_registry
+    from chartkar.brokers.registry import build_registry
 
     assert "nobitex" in build_registry().data
 
 
 def test_http_errors_propagate(monkeypatch, broker):
-    from auto_trader.brokers import nobitex
+    from chartkar.brokers import nobitex
 
     async def boom(client, path, params):
         raise httpx.HTTPStatusError(

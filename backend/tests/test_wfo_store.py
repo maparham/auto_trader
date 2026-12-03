@@ -1,7 +1,7 @@
 """WfoStore: insert (sync + async), summary listing, budgeted fold tables."""
 import asyncio
 
-from auto_trader.core.wfo_store import WfoStore
+from chartkar.core.wfo_store import WfoStore
 
 
 def _rec(i: int, score: float, n_table_rows: int = 3):

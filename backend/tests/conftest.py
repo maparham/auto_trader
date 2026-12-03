@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import pytest
 
-from auto_trader.core.run_store import RunStore
+from chartkar.core.run_store import RunStore
 
 
 @pytest.fixture(autouse=True)
 def _isolated_run_store(tmp_path, monkeypatch):
     """Backtest runs persist via a module singleton; point the router at a
     per-test temp store so the suite never writes backend/backtest_runs.db."""
-    import auto_trader.api.routers.backtest as bt_router
+    import chartkar.api.routers.backtest as bt_router
     monkeypatch.setattr(bt_router, "RUN_STORE", RunStore(str(tmp_path / "runs.db")))
 
 
@@ -19,8 +19,8 @@ def _isolated_run_store(tmp_path, monkeypatch):
 def _isolated_market_status(monkeypatch):
     """The market-status cache is a process-wide singleton; give each test an
     empty one so a meta cached by one test never answers another."""
-    import auto_trader.api.routers.markets as markets_router
-    from auto_trader.core.market_status import MarketStatusCache
+    import chartkar.api.routers.markets as markets_router
+    from chartkar.core.market_status import MarketStatusCache
 
     monkeypatch.setattr(markets_router, "MARKET_STATUS", MarketStatusCache())
 
@@ -31,15 +31,15 @@ def _isolated_alert_store(tmp_path, monkeypatch):
     module singleton itself at a per-test temp store so the suite never
     writes backend/alerts.db. Patching only the router's reference is not
     enough: app.py's lifespan does its own
-    `from auto_trader.core.alert_store import ALERT_STORE` and hands that
+    `from chartkar.core.alert_store import ALERT_STORE` and hands that
     (real) singleton to ALERT_ENGINE.configure()/start(), and several tests
     do enter lifespan (test_api_admin_gate.py's `client` fixture, its
     dev-mode tests, test_api_compute_hosted.py, test_coded_strategy_mtf.py)
     — the engine can read AND delete rows (e.g. expiring/firing an alert)
     off whatever store it was configured with."""
-    import auto_trader.api.routers.alerts as alerts_router
-    import auto_trader.core.alert_store as alert_store_mod
-    from auto_trader.core.alert_store import AlertStore
+    import chartkar.api.routers.alerts as alerts_router
+    import chartkar.core.alert_store as alert_store_mod
+    from chartkar.core.alert_store import AlertStore
 
     store = AlertStore(str(tmp_path / "alerts.db"))
     monkeypatch.setattr(alert_store_mod, "ALERT_STORE", store)
@@ -53,23 +53,23 @@ def _isolated_state_store(tmp_path, monkeypatch):
     store so the suite never reads/writes the ambient backend/app_state.db.
     Mirrors the RunStore/AlertStore fixtures above. Three separate patch
     sites, all sharing one instance:
-    - `auto_trader.core.state_store.STATE_STORE` itself, since some readers
+    - `chartkar.core.state_store.STATE_STORE` itself, since some readers
       (e.g. chart_snapshot._state_store(), api/app.py's lifespan) do
-      `from auto_trader.core.state_store import STATE_STORE` freshly inside a
+      `from chartkar.core.state_store import STATE_STORE` freshly inside a
       function body each call, which resolves against this attribute.
-    - `auto_trader.core.alert_engine.STATE_STORE`, which binds the name at
+    - `chartkar.core.alert_engine.STATE_STORE`, which binds the name at
       module import time (top-level import), so patching the source module's
       attribute alone would not reach it.
-    - `auto_trader.api.routers.state.STATE_STORE`, same top-level-import
+    - `chartkar.api.routers.state.STATE_STORE`, same top-level-import
       reasoning.
     A test file may still install its own StateStore(tmp_path) on top of this
     (e.g. test_api_state_users.py, test_auth_render_token.py) — that's fine,
     both are isolated instances, just possibly different ones; nothing here
     depends on which isolated instance wins."""
-    import auto_trader.api.routers.state as state_router
-    import auto_trader.core.alert_engine as alert_engine_mod
-    import auto_trader.core.state_store as state_store_mod
-    from auto_trader.core.state_store import StateStore
+    import chartkar.api.routers.state as state_router
+    import chartkar.core.alert_engine as alert_engine_mod
+    import chartkar.core.state_store as state_store_mod
+    from chartkar.core.state_store import StateStore
 
     store = StateStore(str(tmp_path / "app_state.db"))
     monkeypatch.setattr(state_store_mod, "STATE_STORE", store)
@@ -96,11 +96,11 @@ def _registry_for_routes(monkeypatch):
     unconditional free data brokers instead, exactly as build_registry does
     for its credential-free trio, so this fixture is deterministic and
     credential-free regardless of ambient env."""
-    from auto_trader.api import deps
-    from auto_trader.brokers.registry import BrokerRegistry
+    from chartkar.api import deps
+    from chartkar.brokers.registry import BrokerRegistry
 
     if deps._registry is None:
-        from auto_trader.brokers import dukascopy, nobitex, yfinance
+        from chartkar.brokers import dukascopy, nobitex, yfinance
 
         registry = BrokerRegistry()
         dukascopy.register(registry)
@@ -113,7 +113,7 @@ def _registry_for_routes(monkeypatch):
 def _isolated_assistant_key_store(tmp_path, monkeypatch):
     """The lifespan reads the /admin-saved assistant key through a module
     singleton; keep the suite off backend/assistant_key.db."""
-    import auto_trader.core.assistant_key_store as key_store_mod
+    import chartkar.core.assistant_key_store as key_store_mod
 
     monkeypatch.setattr(
         key_store_mod, "_STORE", key_store_mod.AssistantKeyStore(str(tmp_path / "assistant_key.db"))

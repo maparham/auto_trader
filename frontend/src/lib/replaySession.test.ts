@@ -58,7 +58,7 @@ describe("replay session persistence", () => {
       const k = localStorage.key(i);
       if (k) keys.push(k);
     }
-    expect(keys.filter((k) => k.includes("replay"))).toEqual(["auto-trader.replaySessions"]);
+    expect(keys.filter((k) => k.includes("replay"))).toEqual(["chartkar.replaySessions"]);
   });
 
   it("survives a backend hydrate (the key is registered device-local)", async () => {
@@ -68,7 +68,7 @@ describe("replay session persistence", () => {
     saveReplaySession("s1", rec());
     const fetchStub = vi.fn(async () => ({
       ok: true,
-      json: async () => ({ "auto-trader.someOtherKey": JSON.stringify({ a: 1 }) }),
+      json: async () => ({ "chartkar.someOtherKey": JSON.stringify({ a: 1 }) }),
     }));
     vi.stubGlobal("fetch", fetchStub);
     await hydrateFromBackend();
@@ -144,14 +144,14 @@ describe("the remembered jump window", () => {
       const k = localStorage.key(i);
       if (k) keys.push(k);
     }
-    expect(keys).toEqual(["auto-trader.replayJumpWindow"]);
+    expect(keys).toEqual(["chartkar.replayJumpWindow"]);
   });
 
   it("falls back on a preset that no longer exists, and on a nonsense day count", () => {
     // A stored key can outlive the list it came from; jumping into a zero-width
     // window would land at the live edge with nothing to play.
     localStorage.setItem(
-      "auto-trader.replayJumpWindow",
+      "chartkar.replayJumpWindow",
       JSON.stringify({ key: "5Y", days: 0 }),
     );
     expect(loadJumpPref()).toEqual(DEFAULT_JUMP_PREF);
@@ -161,7 +161,7 @@ describe("the remembered jump window", () => {
     saveJumpPref({ key: "1Y", days: 90 });
     const fetchStub = vi.fn(async () => ({
       ok: true,
-      json: async () => ({ "auto-trader.someOtherKey": JSON.stringify({ a: 1 }) }),
+      json: async () => ({ "chartkar.someOtherKey": JSON.stringify({ a: 1 }) }),
     }));
     vi.stubGlobal("fetch", fetchStub);
     await hydrateFromBackend();

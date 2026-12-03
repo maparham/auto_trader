@@ -2,8 +2,8 @@
 reused across instances, and truncated candle lists get separate caches."""
 import datetime as dt
 
-from auto_trader.core.models import Candle
-from auto_trader.api import sweep_worker
+from chartkar.core.models import Candle
+from chartkar.api import sweep_worker
 
 
 def _candles(n: int) -> list[Candle]:
@@ -30,8 +30,8 @@ def test_cache_key_distinguishes_truncated_candles():
 
 
 def test_coded_strategy_uses_external_cache(tmp_path, monkeypatch):
-    from auto_trader.strategy import loader
-    from auto_trader.strategy.coded import CodedStrategy
+    from chartkar.strategy import loader
+    from chartkar.strategy.coded import CodedStrategy
 
     (tmp_path / "s.py").write_text(
         "meta = {'name': 's', 'params': []}\n"
@@ -46,7 +46,7 @@ def test_coded_strategy_uses_external_cache(tmp_path, monkeypatch):
                        htf_candles={}, base_timeframe="HOUR", params={},
                        indicator_cache=shared)
     # Drive one series computation through the public cache mechanism.
-    from auto_trader.indicators.core import ema_series
+    from chartkar.indicators.core import ema_series
     s1_series = s1.indicator_cache
     assert s1_series is shared
     shared["EMA_5"] = ema_series([c.close for c in candles], 5)

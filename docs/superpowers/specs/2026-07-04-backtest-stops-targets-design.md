@@ -29,16 +29,16 @@ Out of scope for this spec; each is a separate follow-up:
   + rules to the backend. The **engine does zero indicator math** — it only
   evaluates posted series and simulates fills. This keeps the traded candles
   identical to the ones indicators were computed on (no re-fetch drift).
-- Engine: `backend/auto_trader/engine/backtest.py` — event-driven, fills a
+- Engine: `backend/chartkar/engine/backtest.py` — event-driven, fills a
   signal from bar `t` at bar `t+1`'s **open**, marks to market at the **close**.
   It never inspects a bar's high/low today.
-- Strategy: `backend/auto_trader/strategy/rule.py` (`RuleStrategy`) — per-side
+- Strategy: `backend/chartkar/strategy/rule.py` (`RuleStrategy`) — per-side
   entry/exit rule groups, one position per side (long + short buckets can be
   held together). Fixed `quantity` sizing. No stops/targets.
 - Config mirror: `frontend/src/lib/backtestConfig.ts`. Modal:
   `frontend/src/BacktestSettingsModal.tsx`. Series compute:
   `frontend/src/lib/backtestSeries.ts`. API DTOs + endpoint:
-  `backend/auto_trader/api/app.py` (`POST /api/backtest`).
+  `backend/chartkar/api/app.py` (`POST /api/backtest`).
 
 ## Design
 

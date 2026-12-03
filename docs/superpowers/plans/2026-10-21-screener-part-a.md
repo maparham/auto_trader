@@ -35,12 +35,12 @@
 ### Task 1: `abs()` in the backend rule language
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/registry.py`
-- Modify: `backend/auto_trader/strategy/expr/parser.py` (the `is_ref` check in `parse_postfix`, ~line 236)
-- Modify: `backend/auto_trader/strategy/expr/validate.py` (`_walk`, Call branch ~line 252)
-- Modify: `backend/auto_trader/strategy/expr/evaluate.py` (`series_of` Call branch ~line 357, `CompiledRow._val` ~line 423)
-- Modify: `backend/auto_trader/strategy/expr/warmup.py` (Call branch ~line 88)
-- Modify: `backend/auto_trader/strategy/expr/literals.py` (`_collect` Call branch ~line 113)
+- Modify: `backend/chartkar/strategy/expr/registry.py`
+- Modify: `backend/chartkar/strategy/expr/parser.py` (the `is_ref` check in `parse_postfix`, ~line 236)
+- Modify: `backend/chartkar/strategy/expr/validate.py` (`_walk`, Call branch ~line 252)
+- Modify: `backend/chartkar/strategy/expr/evaluate.py` (`series_of` Call branch ~line 357, `CompiledRow._val` ~line 423)
+- Modify: `backend/chartkar/strategy/expr/warmup.py` (Call branch ~line 88)
+- Modify: `backend/chartkar/strategy/expr/literals.py` (`_collect` Call branch ~line 113)
 - Test: `backend/tests/test_expr_abs.py`
 
 **Interfaces:**
@@ -55,13 +55,13 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.strategy.expr.errors import ExprError
-from auto_trader.strategy.expr.evaluate import compile_row
-from auto_trader.strategy.expr.literals import literals
-from auto_trader.strategy.expr.parser import parse
-from auto_trader.strategy.expr.validate import validate
-from auto_trader.strategy.expr.warmup import warmup_bars
+from chartkar.core.models import Candle
+from chartkar.strategy.expr.errors import ExprError
+from chartkar.strategy.expr.evaluate import compile_row
+from chartkar.strategy.expr.literals import literals
+from chartkar.strategy.expr.parser import parse
+from chartkar.strategy.expr.validate import validate
+from chartkar.strategy.expr.warmup import warmup_bars
 
 
 def _candles(closes):
@@ -186,7 +186,7 @@ Expected: PASS. If `test_abs_literals_recurse_into_argument` shows a different l
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/registry.py backend/auto_trader/strategy/expr/parser.py backend/auto_trader/strategy/expr/validate.py backend/auto_trader/strategy/expr/evaluate.py backend/auto_trader/strategy/expr/warmup.py backend/auto_trader/strategy/expr/literals.py backend/tests/test_expr_abs.py
+git add backend/chartkar/strategy/expr/registry.py backend/chartkar/strategy/expr/parser.py backend/chartkar/strategy/expr/validate.py backend/chartkar/strategy/expr/evaluate.py backend/chartkar/strategy/expr/warmup.py backend/chartkar/strategy/expr/literals.py backend/tests/test_expr_abs.py
 git commit -m "feat(expr): abs() in the backend rule language"
 ```
 
@@ -304,8 +304,8 @@ git commit -m "feat(expr): abs() in the editor, with parity corpus rows"
 ### Task 3: Screen evaluator (pure)
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/parser.py` (add `parse_value`)
-- Create: `backend/auto_trader/core/screen_eval.py`
+- Modify: `backend/chartkar/strategy/expr/parser.py` (add `parse_value`)
+- Create: `backend/chartkar/core/screen_eval.py`
 - Test: `backend/tests/test_screen_eval.py`
 
 **Interfaces:**
@@ -328,8 +328,8 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.core.screen_eval import (
+from chartkar.core.models import Candle
+from chartkar.core.screen_eval import (
     ScreenSpecError, bars_needed, closed_bars, compile_screen, judge,
 )
 
@@ -410,7 +410,7 @@ def test_bars_needed_covers_warmup():
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `cd backend && uv run pytest tests/test_screen_eval.py -q`
-Expected: FAIL (`ModuleNotFoundError: auto_trader.core.screen_eval`).
+Expected: FAIL (`ModuleNotFoundError: chartkar.core.screen_eval`).
 
 - [ ] **Step 3: Implement**
 
@@ -426,7 +426,7 @@ def parse_value(src: str) -> N.Node:
     return node
 ```
 
-`backend/auto_trader/core/screen_eval.py`:
+`backend/chartkar/core/screen_eval.py`:
 
 ```python
 """One symbol's verdict for a screen: compile the screen's condition and
@@ -442,14 +442,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from auto_trader.api.sweep_apply import referenced_tfs
-from auto_trader.core.models import Candle
-from auto_trader.strategy.expr import nodes as N
-from auto_trader.strategy.expr.errors import ExprError
-from auto_trader.strategy.expr.evaluate import compile_row, series_of
-from auto_trader.strategy.expr.parser import parse, parse_value
-from auto_trader.strategy.expr.validate import _walk, validate
-from auto_trader.strategy.expr.warmup import warmup_bars
+from chartkar.api.sweep_apply import referenced_tfs
+from chartkar.core.models import Candle
+from chartkar.strategy.expr import nodes as N
+from chartkar.strategy.expr.errors import ExprError
+from chartkar.strategy.expr.evaluate import compile_row, series_of
+from chartkar.strategy.expr.parser import parse, parse_value
+from chartkar.strategy.expr.validate import _walk, validate
+from chartkar.strategy.expr.warmup import warmup_bars
 
 # Extra closed bars beyond the warm-up, so an EMA is not judged on the very
 # first bar it becomes defined.
@@ -552,7 +552,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/parser.py backend/auto_trader/core/screen_eval.py backend/tests/test_screen_eval.py
+git add backend/chartkar/strategy/expr/parser.py backend/chartkar/core/screen_eval.py backend/tests/test_screen_eval.py
 git commit -m "feat(screener): pure screen evaluator on the last closed bar"
 ```
 
@@ -561,8 +561,8 @@ git commit -m "feat(screener): pure screen evaluator on the last closed bar"
 ### Task 4: Screen store
 
 **Files:**
-- Modify: `backend/auto_trader/config.py` (after `patterns_db_path`)
-- Create: `backend/auto_trader/core/screen_store.py`
+- Modify: `backend/chartkar/config.py` (after `patterns_db_path`)
+- Create: `backend/chartkar/core/screen_store.py`
 - Modify: `docs/superpowers/specs/2026-10-21-screener-design.md` (Storage: replace "`SCREEN_DB`" with "`settings.screens_db_path`, env `CAPITAL_SCREENS_DB_PATH`", matching the other stores)
 - Test: `backend/tests/test_screen_store.py`
 
@@ -584,7 +584,7 @@ import asyncio
 
 import pytest
 
-from auto_trader.core.screen_store import ScreenStore
+from chartkar.core.screen_store import ScreenStore
 
 DATA = {"name": "Oversold", "broker": "yfinance", "resolution": "DAY",
         "symbols": ["AAPL", "MSFT"], "expression": "RSI(14) < 30",
@@ -634,7 +634,7 @@ Expected: FAIL (module missing).
     screens_db_path: str = "screens.db"
 ```
 
-`backend/auto_trader/core/screen_store.py`:
+`backend/chartkar/core/screen_store.py`:
 
 ```python
 """Saved screener screens, per user.
@@ -651,7 +651,7 @@ import sqlite3
 import time
 import uuid
 
-from auto_trader.config import settings
+from chartkar.config import settings
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS screens (
@@ -746,7 +746,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/config.py backend/auto_trader/core/screen_store.py backend/tests/test_screen_store.py docs/superpowers/specs/2026-10-21-screener-design.md
+git add backend/chartkar/config.py backend/chartkar/core/screen_store.py backend/tests/test_screen_store.py docs/superpowers/specs/2026-10-21-screener-design.md
 git commit -m "feat(screener): per-user screen store"
 ```
 
@@ -755,7 +755,7 @@ git commit -m "feat(screener): per-user screen store"
 ### Task 5: Screen job runner
 
 **Files:**
-- Create: `backend/auto_trader/api/screen_jobs.py`
+- Create: `backend/chartkar/api/screen_jobs.py`
 - Test: `backend/tests/test_screen_jobs.py`
 
 **Interfaces:**
@@ -778,9 +778,9 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from auto_trader.api.screen_jobs import JobBusy, ScreenJobs
-from auto_trader.core.models import Candle
-from auto_trader.core.screen_eval import compile_screen
+from chartkar.api.screen_jobs import JobBusy, ScreenJobs
+from chartkar.core.models import Candle
+from chartkar.core.screen_eval import compile_screen
 
 T0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
 NOW = (T0 + timedelta(days=400)).timestamp()  # every fake bar is closed
@@ -911,7 +911,7 @@ Expected: FAIL (module missing).
 
 - [ ] **Step 3: Implement**
 
-`backend/auto_trader/api/screen_jobs.py`:
+`backend/chartkar/api/screen_jobs.py`:
 
 ```python
 """In-memory screen runs: fetch each symbol's candles through the shared
@@ -934,9 +934,9 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Awaitable, Callable
 
-from auto_trader.core.candle_aggregate import resolution_seconds
-from auto_trader.core.models import Candle
-from auto_trader.core.screen_eval import CompiledScreen, bars_needed, closed_bars, judge
+from chartkar.core.candle_aggregate import resolution_seconds
+from chartkar.core.models import Candle
+from chartkar.core.screen_eval import CompiledScreen, bars_needed, closed_bars, judge
 
 from . import deps
 
@@ -1059,7 +1059,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/screen_jobs.py backend/tests/test_screen_jobs.py
+git add backend/chartkar/api/screen_jobs.py backend/tests/test_screen_jobs.py
 git commit -m "feat(screener): in-memory screen runner with per-broker cap"
 ```
 
@@ -1068,8 +1068,8 @@ git commit -m "feat(screener): in-memory screen runner with per-broker cap"
 ### Task 6: Screens router
 
 **Files:**
-- Create: `backend/auto_trader/api/routers/screens.py`
-- Modify: `backend/auto_trader/api/app.py` (import list line 38 and the include loop line 247)
+- Create: `backend/chartkar/api/routers/screens.py`
+- Modify: `backend/chartkar/api/app.py` (import list line 38 and the include loop line 247)
 - Test: `backend/tests/test_api_screens.py`
 
 **Interfaces:**
@@ -1095,10 +1095,10 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-from auto_trader.api import screen_jobs
-from auto_trader.api.app import app
-from auto_trader.core import screen_store
-from auto_trader.core.models import Candle
+from chartkar.api import screen_jobs
+from chartkar.api.app import app
+from chartkar.core import screen_store
+from chartkar.core.models import Candle
 
 client = TestClient(app)
 T0 = datetime(2020, 1, 1, tzinfo=timezone.utc)
@@ -1116,7 +1116,7 @@ def isolated(tmp_path, monkeypatch):
         return [Candle(time=T0 + timedelta(days=k), open=c, high=c, low=c, close=c, volume=1.0)
                 for k, c in enumerate(closes)], False
     monkeypatch.setattr(screen_jobs, "SCREEN_JOBS", screen_jobs.ScreenJobs(loader=load))
-    from auto_trader.api.routers import screens
+    from chartkar.api.routers import screens
     monkeypatch.setattr(screens, "SCREEN_JOBS", screen_jobs.SCREEN_JOBS)
 
 
@@ -1176,7 +1176,7 @@ Expected: FAIL (404s: router not mounted).
 
 - [ ] **Step 3: Implement**
 
-`backend/auto_trader/api/routers/screens.py`:
+`backend/chartkar/api/routers/screens.py`:
 
 ```python
 """Screener: saved screens (CRUD) and screen runs (start, poll, cancel).
@@ -1189,11 +1189,11 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from auto_trader.api import deps
-from auto_trader.api.screen_jobs import SCREEN_JOBS, JobBusy
-from auto_trader.core.models import Resolution
-from auto_trader.core.screen_eval import ScreenSpecError, compile_screen
-from auto_trader.core.screen_store import SCREEN_STORE
+from chartkar.api import deps
+from chartkar.api.screen_jobs import SCREEN_JOBS, JobBusy
+from chartkar.core.models import Resolution
+from chartkar.core.screen_eval import ScreenSpecError, compile_screen
+from chartkar.core.screen_store import SCREEN_STORE
 
 router = APIRouter()
 
@@ -1307,7 +1307,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/routers/screens.py backend/auto_trader/api/app.py backend/tests/test_api_screens.py
+git add backend/chartkar/api/routers/screens.py backend/chartkar/api/app.py backend/tests/test_api_screens.py
 git commit -m "feat(screener): /api/screens CRUD and run endpoints"
 ```
 

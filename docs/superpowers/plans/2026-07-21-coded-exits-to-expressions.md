@@ -27,11 +27,11 @@
 ## File Structure
 
 **Backend (modify):**
-- `backend/auto_trader/strategy/coded.py` — rename/generalize the exit wrapper to accept any exit `Strategy`.
-- `backend/auto_trader/api/schemas.py` — add `exprLongExit`/`exprShortExit` to `BacktestRequest`.
-- `backend/auto_trader/api/sweep_apply.py` — `run_coded_sync` builds expr exits.
-- `backend/auto_trader/api/routers/strategy.py` — `evaluate_strategy` coded branch builds expr exits.
-- `backend/auto_trader/api/routers/backtest.py` — `_validate_coded_exit_series` stops walking structured exit operands (keeps ATR-risk series check).
+- `backend/chartkar/strategy/coded.py` — rename/generalize the exit wrapper to accept any exit `Strategy`.
+- `backend/chartkar/api/schemas.py` — add `exprLongExit`/`exprShortExit` to `BacktestRequest`.
+- `backend/chartkar/api/sweep_apply.py` — `run_coded_sync` builds expr exits.
+- `backend/chartkar/api/routers/strategy.py` — `evaluate_strategy` coded branch builds expr exits.
+- `backend/chartkar/api/routers/backtest.py` — `_validate_coded_exit_series` stops walking structured exit operands (keeps ATR-risk series check).
 
 **Backend (tests):**
 - `backend/tests/test_coded_rule_exits.py` — replace rule-based coded-exit tests with expression-based equivalents.
@@ -51,7 +51,7 @@
 The wrapper's merge logic (`_CLOSES`, one close per leg per bar, coded's own close wins) is identical regardless of what produces the exit signals. `ExprRuleStrategy` and `RuleStrategy` both expose `on_bar(ctx) -> list[Signal]`. Rename `CodedWithRuleExits` to `CodedWithExprExits` and widen the `rule_exits` param type to `Strategy`. After Phase 1 no caller passes a `RuleStrategy`, and Phase 2 deletes `RuleStrategy`, so a rule-typed alias is not kept.
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/coded.py:460-491`
+- Modify: `backend/chartkar/strategy/coded.py:460-491`
 - Test: `backend/tests/test_coded_rule_exits.py`
 
 **Interfaces:**
@@ -60,12 +60,12 @@ The wrapper's merge logic (`_CLOSES`, one close per leg per bar, coded's own clo
 - [ ] **Step 1: Write the failing test.** Replace the contents of `backend/tests/test_coded_rule_exits.py` with an expression-driven test. It builds a trivial coded strategy that opens a long on the first bar, wraps it in `CodedWithExprExits` with an `ExprRuleStrategy` whose `long_exit` is a compiled `close < EMA(2)` row, and asserts the wrapper emits a SELL close on a bar where the expression is true and the long is held.
 
 ```python
-from auto_trader.strategy.coded import CodedWithExprExits
-from auto_trader.strategy.expr.strategy import ExprRuleStrategy
-from auto_trader.strategy.expr.evaluate import compile_row
-from auto_trader.strategy.expr.parser import parse
-from auto_trader.core.models import Side, Signal
-from auto_trader.strategy.base import Context, Strategy
+from chartkar.strategy.coded import CodedWithExprExits
+from chartkar.strategy.expr.strategy import ExprRuleStrategy
+from chartkar.strategy.expr.evaluate import compile_row
+from chartkar.strategy.expr.parser import parse
+from chartkar.core.models import Side, Signal
+from chartkar.strategy.base import Context, Strategy
 from tests.helpers import make_candles  # existing candle factory; if absent, build Candles inline
 
 
@@ -107,7 +107,7 @@ def test_coded_with_expr_exits_fires_exit():
 Run: `cd backend && python -m pytest tests/test_coded_rule_exits.py -v`
 Expected: FAIL with `ImportError: cannot import name 'CodedWithExprExits'`.
 
-- [ ] **Step 3: Rename and widen the wrapper.** In `backend/auto_trader/strategy/coded.py`, rename the class and its param. Keep the docstring accurate (exits now come from an expression strategy).
+- [ ] **Step 3: Rename and widen the wrapper.** In `backend/chartkar/strategy/coded.py`, rename the class and its param. Keep the docstring accurate (exits now come from an expression strategy).
 
 ```python
 class CodedWithExprExits(Strategy):
@@ -149,7 +149,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit.**
 
 ```bash
-git add backend/auto_trader/strategy/coded.py backend/tests/test_coded_rule_exits.py
+git add backend/chartkar/strategy/coded.py backend/tests/test_coded_rule_exits.py
 git commit -m "$(cat <<'EOF'
 refactor(coded): generalize coded-exit wrapper to any exit Strategy (CodedWithExprExits)
 
@@ -166,7 +166,7 @@ EOF
 Coded runs go through `BacktestRequest`. Add expression exit rows alongside the structured groups (Phase 2 removes the structured ones). `ExprRowDTO` already exists; `schemas.py` uses `from __future__ import annotations`, so referencing it before its definition line is fine (this is how `EvaluateRequest.exprLongExit` already works).
 
 **Files:**
-- Modify: `backend/auto_trader/api/schemas.py` (the `BacktestRequest` class, ~line 423)
+- Modify: `backend/chartkar/api/schemas.py` (the `BacktestRequest` class, ~line 423)
 
 **Interfaces:**
 - Produces: `BacktestRequest.exprLongExit: list[ExprRowDTO]` and `BacktestRequest.exprShortExit: list[ExprRowDTO]`, both defaulting to `[]`.
@@ -183,13 +183,13 @@ Coded runs go through `BacktestRequest`. Add expression exit rows alongside the 
 
 - [ ] **Step 2: Verify the schema imports/rebuilds cleanly.**
 
-Run: `cd backend && python -c "from auto_trader.api.schemas import BacktestRequest; print('exprLongExit' in BacktestRequest.model_fields)"`
+Run: `cd backend && python -c "from chartkar.api.schemas import BacktestRequest; print('exprLongExit' in BacktestRequest.model_fields)"`
 Expected: prints `True`.
 
 - [ ] **Step 3: Commit.**
 
 ```bash
-git add backend/auto_trader/api/schemas.py
+git add backend/chartkar/api/schemas.py
 git commit -m "$(cat <<'EOF'
 feat(schemas): BacktestRequest carries expr exit rows for coded runs
 
@@ -206,7 +206,7 @@ EOF
 `run_coded_sync` (sweep_apply.py) is the single coded engine runner for the backtest single-run route (`_run_coded` calls it), sweeps, and WFO. Replace the `CodedWithRuleExits` + `RuleStrategy` block with `CodedWithExprExits` + `ExprRuleStrategy`, compiling `req.exprLongExit`/`req.exprShortExit`. A parse/validate error must raise `SweepValidationError(422, ...)` so one combo isolates to its error (matches the existing expr sweep behavior in `run_expr_sync`).
 
 **Files:**
-- Modify: `backend/auto_trader/api/sweep_apply.py:203-210` (the exit-wrap block) and its imports (line ~20)
+- Modify: `backend/chartkar/api/sweep_apply.py:203-210` (the exit-wrap block) and its imports (line ~20)
 - Test: `backend/tests/test_api_backtest.py` (add a coded-with-expr-exit run assertion; if this file does not cover coded, add to `backend/tests/test_coded_rule_exits.py` at the router level or create `backend/tests/test_api_coded_expr_exit.py`)
 
 **Interfaces:**
@@ -284,7 +284,7 @@ Expected: PASS (structured coded-exit assertions that used `longExit` may need u
 - [ ] **Step 6: Commit.**
 
 ```bash
-git add backend/auto_trader/api/sweep_apply.py backend/tests/test_api_backtest.py backend/tests/test_coded_rule_exits.py
+git add backend/chartkar/api/sweep_apply.py backend/tests/test_api_backtest.py backend/tests/test_coded_rule_exits.py
 git commit -m "$(cat <<'EOF'
 feat(coded): run_coded_sync evaluates coded exits as expressions
 
@@ -301,7 +301,7 @@ EOF
 `evaluate_strategy` (routers/strategy.py) already has `_compile_expr_group` and `EvaluateRequest.exprLongExit`/`exprShortExit`. Replace the coded branch's `CodedWithRuleExits` + `RuleStrategy` (lines ~210-217) with `CodedWithExprExits` + `ExprRuleStrategy` compiled from the expr exit fields.
 
 **Files:**
-- Modify: `backend/auto_trader/api/routers/strategy.py` (imports ~line 21; coded branch ~lines 210-217)
+- Modify: `backend/chartkar/api/routers/strategy.py` (imports ~line 21; coded branch ~lines 210-217)
 - Test: `backend/tests/test_api_strategy_evaluate.py`
 
 **Interfaces:**
@@ -365,7 +365,7 @@ Expected: PASS (update any existing coded-evaluate test that fed structured `lon
 - [ ] **Step 6: Commit.**
 
 ```bash
-git add backend/auto_trader/api/routers/strategy.py backend/tests/test_api_strategy_evaluate.py
+git add backend/chartkar/api/routers/strategy.py backend/tests/test_api_strategy_evaluate.py
 git commit -m "$(cat <<'EOF'
 feat(live): evaluate coded exits as expressions in /api/strategy/evaluate
 
@@ -382,7 +382,7 @@ EOF
 `_validate_coded_exit_series` (routers/backtest.py:154-179) walks structured exit operands to require their posted series. Coded expr exits reference no posted series, so that loop is dead and would 422 spuriously if any structured `longExit` lingered. Remove the exit-operand loop; keep the `req.series` length check and the ATR-risk `atr_series_names` check.
 
 **Files:**
-- Modify: `backend/auto_trader/api/routers/backtest.py:154-179`
+- Modify: `backend/chartkar/api/routers/backtest.py:154-179`
 - Test: `backend/tests/test_api_backtest.py` (the coded run test from Task 3 already exercises this path; ensure it still passes)
 
 - [ ] **Step 1: Remove the structured exit-operand loop.** Delete the block:
@@ -410,7 +410,7 @@ Expected: PASS. If a structured-only test that fed coded `longExit` fails, updat
 - [ ] **Step 4: Commit.**
 
 ```bash
-git add backend/auto_trader/api/routers/backtest.py
+git add backend/chartkar/api/routers/backtest.py
 git commit -m "$(cat <<'EOF'
 refactor(coded): validate coded exits at expr compile, drop structured series walk
 
@@ -601,7 +601,7 @@ Run: `cd frontend && npx vitest run` → Expected: no NEW failures beyond the kn
 
 - [ ] **Step 3: Confirm no structured coded-exit path remains.**
 
-Run: `cd backend && grep -rn "CodedWithRuleExits\|RuleStrategy(" auto_trader/ | grep -v test`
+Run: `cd backend && grep -rn "CodedWithRuleExits\|RuleStrategy(" chartkar/ | grep -v test`
 Expected: no `CodedWithRuleExits`; `RuleStrategy(` may still appear ONLY where structured `/api/backtest` non-coded or structured `/api/strategy/evaluate` non-coded builds it (those are Phase 2 deletions). No coded site builds `RuleStrategy`.
 
 - [ ] **Step 4: Report Phase 1 complete** and hand off to the Phase 2 plan (structured-stack deletion), which is written separately.

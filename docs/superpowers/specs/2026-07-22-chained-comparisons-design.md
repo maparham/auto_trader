@@ -33,7 +33,7 @@ second `>` is a parse error with a confusing message.
 
 ## Node model
 
-New frozen dataclass in `backend/auto_trader/strategy/expr/nodes.py`:
+New frozen dataclass in `backend/chartkar/strategy/expr/nodes.py`:
 
 ```python
 @dataclass(frozen=True, slots=True)
@@ -83,7 +83,7 @@ building one `Compare` per link between consecutive operands.
 
 ## Evaluation
 
-`backend/auto_trader/strategy/expr/evaluate.py`:
+`backend/chartkar/strategy/expr/evaluate.py`:
 
 - Extract the per-`Compare` boolean logic in `CompiledRow.evaluate` into a
   helper `_eval_compare(op, l, r) -> bool` (or evaluate a single Compare node).
@@ -96,7 +96,7 @@ building one `Compare` per link between consecutive operands.
 
 ## Closeness (heatmap)
 
-`backend/auto_trader/strategy/expr/closeness.py`:
+`backend/chartkar/strategy/expr/closeness.py`:
 
 - `row_closeness(Chain, …)`: compute `row_closeness` for each part and fold with
   `min` per bar (AND), poisoning the bar to None if any part is None. This is
@@ -112,7 +112,7 @@ alignment; the least-close link caps the row (min), matching the AND meaning.
 
 ## Router
 
-`backend/auto_trader/api/routers/expr.py`:
+`backend/chartkar/api/routers/expr.py`:
 
 - `_referenced_tfs(Chain)` = union of `_referenced_tfs` over all parts'
   operands.

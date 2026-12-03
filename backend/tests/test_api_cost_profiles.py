@@ -2,7 +2,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from auto_trader.api.app import app
+from chartkar.api.app import app
 
 
 class StubBroker:
@@ -18,10 +18,10 @@ class StubBroker:
 
 @pytest.fixture
 def client(monkeypatch, tmp_path):
-    from auto_trader.core import cost_profiles
+    from chartkar.core import cost_profiles
     fresh = cost_profiles.CostProfileStore(str(tmp_path / "c.db"))
     monkeypatch.setattr(cost_profiles, "COST_PROFILES", fresh)
-    from auto_trader.api.routers import costs as costs_router
+    from chartkar.api.routers import costs as costs_router
     monkeypatch.setattr(costs_router, "COST_PROFILES", fresh)
     monkeypatch.setattr(costs_router, "get_data", lambda broker_id: StubBroker())
     return TestClient(app)
@@ -60,7 +60,7 @@ def test_zero_spread_quote_is_not_persisted(client, monkeypatch):
         async def get_market_detail(self, epic):
             return {"snapshot": {"bid": None, "offer": None}, "instrument": {}}
 
-    from auto_trader.api.routers import costs as costs_router
+    from chartkar.api.routers import costs as costs_router
     monkeypatch.setattr(costs_router, "get_data", lambda broker_id: DeadQuoteBroker())
 
     r = client.get("/api/costs/US100?broker=capital")

@@ -50,7 +50,7 @@ const { useReplay } = await import("./useReplay");
 
 const SCOPE = "tab1.cellGap";
 const EPIC = "OIL_CRUDE";
-const REPLAY_KEY = "auto-trader.replaySessions";
+const REPLAY_KEY = "chartkar.replaySessions";
 // Three bars shy of the closure, so a couple of steps reach it.
 const CURSOR = GAP_START - 3 * MIN;
 

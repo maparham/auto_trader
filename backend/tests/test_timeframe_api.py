@@ -1,8 +1,8 @@
-from auto_trader.api.deps import _parse_resolution
-from auto_trader.core.telegram_notify import _timeframe_label
-from auto_trader.strategy.expr.tfs import tf_resolution
-from auto_trader.strategy.expr.parser import parse
-from auto_trader.strategy.expr.validate import validate
+from chartkar.api.deps import _parse_resolution
+from chartkar.core.telegram_notify import _timeframe_label
+from chartkar.strategy.expr.tfs import tf_resolution
+from chartkar.strategy.expr.parser import parse
+from chartkar.strategy.expr.validate import validate
 
 
 def test_tf_resolution_accepts_grammar():
@@ -26,7 +26,7 @@ def test_pin_on_custom_timeframe_validates():
 
 def test_bad_pin_message_names_the_grammar():
     import pytest
-    from auto_trader.strategy.expr.errors import ExprError
+    from chartkar.strategy.expr.errors import ExprError
 
     with pytest.raises(ExprError, match="7m, 6H, 2D"):
         validate(parse("candle.close@6h > candle.close"), is_exit=False)
@@ -48,8 +48,8 @@ def test_invalid_candles_resolution_raises_timeframe_error():
 
     import pytest
 
-    import auto_trader.api.app as app_module
-    from auto_trader.core.timeframe import TimeframeError
+    import chartkar.api.app as app_module
+    from chartkar.core.timeframe import TimeframeError
 
     async def scenario():
         return await app_module.candles(
@@ -65,8 +65,8 @@ def test_timeframe_error_handler_is_422():
     import asyncio
     import json
 
-    from auto_trader.api.app import _timeframe_error
-    from auto_trader.core.timeframe import TimeframeError
+    from chartkar.api.app import _timeframe_error
+    from chartkar.core.timeframe import TimeframeError
 
     resp = asyncio.run(_timeframe_error(None, TimeframeError("hours must be between 1 and 24")))
     assert resp.status_code == 422
@@ -74,7 +74,7 @@ def test_timeframe_error_handler_is_422():
 
 
 def test_stream_resolution_canonicalizes_or_explains():
-    from auto_trader.api.routers.stream import _stream_resolution
+    from chartkar.api.routers.stream import _stream_resolution
 
     assert _stream_resolution("MINUTE_120") == ("HOUR_2", None)
     assert _stream_resolution("SECOND_5") == ("SECOND_5", None)
@@ -89,7 +89,7 @@ def test_telegram_label_falls_back_to_grammar():
 
 
 def test_alert_timeframe_param_canonicalizes():
-    from auto_trader.api.routers.alerts import _validate_params
+    from chartkar.api.routers.alerts import _validate_params
 
     params = {
         "level": 100.0,
@@ -105,7 +105,7 @@ def test_alert_timeframe_param_rejects_bad_grammar():
     import pytest
     from fastapi import HTTPException
 
-    from auto_trader.api.routers.alerts import _validate_params
+    from chartkar.api.routers.alerts import _validate_params
 
     params = {
         "level": 100.0,
@@ -127,7 +127,7 @@ def test_alert_timeframe_param_rejects_bad_grammar():
 def _router_client():
     from fastapi.testclient import TestClient
 
-    from auto_trader.api.app import app
+    from chartkar.api.app import app
 
     return TestClient(app)
 
@@ -222,7 +222,7 @@ def test_strategy_evaluate_rejects_invalid_resolution_with_422():
 
 
 def test_strategy_evaluate_canonicalizes_an_alias_resolution(monkeypatch):
-    import auto_trader.api.routers.strategy as strategy_router
+    import chartkar.api.routers.strategy as strategy_router
 
     seen = []
     real = strategy_router._compile_expr_group

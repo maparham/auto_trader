@@ -15,8 +15,8 @@ const {
 } = await import("./history");
 
 const SCOPE = "tab.T.cell.c";
-const KEY = `auto-trader.${SCOPE}.drawings.US100`;
-const KEY2 = `auto-trader.${SCOPE}.indicators`;
+const KEY = `chartkar.${SCOPE}.drawings.US100`;
+const KEY2 = `chartkar.${SCOPE}.indicators`;
 
 let mgr: InstanceType<typeof HistoryManager>;
 beforeEach(() => {
@@ -116,7 +116,7 @@ describe("registry, capture, suppression", () => {
   });
 
   it("capture for an unregistered scope is a no-op", () => {
-    historyCapture("tab.other", "auto-trader.tab.other.indicators", ["x"], 1000);
+    historyCapture("tab.other", "chartkar.tab.other.indicators", ["x"], 1000);
     // nothing throws, nothing recorded anywhere
     expect(mgr.canUndo).toBe(false);
   });
@@ -128,7 +128,7 @@ describe("registry, capture, suppression", () => {
 
   it("clearHistoryForKey clears the owning scope's stacks (prefix match, no scope bleed)", () => {
     mgr.push(KEY, ["a"], ["b"], 1000);
-    clearHistoryForKey("auto-trader.tab.T.cell.OTHER.drawings.US100");
+    clearHistoryForKey("chartkar.tab.T.cell.OTHER.drawings.US100");
     expect(mgr.canUndo).toBe(true); // different scope untouched
     clearHistoryForKey(KEY);
     expect(mgr.canUndo).toBe(false);
@@ -141,13 +141,13 @@ describe("registry, capture, suppression", () => {
     const primary = new HistoryManager("tab.T");
     registerHistory("tab.T", primary);
     try {
-      primary.push("auto-trader.tab.T.indicators", ["x"], ["y"], 1000);
+      primary.push("chartkar.tab.T.indicators", ["x"], ["y"], 1000);
       mgr.push(KEY, ["a"], ["b"], 1000);
       clearHistoryForKey(KEY); // sub-cell key
       expect(mgr.canUndo).toBe(false);
       expect(primary.canUndo).toBe(true);
       mgr.push(KEY, ["a"], ["b"], 99000);
-      clearHistoryForKey("auto-trader.tab.T.indicators"); // primary-cell key
+      clearHistoryForKey("chartkar.tab.T.indicators"); // primary-cell key
       expect(primary.canUndo).toBe(false);
       expect(mgr.canUndo).toBe(true);
     } finally {

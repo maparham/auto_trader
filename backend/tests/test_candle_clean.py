@@ -5,13 +5,13 @@ from datetime import datetime, timezone
 
 import pytest
 
-from auto_trader.core.candle_clean import (
+from chartkar.core.candle_clean import (
     Split,
     needs_prev,
     repair_stale_prints,
     suspect_indices,
 )
-from auto_trader.core.models import Candle
+from chartkar.core.models import Candle
 
 DAY = 86_400
 # Real Capital.com BKNG daily bars around the 2026-04-06 25:1 split.
@@ -158,7 +158,7 @@ def _arrays(bars):
 
 
 def test_array_repair_matches_the_candle_repair():
-    from auto_trader.core.candle_clean import repair_stale_arrays
+    from chartkar.core.candle_clean import repair_stale_arrays
 
     ts, ohlc = _arrays(_bkng_days())
     n = repair_stale_arrays(ts, ohlc, [BKNG_SPLIT], res_seconds=DAY)
@@ -168,7 +168,7 @@ def test_array_repair_matches_the_candle_repair():
 
 
 def test_array_repair_uses_prev_close_for_the_first_bar():
-    from auto_trader.core.candle_clean import repair_stale_arrays
+    from chartkar.core.candle_clean import repair_stale_arrays
 
     ts, ohlc = _arrays(_bkng_days()[1:])
     assert repair_stale_arrays(ts, ohlc, [], res_seconds=DAY) == 0
@@ -177,7 +177,7 @@ def test_array_repair_uses_prev_close_for_the_first_bar():
 
 
 def test_array_repair_leaves_gaps_and_crypto_alone():
-    from auto_trader.core.candle_clean import repair_stale_arrays
+    from chartkar.core.candle_clean import repair_stale_arrays
 
     ts, gap = _arrays([_bar(0, 99, 101, 98, 100), _bar(DAY, 320, 330, 300, 310)])
     before = gap.copy()

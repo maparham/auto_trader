@@ -5,7 +5,7 @@ import sqlite3
 
 import pytest
 
-from auto_trader.core import admin_usage
+from chartkar.core import admin_usage
 
 
 def _seed(path, ddl: str, rows: list[tuple], insert: str) -> None:

@@ -11,8 +11,8 @@ import pytest
 
 pytestmark = pytest.mark.anyio
 
-from auto_trader.core.pattern_scan import prefix_sums, window_distances
-from auto_trader.core.pattern_series import PatternSeriesCache
+from chartkar.core.pattern_scan import prefix_sums, window_distances
+from chartkar.core.pattern_series import PatternSeriesCache
 
 
 def _db(path, rows, *, broker="capital", epic="US100", res="MINUTE_5", side="bid"):
@@ -372,9 +372,9 @@ async def test_a_backfill_alongside_new_bars_still_forces_a_full_reload(tmp_path
 
 from datetime import datetime, timezone
 
-from auto_trader.core.candle_aggregate import DERIVED, fold
-from auto_trader.core.models import Candle
-from auto_trader.core.pattern_series import fold_arrays
+from chartkar.core.candle_aggregate import DERIVED, fold
+from chartkar.core.models import Candle
+from chartkar.core.pattern_series import fold_arrays
 
 
 def _random_bars(n, step, seed=5, start_ts=1_600_000_000):
@@ -495,7 +495,7 @@ async def test_load_repairs_a_stale_pre_split_print(tmp_path):
 
 
 async def test_load_uses_the_split_lookup(tmp_path):
-    from auto_trader.core.candle_clean import Split
+    from chartkar.core.candle_clean import Split
 
     # 2:1 split: under the 3x threshold, so only the split list can repair it.
     path = tmp_path / "c.db"

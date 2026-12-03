@@ -34,7 +34,7 @@
 ### Task 1: `api/htf_source.py`, the shared service
 
 **Files:**
-- Create: `backend/auto_trader/api/htf_source.py`
+- Create: `backend/chartkar/api/htf_source.py`
 - Test: `backend/tests/test_htf_source.py`
 
 **Interfaces:**
@@ -50,13 +50,13 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from auto_trader.api import deps, htf_source
-from auto_trader.api.htf_source import (
+from chartkar.api import deps, htf_source
+from chartkar.api.htf_source import (
     HtfNeed, HtfShortfall, closed_before, fetch_htf, htf_needs, source_htf, warm_window,
 )
-from auto_trader.core.models import Candle
-from auto_trader.indicators.registry import resolve_instances
-from auto_trader.strategy.expr.parser import parse
+from chartkar.core.models import Candle
+from chartkar.indicators.registry import resolve_instances
+from chartkar.strategy.expr.parser import parse
 
 T0 = datetime(2026, 1, 5, tzinfo=timezone.utc)  # a Monday
 WEEK = 7 * 86400
@@ -162,14 +162,14 @@ def test_source_htf_empty_fetch_is_a_shortfall_with_no_bars(monkeypatch):
 - [ ] **Step 2: Run them to verify they fail**
 
 Run: `cd backend && .venv/bin/python3 -m pytest tests/test_htf_source.py -q`
-Expected: FAIL with `ModuleNotFoundError: auto_trader.api.htf_source`
+Expected: FAIL with `ModuleNotFoundError: chartkar.api.htf_source`
 
 - [ ] **Step 3: Create the module**
 
 Move `_pin_owner`, `_tf_span`, `_same_tf`, `_tf_inner_warmup` from `expr_exec.py` (lines 72-152, verbatim, docstrings included) into the new file, then add:
 
 ```python
-# backend/auto_trader/api/htf_source.py
+# backend/chartkar/api/htf_source.py
 """Higher-timeframe candles for expression trees, in one place.
 
 A rule or screen that references a timeframe (an @tf token, or a chart pane
@@ -192,12 +192,12 @@ from dataclasses import dataclass
 
 from fastapi import HTTPException
 
-from auto_trader.core.candle_aggregate import resolution_seconds
-from auto_trader.core.models import Candle
-from auto_trader.strategy.expr import nodes as N
-from auto_trader.strategy.expr.registry import PATTERN_FN_NAMES
-from auto_trader.strategy.expr.tfs import tf_resolution
-from auto_trader.strategy.expr.warmup import PATTERN_WARMUP, warmup_bars
+from chartkar.core.candle_aggregate import resolution_seconds
+from chartkar.core.models import Candle
+from chartkar.strategy.expr import nodes as N
+from chartkar.strategy.expr.registry import PATTERN_FN_NAMES
+from chartkar.strategy.expr.tfs import tf_resolution
+from chartkar.strategy.expr.warmup import PATTERN_WARMUP, warmup_bars
 
 from . import deps
 from .sweep_apply import referenced_tfs as _referenced_tfs
@@ -297,7 +297,7 @@ Expected: 8 passed
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/htf_source.py backend/tests/test_htf_source.py
+git add backend/chartkar/api/htf_source.py backend/tests/test_htf_source.py
 git commit -m "feat(api): htf_source, one service for pinned-timeframe candles"
 ```
 
@@ -306,8 +306,8 @@ git commit -m "feat(api): htf_source, one service for pinned-timeframe candles"
 ### Task 2: Move the backtest, evaluate and closeness paths onto the service
 
 **Files:**
-- Modify: `backend/auto_trader/api/expr_exec.py` (lines 72-213: the four helpers and `_ensure_htf`)
-- Modify: `backend/auto_trader/api/routers/expr.py` (imports at 42-47; evaluate loop ~413-423; closeness loop ~460-470)
+- Modify: `backend/chartkar/api/expr_exec.py` (lines 72-213: the four helpers and `_ensure_htf`)
+- Modify: `backend/chartkar/api/routers/expr.py` (imports at 42-47; evaluate loop ~413-423; closeness loop ~460-470)
 - Test: existing `backend/tests/test_expr_instances_route.py`, `test_api_expr.py`, `test_expr_closeness_router.py`, `test_api_backtest_remote_htf.py`, `test_api_backtest_cancel.py`
 
 **Interfaces:**
@@ -390,7 +390,7 @@ Expected: all pass, no failures. If `test_api_expr.py::...684` (the `("HOUR", 0 
 - [ ] **Step 4: Commit**
 
 ```bash
-git add backend/auto_trader/api/expr_exec.py backend/auto_trader/api/routers/expr.py
+git add backend/chartkar/api/expr_exec.py backend/chartkar/api/routers/expr.py
 git commit -m "refactor(api): backtest, evaluate and closeness source pinned candles via htf_source"
 ```
 
@@ -399,8 +399,8 @@ git commit -m "refactor(api): backtest, evaluate and closeness source pinned can
 ### Task 3: `screen_eval` learns the base resolution and pins
 
 **Files:**
-- Modify: `backend/auto_trader/core/screen_eval.py`
-- Modify: `backend/auto_trader/api/routers/screens.py` (`_compile`)
+- Modify: `backend/chartkar/core/screen_eval.py`
+- Modify: `backend/chartkar/api/routers/screens.py` (`_compile`)
 - Test: `backend/tests/test_screen_eval.py`
 
 **Interfaces:**
@@ -502,9 +502,9 @@ In `screen_eval.py`: replace the module docstring's last paragraph with "Screens
 ```python
 from dataclasses import fields as _dc_fields
 
-from auto_trader.api.htf_source import HtfNeed, htf_needs, _pin_owner
-from auto_trader.core.candle_aggregate import resolution_seconds
-from auto_trader.strategy.expr.tfs import TF_RESOLUTIONS, tf_resolution
+from chartkar.api.htf_source import HtfNeed, htf_needs, _pin_owner
+from chartkar.core.candle_aggregate import resolution_seconds
+from chartkar.strategy.expr.tfs import TF_RESOLUTIONS, tf_resolution
 
 _MAX_TFS = 3
 _TF_LABELS = {v: k for k, v in TF_RESOLUTIONS.items()}  # "DAY" -> "D"
@@ -609,7 +609,7 @@ Expected: all pass. The old `test_tf_pin_rejected` must be gone (replaced by `te
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/screen_eval.py backend/auto_trader/api/routers/screens.py backend/tests/test_screen_eval.py
+git add backend/chartkar/core/screen_eval.py backend/chartkar/api/routers/screens.py backend/tests/test_screen_eval.py
 git commit -m "feat(screener): accept pins at the screen's timeframe or coarser"
 ```
 
@@ -618,7 +618,7 @@ git commit -m "feat(screener): accept pins at the screen's timeframe or coarser"
 ### Task 4: `screen_jobs` fetches the pinned candles per symbol
 
 **Files:**
-- Modify: `backend/auto_trader/api/screen_jobs.py`
+- Modify: `backend/chartkar/api/screen_jobs.py`
 - Test: `backend/tests/test_screen_jobs.py`
 
 **Interfaces:**
@@ -628,7 +628,7 @@ git commit -m "feat(screener): accept pins at the screen's timeframe or coarser"
 - [ ] **Step 1: Write the failing tests** (append to `tests/test_screen_jobs.py`)
 
 ```python
-from auto_trader.api.htf_source import HtfNeed
+from chartkar.api.htf_source import HtfNeed
 
 MONDAY = datetime(2026, 1, 5, tzinfo=timezone.utc)
 
@@ -725,7 +725,7 @@ Expected: new tests FAIL with `TypeError: unexpected keyword 'htf_loader'`.
 - [ ] **Step 3: Implement**
 
 ```python
-from auto_trader.api.htf_source import HtfNeed, closed_before, fetch_htf, warm_window
+from chartkar.api.htf_source import HtfNeed, closed_before, fetch_htf, warm_window
 
 Loader = Callable[[str, str, str, str, int], Awaitable[tuple[list[Candle], bool]]]
 HtfLoader = Callable[[str, str, HtfNeed, str, int, int], Awaitable[tuple[list[Candle], bool]]]
@@ -775,7 +775,7 @@ Expected: all pass.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/screen_jobs.py backend/tests/test_screen_jobs.py
+git add backend/chartkar/api/screen_jobs.py backend/tests/test_screen_jobs.py
 git commit -m "feat(screener): fetch pinned timeframes per symbol and judge with them"
 ```
 

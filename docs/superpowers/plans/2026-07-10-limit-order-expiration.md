@@ -28,8 +28,8 @@
 Add the `expires_at` field to the core models and the API DTOs. Pure data contract that every later task consumes. No behavior yet.
 
 **Files:**
-- Modify: `backend/auto_trader/core/models.py:185-200` (`Order`), `:251-263` (`WorkingOrder`)
-- Modify: `backend/auto_trader/api/schemas.py:369-380` (`OrderRequest`), `:383-392` (`LevelsRequest`), `:395-403` (`WorkingOrderDTO`)
+- Modify: `backend/chartkar/core/models.py:185-200` (`Order`), `:251-263` (`WorkingOrder`)
+- Modify: `backend/chartkar/api/schemas.py:369-380` (`OrderRequest`), `:383-392` (`LevelsRequest`), `:395-403` (`WorkingOrderDTO`)
 - Test: `backend/tests/test_models_expiry.py` (new)
 
 **Interfaces:**
@@ -52,8 +52,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from auto_trader.api.schemas import LevelsRequest, OrderRequest, WorkingOrderDTO
-from auto_trader.core.models import Order, Side, WorkingOrder
+from chartkar.api.schemas import LevelsRequest, OrderRequest, WorkingOrderDTO
+from chartkar.core.models import Order, Side, WorkingOrder
 
 
 def test_order_expires_at_defaults_none() -> None:
@@ -86,7 +86,7 @@ Expected: FAIL — `TypeError: ... unexpected keyword argument 'expires_at'` / `
 
 - [ ] **Step 3: Add the model fields**
 
-In `backend/auto_trader/core/models.py`, add to `Order` (after `take_profit_level`, before `source`):
+In `backend/chartkar/core/models.py`, add to `Order` (after `take_profit_level`, before `source`):
 
 ```python
     # Good-till-date expiry for a resting LIMIT order (UTC). None = Good-Till-
@@ -106,7 +106,7 @@ And to `WorkingOrder` (after `created_at`):
 
 - [ ] **Step 4: Add the schema fields**
 
-In `backend/auto_trader/api/schemas.py`, add to `OrderRequest` (after `take_profit_level`):
+In `backend/chartkar/api/schemas.py`, add to `OrderRequest` (after `take_profit_level`):
 
 ```python
     expires_at: datetime | None = None  # good-till-date (UTC); None = GTC
@@ -125,7 +125,7 @@ Add to `WorkingOrderDTO` (after `created_at`):
     expires_at: datetime | None = None
 ```
 
-(`datetime` is already imported at the top of `schemas.py`; verify with `grep -n "from datetime" backend/auto_trader/api/schemas.py` and add `from datetime import datetime` if missing.)
+(`datetime` is already imported at the top of `schemas.py`; verify with `grep -n "from datetime" backend/chartkar/api/schemas.py` and add `from datetime import datetime` if missing.)
 
 - [ ] **Step 5: Run test to verify it passes**
 
@@ -135,7 +135,7 @@ Expected: PASS (4 passed).
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/core/models.py backend/auto_trader/api/schemas.py backend/tests/test_models_expiry.py
+git add backend/chartkar/core/models.py backend/chartkar/api/schemas.py backend/tests/test_models_expiry.py
 git commit -m "feat(orders): add expires_at field to order models + API schemas"
 ```
 
@@ -146,8 +146,8 @@ git commit -m "feat(orders): add expires_at field to order models + API schemas"
 Store `expires_at` on the resting order at placement, expose it on the DTO, wire the place route, and enforce expiry with a wall-clock sweep in the 0.5s trigger driver.
 
 **Files:**
-- Modify: `backend/auto_trader/brokers/paper_exec.py:218-228` (place → `WorkingOrder`), `:593-642` (`check_triggers`)
-- Modify: `backend/auto_trader/api/routers/trading.py:59-69` (`_working_order_dto`), `:99-109` (`Order(...)` in place route)
+- Modify: `backend/chartkar/brokers/paper_exec.py:218-228` (place → `WorkingOrder`), `:593-642` (`check_triggers`)
+- Modify: `backend/chartkar/api/routers/trading.py:59-69` (`_working_order_dto`), `:99-109` (`Order(...)` in place route)
 - Test: `backend/tests/test_paper_exec_expiry.py` (new)
 
 **Interfaces:**
@@ -169,8 +169,8 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.brokers.paper_exec import PaperExecutionBroker, expired_order_ids
-from auto_trader.core.models import Order, OrderType, Side, WorkingOrder
+from chartkar.brokers.paper_exec import PaperExecutionBroker, expired_order_ids
+from chartkar.core.models import Order, OrderType, Side, WorkingOrder
 
 
 class _FakeTicks:
@@ -243,7 +243,7 @@ Expected: FAIL — `ImportError: cannot import name 'expired_order_ids'`.
 
 - [ ] **Step 3: Add the pure helper**
 
-In `backend/auto_trader/brokers/paper_exec.py`, add after `validate_levels` (around line 111):
+In `backend/chartkar/brokers/paper_exec.py`, add after `validate_levels` (around line 111):
 
 ```python
 def expired_order_ids(now: datetime, working: list[WorkingOrder]) -> list[str]:
@@ -284,7 +284,7 @@ In `check_triggers`, immediately inside `async with self._lock:` (before `epics 
 
 - [ ] **Step 6: Wire the route + DTO**
 
-In `backend/auto_trader/api/routers/trading.py`, add to `_working_order_dto` (after `created_at=w.created_at,`):
+In `backend/chartkar/api/routers/trading.py`, add to `_working_order_dto` (after `created_at=w.created_at,`):
 
 ```python
         expires_at=w.expires_at,
@@ -304,7 +304,7 @@ Expected: PASS (new expiry tests + existing paper tests unchanged).
 - [ ] **Step 8: Commit**
 
 ```bash
-git add backend/auto_trader/brokers/paper_exec.py backend/auto_trader/api/routers/trading.py backend/tests/test_paper_exec_expiry.py
+git add backend/chartkar/brokers/paper_exec.py backend/chartkar/api/routers/trading.py backend/tests/test_paper_exec_expiry.py
 git commit -m "feat(paper): store limit expiry + cancel expired orders in trigger sweep"
 ```
 
@@ -315,9 +315,9 @@ git commit -m "feat(paper): store limit expiry + cancel expired orders in trigge
 Extend the modify path so an edit can set / keep / clear the expiry.
 
 **Files:**
-- Modify: `backend/auto_trader/brokers/base.py:184-196` (abstract `modify_working_order`)
-- Modify: `backend/auto_trader/brokers/paper_exec.py:528-577` (`modify_working_order`)
-- Modify: `backend/auto_trader/api/routers/trading.py:213-225` (modify route)
+- Modify: `backend/chartkar/brokers/base.py:184-196` (abstract `modify_working_order`)
+- Modify: `backend/chartkar/brokers/paper_exec.py:528-577` (`modify_working_order`)
+- Modify: `backend/chartkar/api/routers/trading.py:213-225` (modify route)
 - Test: `backend/tests/test_paper_exec_expiry.py` (extend)
 
 **Interfaces:**
@@ -361,7 +361,7 @@ Expected: FAIL — `TypeError: modify_working_order() got an unexpected keyword 
 
 - [ ] **Step 3: Extend the abstract signature**
 
-In `backend/auto_trader/brokers/base.py`, `modify_working_order` — add the two params after `clear_take_profit: bool = False,`:
+In `backend/chartkar/brokers/base.py`, `modify_working_order` — add the two params after `clear_take_profit: bool = False,`:
 
 ```python
         expires_at: datetime | None = None,
@@ -380,7 +380,7 @@ Update the docstring's last line to:
 
 - [ ] **Step 4: Implement in the paper executor**
 
-In `backend/auto_trader/brokers/paper_exec.py`, `modify_working_order` — add the two params to the signature (after `clear_take_profit: bool = False,`):
+In `backend/chartkar/brokers/paper_exec.py`, `modify_working_order` — add the two params to the signature (after `clear_take_profit: bool = False,`):
 
 ```python
         expires_at: datetime | None = None,
@@ -400,7 +400,7 @@ And add `expires_at=new_expiry,` to the `WorkingOrder(...)` reconstruction (afte
 
 - [ ] **Step 5: Wire the route**
 
-In `backend/auto_trader/api/routers/trading.py`, the `modify_working_order` route's broker call — add after `clear_take_profit=req.clear_take_profit,`:
+In `backend/chartkar/api/routers/trading.py`, the `modify_working_order` route's broker call — add after `clear_take_profit=req.clear_take_profit,`:
 
 ```python
             expires_at=req.expires_at,
@@ -415,7 +415,7 @@ Expected: PASS (all expiry tests).
 - [ ] **Step 7: Commit**
 
 ```bash
-git add backend/auto_trader/brokers/base.py backend/auto_trader/brokers/paper_exec.py backend/auto_trader/api/routers/trading.py backend/tests/test_paper_exec_expiry.py
+git add backend/chartkar/brokers/base.py backend/chartkar/brokers/paper_exec.py backend/chartkar/api/routers/trading.py backend/tests/test_paper_exec_expiry.py
 git commit -m "feat(paper): edit a resting order's expiry (set/keep/clear)"
 ```
 
@@ -424,7 +424,7 @@ git commit -m "feat(paper): edit a resting order's expiry (set/keep/clear)"
 ### Task 4: IG broker — good-till-date on create + amend
 
 **Files:**
-- Modify: `backend/auto_trader/brokers/ig.py:481-490` (LIMIT create body), `:647-680` (amend body)
+- Modify: `backend/chartkar/brokers/ig.py:481-490` (LIMIT create body), `:647-680` (amend body)
 - Test: `backend/tests/test_ig_expiry.py` (new)
 
 **Interfaces:**
@@ -443,7 +443,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from auto_trader.brokers.ig import _ig_gtd
+from chartkar.brokers.ig import _ig_gtd
 
 
 def test_ig_gtd_format_utc() -> None:
@@ -466,7 +466,7 @@ Expected: FAIL — `ImportError: cannot import name '_ig_gtd'`.
 
 - [ ] **Step 3: Add the format helper**
 
-In `backend/auto_trader/brokers/ig.py`, near the other module helpers (e.g. below `_currency_from_raw`), add:
+In `backend/chartkar/brokers/ig.py`, near the other module helpers (e.g. below `_currency_from_raw`), add:
 
 ```python
 def _ig_gtd(expires_at: datetime) -> str:
@@ -511,7 +511,7 @@ def test_create_body_gtd_when_expiry_set() -> None:
 
 - [ ] **Step 6: Update the create body**
 
-In `backend/auto_trader/brokers/ig.py`, the LIMIT create branch (around line 484) — replace the hardcoded `timeInForce`:
+In `backend/chartkar/brokers/ig.py`, the LIMIT create branch (around line 484) — replace the hardcoded `timeInForce`:
 
 ```python
             if order.type is OrderType.LIMIT:
@@ -568,7 +568,7 @@ Expected: PASS (new expiry tests + existing IG tests unchanged).
 - [ ] **Step 9: Commit**
 
 ```bash
-git add backend/auto_trader/brokers/ig.py backend/tests/test_ig_expiry.py
+git add backend/chartkar/brokers/ig.py backend/tests/test_ig_expiry.py
 git commit -m "feat(ig): pass good-till-date on limit create + amend"
 ```
 
@@ -577,7 +577,7 @@ git commit -m "feat(ig): pass good-till-date on limit create + amend"
 ### Task 5: Capital.com broker — good-till-date on create + amend
 
 **Files:**
-- Modify: `backend/auto_trader/brokers/capital.py:605-612` (LIMIT create body), `:818-857` (amend)
+- Modify: `backend/chartkar/brokers/capital.py:605-612` (LIMIT create body), `:818-857` (amend)
 - Test: `backend/tests/test_capital_expiry.py` (new)
 
 **Interfaces:**
@@ -596,7 +596,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.brokers.capital import _capital_gtd
+from chartkar.brokers.capital import _capital_gtd
 
 
 def test_capital_gtd_format_no_millis_utc() -> None:
@@ -617,7 +617,7 @@ Expected: FAIL — `ImportError: cannot import name '_capital_gtd'`.
 
 - [ ] **Step 3: Add the format helper**
 
-In `backend/auto_trader/brokers/capital.py`, near the other module helpers, add:
+In `backend/chartkar/brokers/capital.py`, near the other module helpers, add:
 
 ```python
 def _capital_gtd(expires_at: datetime) -> str:
@@ -634,7 +634,7 @@ Expected: PASS (2 passed).
 
 - [ ] **Step 5: Update the create body**
 
-In `backend/auto_trader/brokers/capital.py`, the LIMIT create branch (around line 608):
+In `backend/chartkar/brokers/capital.py`, the LIMIT create branch (around line 608):
 
 ```python
                 body = _clean({
@@ -688,7 +688,7 @@ Expected: PASS.
 - [ ] **Step 8: Commit**
 
 ```bash
-git add backend/auto_trader/brokers/capital.py backend/tests/test_capital_expiry.py
+git add backend/chartkar/brokers/capital.py backend/tests/test_capital_expiry.py
 git commit -m "feat(capital): pass goodTillDate on limit create + amend"
 ```
 
@@ -697,7 +697,7 @@ git commit -m "feat(capital): pass goodTillDate on limit create + amend"
 ### Task 6: MT5 broker — expiration on create (+ amend pass-through)
 
 **Files:**
-- Modify: `backend/auto_trader/brokers/mt5.py:1029-1044` (LIMIT create), `:1191-1227` (modify)
+- Modify: `backend/chartkar/brokers/mt5.py:1029-1044` (LIMIT create), `:1191-1227` (modify)
 - Test: `backend/tests/test_mt5_expiry.py` (new)
 
 **Interfaces:**
@@ -716,7 +716,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from auto_trader.brokers.mt5 import _mt5_expiration
+from chartkar.brokers.mt5 import _mt5_expiration
 
 
 def test_none_gives_no_options() -> None:
@@ -736,7 +736,7 @@ Expected: FAIL — `ImportError: cannot import name '_mt5_expiration'`.
 
 - [ ] **Step 3: Add the options helper**
 
-In `backend/auto_trader/brokers/mt5.py`, near the top-level helpers, add:
+In `backend/chartkar/brokers/mt5.py`, near the top-level helpers, add:
 
 ```python
 def _mt5_expiration(expires_at: datetime | None) -> dict | None:
@@ -756,7 +756,7 @@ Expected: PASS (2 passed).
 
 - [ ] **Step 5: Wire the create calls**
 
-In `backend/auto_trader/brokers/mt5.py`, the LIMIT create branch (around line 1037), pass `options` when set:
+In `backend/chartkar/brokers/mt5.py`, the LIMIT create branch (around line 1037), pass `options` when set:
 
 ```python
                 opts = _mt5_expiration(order.expires_at)
@@ -814,7 +814,7 @@ Expected: PASS.
 - [ ] **Step 8: Commit**
 
 ```bash
-git add backend/auto_trader/brokers/mt5.py backend/tests/test_mt5_expiry.py
+git add backend/chartkar/brokers/mt5.py backend/tests/test_mt5_expiry.py
 git commit -m "feat(mt5): expiration on limit create + amend pass-through (demo-test pending)"
 ```
 

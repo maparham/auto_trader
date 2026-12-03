@@ -34,7 +34,7 @@ const SHEET = JSON.stringify({
 });
 
 const boxPointer = (page: import("@playwright/test").Page) =>
-  page.evaluate(() => localStorage.getItem("auto-trader.tradeListBox"));
+  page.evaluate(() => localStorage.getItem("chartkar.tradeListBox"));
 
 test("import a sheet, click rows, get one trade box on the symbol's chart", async ({ page }) => {
   await skipUnlessCapital(page, "its symbol catalogue resolves MSFT");
@@ -64,7 +64,7 @@ test("import a sheet, click rows, get one trade box on the symbol's chart", asyn
 
   // The saved drawings for that cell hold exactly one tradeBox, labelled with
   // the trade, its zone spanning entry→exit prices.
-  const drawingsKey = `auto-trader.${ptr1.scope}.drawings.${ptr1.epic}`;
+  const drawingsKey = `chartkar.${ptr1.scope}.drawings.${ptr1.epic}`;
   const boxes1 = await page.evaluate(
     (k) => JSON.parse(localStorage.getItem(k) ?? "[]"),
     drawingsKey,

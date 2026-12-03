@@ -1,9 +1,9 @@
 import pytest
 
-from auto_trader.indicators.registry import resolve_instances
-from auto_trader.strategy.expr.errors import ExprError
-from auto_trader.strategy.expr.parser import parse
-from auto_trader.strategy.expr.validate import validate
+from chartkar.indicators.registry import resolve_instances
+from chartkar.strategy.expr.errors import ExprError
+from chartkar.strategy.expr.parser import parse
+from chartkar.strategy.expr.validate import validate
 
 INSTANCES = resolve_instances({
     "SLOPE": {

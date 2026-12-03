@@ -3,8 +3,8 @@ bracket rules (mirrors BacktestEngine._intrabar_exit ordering)."""
 
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle
-from auto_trader.engine.whatif import replay_bracket
+from chartkar.core.models import Candle
+from chartkar.engine.whatif import replay_bracket
 
 
 def _mk(bars):

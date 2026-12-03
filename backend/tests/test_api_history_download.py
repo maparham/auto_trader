@@ -10,13 +10,13 @@ from datetime import datetime, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-from auto_trader.api import auth, deps, history_jobs
-from auto_trader.api.app import app
-from auto_trader.api.history_jobs import HistoryJobManager
-from auto_trader.brokers.ig import IGBroker
-from auto_trader.brokers.registry import BrokerRegistry
-from auto_trader.core.candle_cache import CandleCache
-from auto_trader.core.models import Candle
+from chartkar.api import auth, deps, history_jobs
+from chartkar.api.app import app
+from chartkar.api.history_jobs import HistoryJobManager
+from chartkar.brokers.ig import IGBroker
+from chartkar.brokers.registry import BrokerRegistry
+from chartkar.core.candle_cache import CandleCache
+from chartkar.core.models import Candle
 from tests import clerk_fake
 
 

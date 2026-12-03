@@ -1,9 +1,9 @@
 import pytest
 
-from auto_trader.api.schemas import ExprBacktestRequest, ExprRowDTO
-from auto_trader.api.sweep_apply import SweepValidationError, apply_lit_combo
-from auto_trader.strategy.expr.literals import literals, substitute
-from auto_trader.strategy.expr.parser import parse
+from chartkar.api.schemas import ExprBacktestRequest, ExprRowDTO
+from chartkar.api.sweep_apply import SweepValidationError, apply_lit_combo
+from chartkar.strategy.expr.literals import literals, substitute
+from chartkar.strategy.expr.parser import parse
 
 
 def test_lit_substitution_changes_indicator_length():

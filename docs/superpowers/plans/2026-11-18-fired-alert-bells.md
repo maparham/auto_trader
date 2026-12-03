@@ -15,7 +15,7 @@
 - Only `once` alerts (`params.trigger == "once"`) of kind `price_level`, `indicator`, `line`; never `account` or `position`.
 - A fired alert shows only when no live alert has its id, it is on the chart's broker and epic, and it is not hidden.
 - Re-arm re-creates the alert with the SAME id and settings.
-- Hide is per browser: localStorage key `auto-trader.alerts.hiddenFired` (use `PREFIX` from `lib/workspaceKeys.ts`), a JSON array of alert ids, pruned to ids still in History on hydrate.
+- Hide is per browser: localStorage key `chartkar.alerts.hiddenFired` (use `PREFIX` from `lib/workspaceKeys.ts`), a JSON array of alert ids, pruned to ids still in History on hydrate.
 - UI text: tooltip `Fired <ago>` on a second line under the existing label (tooltips take `string[]`); menu items exactly `Re-arm` and `Hide`. No em dashes in any UI text.
 - Muted look, for bells, the axis tag border and bell, and the fired trendline stroke: gray `var(--text-dim)` (index.css) at opacity 0.7. The canvas stroke cannot read a CSS variable, so it uses the dark-theme value `#8a93a0`.
 - Use the shared `Tooltip` component; no `title=`.
@@ -37,9 +37,9 @@
 ### Task 1: Backend: re-arm endpoint
 
 **Files:**
-- Modify: `backend/auto_trader/core/alert_store.py` (new lookup)
-- Modify: `backend/auto_trader/api/routers/alerts.py` (new route, next to `clear_triggered`)
-- Modify: `backend/auto_trader/api/alert_hooks.py` (public `rearm_alert_row(user_id, row, origin="telegram")`, the existing `_rearm` with an `origin` argument passed to `_changed_broadcast`; Telegram keeps its default)
+- Modify: `backend/chartkar/core/alert_store.py` (new lookup)
+- Modify: `backend/chartkar/api/routers/alerts.py` (new route, next to `clear_triggered`)
+- Modify: `backend/chartkar/api/alert_hooks.py` (public `rearm_alert_row(user_id, row, origin="telegram")`, the existing `_rearm` with an `origin` argument passed to `_changed_broadcast`; Telegram keeps its default)
 - Test: `backend/tests/test_alerts_api.py`
 
 **Interfaces:**

@@ -28,7 +28,7 @@ the Fly host. Fly app is destroyed once EC2 is verified; no dual-host support.
 - 20 GB gp3 EBS root volume; persists across stops and holds the candle cache
   at `/data` (same role as the Fly volume `candle_cache`).
 - Elastic IP so `COMPUTE_HOST_URL` never changes across stop/start cycles.
-- Security group `auto-trader-compute`: inbound TCP 8000 from the user's
+- Security group `chartkar-compute`: inbound TCP 8000 from the user's
   public IP only (plus SSH 22 from same IP). Helper script
   `scripts/ec2-allow-me.sh` replaces the rule with the caller's current IP.
 - Instance-initiated shutdown behavior = `stop` (default for EBS-backed), so
@@ -38,10 +38,10 @@ the Fly host. Fly app is destroyed once EC2 is verified; no dual-host support.
 
 - Docker container built from the existing `backend/Dockerfile` (unchanged).
 - Env identical to Fly: `REQUIRE_API_TOKEN=1`, `COMPUTE_ONLY=1`, `API_TOKEN`
-  and broker credentials in `/etc/auto-trader/compute.env` (never committed).
-- systemd unit `auto-trader-compute.service`: starts the container on boot,
+  and broker credentials in `/etc/chartkar/compute.env` (never committed).
+- systemd unit `chartkar-compute.service`: starts the container on boot,
   restarts on crash, mounts `/data` into the container.
-- Idle watchdog `auto-trader-idle-stop`: script + systemd timer (1 min cadence)
+- Idle watchdog `chartkar-idle-stop`: script + systemd timer (1 min cadence)
   that queries the app for activity (active jobs and a last-request timestamp
   endpoint). After 15 consecutive idle minutes it runs `shutdown -h now`.
   Boot grace period of 10 minutes so the box is not killed before the first
@@ -76,7 +76,7 @@ the Fly host. Fly app is destroyed once EC2 is verified; no dual-host support.
 2. App wiring: lifecycle endpoints + UI button/status.
 3. End-to-end: run a real sweep from the UI, compare wall-clock vs Fly and
    local; verify idle watchdog stops the instance afterwards.
-4. Teardown: `fly apps destroy auto-trader-compute`; remove fly.toml.
+4. Teardown: `fly apps destroy chartkar-compute`; remove fly.toml.
 
 ## Costs
 

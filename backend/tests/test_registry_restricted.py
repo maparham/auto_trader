@@ -1,5 +1,5 @@
 """Restricted-broker filtering in BrokerRegistry."""
-from auto_trader.brokers.registry import RESTRICTED_BROKER_IDS, BrokerRegistry
+from chartkar.brokers.registry import RESTRICTED_BROKER_IDS, BrokerRegistry
 
 
 class _FakeData:

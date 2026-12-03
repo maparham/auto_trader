@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - **Causality:** the value at bar `i` depends only on bars `[0..i]`. No exceptions, including in the draw path.
-- **Parity:** the Python port is operation-for-operation identical to the TS. Per `backend/auto_trader/indicators/core.py`, do NOT "improve" arithmetic or reorder operations.
+- **Parity:** the Python port is operation-for-operation identical to the TS. Per `backend/chartkar/indicators/core.py`, do NOT "improve" arithmetic or reorder operations.
 - **No division in boolean gates.** Pierce and touch tests use the cross-product form. Division appears only when emitting a projected price.
 - **Determinism:** ranking never relies on sort stability. Full tiebreak chain: touches desc, span desc, `lastTouchIdx` desc, `i1` asc, `p1` asc.
 - **No em dashes in user-facing copy** (labels, tips, descriptions). Parentheses or colons instead. Code and commit messages are exempt.
@@ -399,7 +399,7 @@ Create `frontend/src/lib/indicators/trendlines.ts` with the header and geometry 
 // whose output is a price that can drift harmlessly.
 //
 // Ported operation-for-operation to
-// backend/auto_trader/indicators/trendlines.py; keep the arithmetic order
+// backend/chartkar/indicators/trendlines.py; keep the arithmetic order
 // identical (see core.py's parity contract).
 
 export type TrendSide = "support" | "resistance";
@@ -1294,12 +1294,12 @@ git commit -m "feat(trendlines): register the pane, its settings and its rule op
 ### Task 7: Python port
 
 **Files:**
-- Create: `backend/auto_trader/indicators/trendlines.py`
-- Modify: `backend/auto_trader/indicators/registry.py`
+- Create: `backend/chartkar/indicators/trendlines.py`
+- Modify: `backend/chartkar/indicators/registry.py`
 - Test: `backend/tests/test_trendlines_indicator.py`
 
 **Interfaces:**
-- Consumes: `auto_trader.indicators.core.atr_series` (the same one `sr_levels.py` uses, not the one in `indicators/atr.py`), `auto_trader.core.models.Candle`.
+- Consumes: `chartkar.indicators.core.atr_series` (the same one `sr_levels.py` uses, not the one in `indicators/atr.py`), `chartkar.core.models.Candle`.
 - Produces: `TrendlinesConfig` (frozen dataclass), `parse_trendlines_config(calc_params, extend_data)`, `trendlines_outputs(cfg)`, `trendlines_series(cfg, output, candles, bar_hours)`, `trendlines_warmup(cfg, output)`.
 
 Signatures follow `registry.IndicatorSeriesSpec`, so `parse_config` takes two arguments and `warmup` takes `(cfg, output)`, even though `extend_data` is unused here (v1 has no MTF, so `timeframe` is `lambda cfg: None`, as ATR's is).
@@ -1320,7 +1320,7 @@ import math
 
 import pytest
 
-from auto_trader.indicators.trendlines import (
+from chartkar.indicators.trendlines import (
     TREND_LINES_OUTPUTS,
     TrendLine,
     parse_trendlines_config,
@@ -1384,11 +1384,11 @@ def test_pierce_ignores_the_wrong_side():
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `cd backend && python3 -m pytest tests/test_trendlines_indicator.py -v`
-Expected: FAIL, `ModuleNotFoundError: auto_trader.indicators.trendlines`.
+Expected: FAIL, `ModuleNotFoundError: chartkar.indicators.trendlines`.
 
 - [ ] **Step 3: Write the port**
 
-Create `backend/auto_trader/indicators/trendlines.py`. Everything except
+Create `backend/chartkar/indicators/trendlines.py`. Everything except
 `compute_trendlines` is given below in full. `compute_trendlines` is a
 **line-by-line transliteration** of `computeTrendlines` from Task 3, which is
 shown in full there: same loop order, same branch order, same arithmetic order.
@@ -1415,8 +1415,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.core import atr_series  # NOT .atr — sr_levels.py uses this one
+from chartkar.core.models import Candle
+from chartkar.indicators.core import atr_series  # NOT .atr — sr_levels.py uses this one
 
 TL_ATR_LEN = 14
 MAX_PAIR_PIVOTS = 20
@@ -1584,8 +1584,8 @@ as the transliteration described above. Two Python-specific notes:
 - `atr_series(candles, TL_ATR_LEN)` returns `None` where the TS returns `null`; keep the same `is None` guards in the same places.
 - Where the TS does `.sort(rankLines)`, use `sorted(..., key=rank_key)`. `rank_key` is a total order, so Python's stable sort and the TS comparator cannot disagree.
 
-Then add to `backend/auto_trader/indicators/registry.py`: the import
-`from auto_trader.indicators import trendlines as _tl` beside the others, and
+Then add to `backend/chartkar/indicators/registry.py`: the import
+`from chartkar.indicators import trendlines as _tl` beside the others, and
 
 ```python
     "TRENDLINES": IndicatorSeriesSpec(
@@ -1597,8 +1597,8 @@ Then add to `backend/auto_trader/indicators/registry.py`: the import
     ),
 ```
 
-Then add to `backend/auto_trader/indicators/registry.py`: the import
-`from auto_trader.indicators import trendlines as _tl` beside the others, and
+Then add to `backend/chartkar/indicators/registry.py`: the import
+`from chartkar.indicators import trendlines as _tl` beside the others, and
 
 ```python
     "TRENDLINES": IndicatorSeriesSpec(
@@ -1618,7 +1618,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/indicators/trendlines.py backend/auto_trader/indicators/registry.py backend/tests/test_trendlines_indicator.py
+git add backend/chartkar/indicators/trendlines.py backend/chartkar/indicators/registry.py backend/tests/test_trendlines_indicator.py
 git commit -m "feat(trendlines): Python port and registry entry"
 ```
 
@@ -1694,7 +1694,7 @@ Add to `backend/tests/test_indicator_parity.py`, following `test_fvg` exactly:
 
 ```python
 def test_trendlines(golden):
-    from auto_trader.indicators.trendlines import TrendlinesConfig, trendlines_series
+    from chartkar.indicators.trendlines import TrendlinesConfig, trendlines_series
 
     candles, _, series = golden
     cfg = TrendlinesConfig(

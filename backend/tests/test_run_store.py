@@ -2,7 +2,7 @@
 
 import asyncio
 
-from auto_trader.core.run_store import RunStore
+from chartkar.core.run_store import RunStore
 
 
 def _rec(i, epic="EURUSD"):

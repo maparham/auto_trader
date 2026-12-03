@@ -178,7 +178,7 @@ describe("dropTarget", () => {
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/lib/tabDrag.test.ts`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/lib/tabDrag.test.ts`
 Expected: FAIL — cannot resolve `./tabDrag`.
 
 - [ ] **Step 3: Implement `tabDrag.ts`**
@@ -324,13 +324,13 @@ export function dropTarget(
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/lib/tabDrag.test.ts`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/lib/tabDrag.test.ts`
 Expected: PASS, all tests green.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
+cd /Users/mahmoudparham/projects/chartkar
 git add frontend/src/lib/tabDrag.ts frontend/src/lib/tabDrag.test.ts
 git commit -m "feat(tab-drag): pure geometry for slide-apart reorder preview"
 ```
@@ -553,12 +553,12 @@ Replace lines 310–322 (the drag block: `.tab.dragging`, `.tab.drop-before::bef
 
 - [ ] **Step 3: Type-check and unit tests**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx tsc -b && npm run test:unit`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx tsc -b && npm run test:unit`
 Expected: no type errors; all unit tests pass.
 
 - [ ] **Step 4: Run the existing e2e regression**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx playwright test e2e/tab-reorder.spec.ts e2e/merge-tabs.spec.ts`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx playwright test e2e/tab-reorder.spec.ts e2e/merge-tabs.spec.ts`
 Expected: PASS. These cover: drop on left/right halves reorders correctly (including past-the-last-tab), order persists across reload, chip-center drop merges, drag-onto-chart merges, and no stranded `.dragging` chip after a merge-away gesture.
 
 If the reorder test fails on drop position: check that `dropTarget`'s insertion slots match the old before/after semantics — left half of chip i → slot i, right half → slot i+1 — for the chip widths in play (they do by midpoint math when the cursor is inside a chip).
@@ -566,7 +566,7 @@ If the reorder test fails on drop position: check that `dropTarget`'s insertion 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
+cd /Users/mahmoudparham/projects/chartkar
 git add frontend/src/TabBar.tsx frontend/src/App.css
 git commit -m "feat(tab-drag): slide-apart gap preview replaces the 2px drop line"
 ```
@@ -767,16 +767,16 @@ Note: if the native drag does not start under manual mouse control, increase the
 
 - [ ] **Step 4: Type-check, unit, and e2e**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx tsc -b && npm run test:unit`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx tsc -b && npm run test:unit`
 Expected: clean.
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx playwright test e2e/tab-reorder.spec.ts e2e/merge-tabs.spec.ts`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx playwright test e2e/tab-reorder.spec.ts e2e/merge-tabs.spec.ts`
 Expected: PASS — the two pre-existing suites plus the new floating-chip test.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
+cd /Users/mahmoudparham/projects/chartkar
 git add frontend/src/TabBar.tsx frontend/src/App.css frontend/e2e/tab-reorder.spec.ts
 git commit -m "feat(tab-drag): floating drag chip replaces the native ghost"
 ```

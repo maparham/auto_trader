@@ -7,8 +7,8 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from auto_trader.core.alert_chart import render_alert_chart
-from auto_trader.core.models import Candle
+from chartkar.core.alert_chart import render_alert_chart
+from chartkar.core.models import Candle
 
 _T0 = datetime(2026, 9, 1, 12, 0, tzinfo=timezone.utc)
 
@@ -72,8 +72,8 @@ def test_precision_out_of_band_is_clamped():
 
 def test_render_without_level_line():
     from datetime import datetime, timedelta, timezone
-    from auto_trader.core.alert_chart import render_alert_chart
-    from auto_trader.core.models import Candle
+    from chartkar.core.alert_chart import render_alert_chart
+    from chartkar.core.models import Candle
     t0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
     bars = [Candle(t0 + timedelta(minutes=i), 1, 2, 0.5, 1.5) for i in range(10)]
     assert render_alert_chart(bars, None, 1.5, 2, "t")[:4] == b"\x89PNG"

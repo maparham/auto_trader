@@ -97,7 +97,7 @@ token and stores nothing server-side; it is safe to call twice. Its real job
 is to be the authoritative start-of-session record.
 
 Auditing every impersonated request would drown the log, because the app
-polls. A small in-process auditor on the `auto_trader.impersonation` logger
+polls. A small in-process auditor on the `chartkar.impersonation` logger
 emits:
 
 - `impersonation start: admin=<id> target=<id>` at INFO, from the endpoint
@@ -113,7 +113,7 @@ panel is the convenient view.
 
 ## Frontend
 
-The target id lives in `sessionStorage` under `auto-trader.impersonateUserId`.
+The target id lives in `sessionStorage` under `chartkar.impersonateUserId`.
 Per-tab, dies with the tab. Not localStorage: an impersonation that outlives
 the tab, or leaks into another window, is the failure mode worth engineering
 against.
@@ -121,7 +121,7 @@ against.
 ### Entering
 
 From a Users panel row, behind a confirm dialog: `POST
-/api/admin/impersonate`, then wipe every `auto-trader.*` localStorage key, set
+/api/admin/impersonate`, then wipe every `chartkar.*` localStorage key, set
 the session flag, hard-reload to `/`.
 
 The reload is deliberate. Re-plumbing a live app's dialers, caches and
@@ -157,7 +157,7 @@ so plainly.
 
 ### Exiting
 
-Clear the flag, wipe `auto-trader.*` again (the target's workspace is sitting
+Clear the flag, wipe `chartkar.*` again (the target's workspace is sitting
 in it), reload to `/admin`.
 
 ## Testing
@@ -181,7 +181,7 @@ Frontend, affected files only (never the full suite):
   (extends `http.apiFetch.test.ts`)
 - the shared WS URL builder carries `impersonate=`
 - persist mirroring is suppressed while impersonating
-- enter and exit each wipe `auto-trader.*` and set or clear the flag, using
+- enter and exit each wipe `chartkar.*` and set or clear the flag, using
   `installMemStorage`
 - the banner renders the target and its Exit clears the flag
 

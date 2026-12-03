@@ -8,7 +8,7 @@ import asyncio
 
 import pytest
 
-from auto_trader.core.broker_health import (
+from chartkar.core.broker_health import (
     BrokerHealth,
     BrokerTimeout,
     BrokerUnavailable,
@@ -253,7 +253,7 @@ async def _hang():
 
 
 def test_timeout_within_budget_is_the_brokers_fault() -> None:
-    from auto_trader.core.broker_health import CAUSE_BROKER
+    from chartkar.core.broker_health import CAUSE_BROKER
 
     hb = BrokerHealth(fail_threshold=1, call_timeout=0.01, clock=_stepping_clock([0.0, 0.01]))
 
@@ -272,7 +272,7 @@ def test_timeout_within_budget_is_the_brokers_fault() -> None:
 def test_timeout_firing_far_past_budget_is_a_server_stall() -> None:
     """A timer that fires long after its budget means our event loop could not
     run (e.g. the box swapping), not that the broker was slow."""
-    from auto_trader.core.broker_health import CAUSE_SERVER
+    from chartkar.core.broker_health import CAUSE_SERVER
 
     hb = BrokerHealth(fail_threshold=1, call_timeout=0.01, clock=_stepping_clock([0.0, 40.0]))
 
@@ -290,7 +290,7 @@ def test_timeout_firing_far_past_budget_is_a_server_stall() -> None:
 def test_failure_cause_reads_exceptions_and_http_headers() -> None:
     from fastapi import HTTPException
 
-    from auto_trader.core.broker_health import BrokerDown, failure_cause
+    from chartkar.core.broker_health import BrokerDown, failure_cause
 
     assert failure_cause(BrokerDown("x")) == "broker"
     assert failure_cause(BrokerTimeout("k", "server")) == "server"
@@ -299,8 +299,8 @@ def test_failure_cause_reads_exceptions_and_http_headers() -> None:
 
 
 def test_logged_out_broker_sends_its_message_bare() -> None:
-    from auto_trader.api.deps import broker_down_http
-    from auto_trader.core.broker_health import BrokerDown, BrokerLoggedOut
+    from chartkar.api.deps import broker_down_http
+    from chartkar.core.broker_health import BrokerDown, BrokerLoggedOut
 
     e = broker_down_http("account summary failed", BrokerLoggedOut("Log in again."))
     assert e.status_code == 503 and e.detail == "Log in again."
@@ -339,7 +339,7 @@ async def _scenario_status_unknown_then_ok_then_down():
 
 
 async def _scenario_status_blocked_reads_down_without_tripping_breaker():
-    from auto_trader.core.broker_health import BrokerBlocked
+    from chartkar.core.broker_health import BrokerBlocked
 
     health = BrokerHealth()
 

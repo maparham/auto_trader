@@ -2,8 +2,8 @@ import pytest
 from fastapi import FastAPI, HTTPException, Request
 from starlette.responses import JSONResponse
 
-from auto_trader.api import mcp_server
-from auto_trader.api.guard import API_TOKEN_ENV
+from chartkar.api import mcp_server
+from chartkar.api.guard import API_TOKEN_ENV
 
 
 @pytest.fixture(autouse=True)

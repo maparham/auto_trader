@@ -15,8 +15,8 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 
-from auto_trader.config import IGSettings, MT5MCPSettings, Settings, settings
-from auto_trader.brokers.registry import BrokerRegistry, build_registry
+from chartkar.config import IGSettings, MT5MCPSettings, Settings, settings
+from chartkar.brokers.registry import BrokerRegistry, build_registry
 
 
 @pytest.fixture(autouse=True)
@@ -190,7 +190,7 @@ def test_broker_query_resolves_empty_to_default(monkeypatch) -> None:
     dev mode (no CLERK_JWKS_URL) short-circuits request_is_admin to True."""
     from types import SimpleNamespace
 
-    from auto_trader.api import deps
+    from chartkar.api import deps
 
     req = SimpleNamespace(state=SimpleNamespace())
     monkeypatch.setattr(settings, "api_key", "", raising=False)

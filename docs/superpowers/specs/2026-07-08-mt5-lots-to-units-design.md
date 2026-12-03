@@ -57,7 +57,7 @@ divides to lots on submit) — no separate order-ticket work needed for correctn
 
 ## Components
 
-All changes are in `backend/auto_trader/brokers/mt5.py`.
+All changes are in `backend/chartkar/brokers/mt5.py`.
 
 ### 1. `MT5Broker._contract_size(symbol) -> float`
 

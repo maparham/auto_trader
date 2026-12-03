@@ -18,12 +18,12 @@ import respx
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
-import auto_trader.strategy.loader as loader
-from auto_trader.api import deps
-from auto_trader.api.app import app
-from auto_trader.brokers.base import MarketDataBroker
-from auto_trader.brokers.registry import BrokerRegistry
-from auto_trader.core.models import Candle
+import chartkar.strategy.loader as loader
+from chartkar.api import deps
+from chartkar.api.app import app
+from chartkar.brokers.base import MarketDataBroker
+from chartkar.brokers.registry import BrokerRegistry
+from chartkar.core.models import Candle
 
 from test_api_backtest_sweep import run_sweep_via_jobs
 

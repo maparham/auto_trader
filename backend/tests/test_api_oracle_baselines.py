@@ -7,8 +7,8 @@ Coded-route fixtures mirror tests/test_api_backtest_baselines.py."""
 import pytest
 from fastapi.testclient import TestClient
 
-import auto_trader.strategy.loader as loader
-from auto_trader.api.app import app
+import chartkar.strategy.loader as loader
+from chartkar.api.app import app
 
 client = TestClient(app)
 

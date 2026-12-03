@@ -449,7 +449,7 @@ git commit -m "feat(layout): live indicator mirroring for Sync indicators tabs"
 
 - [ ] **Step 1: Run the app and verify live**
 
-`cd frontend && npm run dev` (and the backend if not running: `cd backend && uvicorn auto_trader.api.app:app --port 8000` — check README for the exact command). Open http://localhost:5173, pick a 2-row layout, enable "Sync indicators" in the layout dropdown (□ menu), then verify:
+`cd frontend && npm run dev` (and the backend if not running: `cd backend && uvicorn chartkar.api.app:app --port 8000` — check README for the exact command). Open http://localhost:5173, pick a 2-row layout, enable "Sync indicators" in the layout dropdown (□ menu), then verify:
 1. Toggle-on replaced the second cell's indicators with the focused cell's (same set).
 2. Adding an EMA in either cell makes it appear in both; editing its length in cell A updates cell B; legend ✕ in B removes it from A.
 3. Add an AVWAP, click to place its anchor — the curve appears in both cells; drag the anchor — both follow.

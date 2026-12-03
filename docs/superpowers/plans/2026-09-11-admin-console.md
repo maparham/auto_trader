@@ -30,9 +30,9 @@
 ### Task 1: Admin gate and `/api/admin/whoami`
 
 **Files:**
-- Modify: `backend/auto_trader/api/deps.py` (add `require_admin_console` next to `require_admin`)
-- Create: `backend/auto_trader/api/routers/admin.py`
-- Modify: `backend/auto_trader/api/app.py` (import + include the router)
+- Modify: `backend/chartkar/api/deps.py` (add `require_admin_console` next to `require_admin`)
+- Create: `backend/chartkar/api/routers/admin.py`
+- Modify: `backend/chartkar/api/app.py` (import + include the router)
 - Test: `backend/tests/test_api_admin_console.py` (new)
 
 **Interfaces:**
@@ -48,8 +48,8 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from auto_trader.api import auth
-from auto_trader.api.app import app
+from chartkar.api import auth
+from chartkar.api.app import app
 from tests import clerk_fake
 
 
@@ -128,7 +128,7 @@ def require_admin_console(request: Request) -> None:
         raise HTTPException(403, "admin access required")
 ```
 
-- [ ] **Step 4: Create `backend/auto_trader/api/routers/admin.py`**
+- [ ] **Step 4: Create `backend/chartkar/api/routers/admin.py`**
 
 ```python
 """Read-only admin console API (/api/admin/*).
@@ -165,7 +165,7 @@ async def whoami(request: Request) -> dict:
 
 - [ ] **Step 5: Stamp the verified claims on the request**
 
-`whoami` needs the `email` claim. Check `backend/auto_trader/api/auth.py` around the middleware (near where it sets `request.state.is_admin`): if it does not already stamp the claims, add `request.state.claims = claims` immediately next to the `is_admin` assignment on the hosted path, and `request.state.claims = {}` on the dev path. Do not change any other behavior in that function.
+`whoami` needs the `email` claim. Check `backend/chartkar/api/auth.py` around the middleware (near where it sets `request.state.is_admin`): if it does not already stamp the claims, add `request.state.claims = claims` immediately next to the `is_admin` assignment on the hosted path, and `request.state.claims = {}` on the dev path. Do not change any other behavior in that function.
 
 - [ ] **Step 6: Mount the router in `app.py`**
 
@@ -184,8 +184,8 @@ Expected: PASS.
 - [ ] **Step 9: Commit**
 
 ```bash
-git add backend/auto_trader/api/deps.py backend/auto_trader/api/routers/admin.py \
-  backend/auto_trader/api/app.py backend/auto_trader/api/auth.py \
+git add backend/chartkar/api/deps.py backend/chartkar/api/routers/admin.py \
+  backend/chartkar/api/app.py backend/chartkar/api/auth.py \
   backend/tests/test_api_admin_console.py
 git commit -m "feat(admin): gate /api/admin and serve whoami"
 ```
@@ -195,9 +195,9 @@ git commit -m "feat(admin): gate /api/admin and serve whoami"
 ### Task 2: Log ring buffer and `/api/admin/logs`
 
 **Files:**
-- Create: `backend/auto_trader/core/log_buffer.py`
-- Modify: `backend/auto_trader/api/app.py` (`_configure_logging` installs the handler)
-- Modify: `backend/auto_trader/api/routers/admin.py` (add the route)
+- Create: `backend/chartkar/core/log_buffer.py`
+- Modify: `backend/chartkar/api/app.py` (`_configure_logging` installs the handler)
+- Modify: `backend/chartkar/api/routers/admin.py` (add the route)
 - Test: `backend/tests/test_log_buffer.py` (new)
 - Test: `backend/tests/test_api_admin_console.py` (add the logs cases)
 
@@ -213,10 +213,10 @@ from __future__ import annotations
 
 import logging
 
-from auto_trader.core.log_buffer import LogRingBuffer
+from chartkar.core.log_buffer import LogRingBuffer
 
 
-def _emit(buf: LogRingBuffer, level: int, msg: str, name: str = "auto_trader.test") -> None:
+def _emit(buf: LogRingBuffer, level: int, msg: str, name: str = "chartkar.test") -> None:
     rec = logging.LogRecord(name, level, __file__, 1, msg, None, None)
     buf.handler().handle(rec)
 
@@ -231,11 +231,11 @@ def test_records_newest_first():
 
 def test_record_shape():
     buf = LogRingBuffer(capacity=10)
-    _emit(buf, logging.WARNING, "careful", name="auto_trader.alerts")
+    _emit(buf, logging.WARNING, "careful", name="chartkar.alerts")
     rec = buf.records()[0]
     assert set(rec) == {"time", "level", "logger", "message"}
     assert rec["level"] == "WARNING"
-    assert rec["logger"] == "auto_trader.alerts"
+    assert rec["logger"] == "chartkar.alerts"
     assert isinstance(rec["time"], int) and rec["time"] > 1_000_000_000_000
 
 
@@ -268,7 +268,7 @@ def test_exception_text_is_appended():
         import sys
 
         rec = logging.LogRecord(
-            "auto_trader.test", logging.ERROR, __file__, 1, "failed", None, sys.exc_info()
+            "chartkar.test", logging.ERROR, __file__, 1, "failed", None, sys.exc_info()
         )
         buf.handler().handle(rec)
     assert "kaboom" in buf.records()[0]["message"]
@@ -284,9 +284,9 @@ def test_handler_never_raises():
 - [ ] **Step 2: Run to verify failure**
 
 Run: `cd backend && python3 -m pytest tests/test_log_buffer.py -q`
-Expected: FAIL with `ModuleNotFoundError: auto_trader.core.log_buffer`.
+Expected: FAIL with `ModuleNotFoundError: chartkar.core.log_buffer`.
 
-- [ ] **Step 3: Implement `backend/auto_trader/core/log_buffer.py`**
+- [ ] **Step 3: Implement `backend/chartkar/core/log_buffer.py`**
 
 ```python
 """In-process ring buffer of recent log records, for the admin console.
@@ -368,7 +368,7 @@ LOG_BUFFER = LogRingBuffer()
 
 def install() -> None:
     """Attach the buffer to the app and uvicorn loggers. Idempotent."""
-    for name in ("auto_trader", "uvicorn", "uvicorn.error", "uvicorn.access"):
+    for name in ("chartkar", "uvicorn", "uvicorn.error", "uvicorn.access"):
         logger = logging.getLogger(name)
         if LOG_BUFFER.handler() not in logger.handlers:
             logger.addHandler(LOG_BUFFER.handler())
@@ -381,22 +381,22 @@ Expected: PASS (7 tests).
 
 - [ ] **Step 5: Install the handler at startup**
 
-In `backend/auto_trader/api/app.py`, inside `_configure_logging()`, at the very end of the function add:
+In `backend/chartkar/api/app.py`, inside `_configure_logging()`, at the very end of the function add:
 
 ```python
     # Feed the admin console's Logs panel. Installed last so it sees records
     # only after the redaction filter is attached to the upstream handlers.
-    from auto_trader.core.log_buffer import install as install_log_buffer
+    from chartkar.core.log_buffer import install as install_log_buffer
 
     install_log_buffer()
 ```
 
-- [ ] **Step 6: Add the route** to `backend/auto_trader/api/routers/admin.py`:
+- [ ] **Step 6: Add the route** to `backend/chartkar/api/routers/admin.py`:
 
 ```python
 from fastapi import Query
 
-from auto_trader.core.log_buffer import LOG_BUFFER
+from chartkar.core.log_buffer import LOG_BUFFER
 
 
 @router.get("/logs")
@@ -418,7 +418,7 @@ async def logs(
 def test_logs_returns_recent_records(client, admin_headers):
     import logging
 
-    logging.getLogger("auto_trader.admin_test").warning("hello-admin-console")
+    logging.getLogger("chartkar.admin_test").warning("hello-admin-console")
     body = client.get("/api/admin/logs", headers=admin_headers).json()
     assert body["capacity"] >= 1
     assert any(r["message"] == "hello-admin-console" for r in body["records"])
@@ -427,7 +427,7 @@ def test_logs_returns_recent_records(client, admin_headers):
 def test_logs_level_filter(client, admin_headers):
     import logging
 
-    logging.getLogger("auto_trader.admin_test").info("quiet-line-xyz")
+    logging.getLogger("chartkar.admin_test").info("quiet-line-xyz")
     body = client.get("/api/admin/logs?level=ERROR", headers=admin_headers).json()
     assert all(r["level"] in ("ERROR", "CRITICAL") for r in body["records"])
 ```
@@ -440,8 +440,8 @@ Expected: PASS.
 - [ ] **Step 9: Commit**
 
 ```bash
-git add backend/auto_trader/core/log_buffer.py backend/auto_trader/api/app.py \
-  backend/auto_trader/api/routers/admin.py backend/tests/test_log_buffer.py \
+git add backend/chartkar/core/log_buffer.py backend/chartkar/api/app.py \
+  backend/chartkar/api/routers/admin.py backend/tests/test_log_buffer.py \
   backend/tests/test_api_admin_console.py
 git commit -m "feat(admin): in-process log ring buffer behind /api/admin/logs"
 ```
@@ -451,14 +451,14 @@ git commit -m "feat(admin): in-process log ring buffer behind /api/admin/logs"
 ### Task 3: `/api/admin/health`
 
 **Files:**
-- Create: `backend/auto_trader/core/admin_health.py`
-- Modify: `backend/auto_trader/core/alert_engine.py` (add a public `feeds_status()`)
-- Modify: `backend/auto_trader/api/routers/admin.py` (add the route)
+- Create: `backend/chartkar/core/admin_health.py`
+- Modify: `backend/chartkar/core/alert_engine.py` (add a public `feeds_status()`)
+- Modify: `backend/chartkar/api/routers/admin.py` (add the route)
 - Test: `backend/tests/test_admin_health.py` (new)
 - Test: `backend/tests/test_api_admin_console.py` (add the health case)
 
 **Interfaces:**
-- Consumes: `api.activity.idle_seconds()`, `api.auth.auth_enabled()`, `api.deps._registry` (a `BrokerRegistry` with `describe(include_restricted=True)`, `default_data_id()`), `core.alert_engine.ALERT_ENGINE`, `auto_trader.config.settings` (`state_db_path`, `runs_db_path`, `sweeps_db_path`, `wfo_db_path`, `cost_profiles_db_path`, `alerts_db_path`, `patterns_db_path`, `candle_db_path`, `tick_db_path`).
+- Consumes: `api.activity.idle_seconds()`, `api.auth.auth_enabled()`, `api.deps._registry` (a `BrokerRegistry` with `describe(include_restricted=True)`, `default_data_id()`), `core.alert_engine.ALERT_ENGINE`, `chartkar.config.settings` (`state_db_path`, `runs_db_path`, `sweeps_db_path`, `wfo_db_path`, `cost_profiles_db_path`, `alerts_db_path`, `patterns_db_path`, `candle_db_path`, `tick_db_path`).
 - Produces: `core.admin_health.collect_health() -> dict` with keys `process`, `idleSeconds`, `feeds`, `alerts`, `brokers`, `databases`, `disk`, `snapshot`; `AlertEngine.feeds_status() -> list[dict]` where each row is `{"broker": str, "epic": str, "running": bool, "alerts": int}`; `GET /api/admin/health -> collect_health()`.
 
 - [ ] **Step 1: Write the failing test** in `backend/tests/test_admin_health.py`:
@@ -471,8 +471,8 @@ import asyncio
 
 import pytest
 
-from auto_trader.core import admin_health
-from auto_trader.core.alert_engine import AlertEngine
+from chartkar.core import admin_health
+from chartkar.core.alert_engine import AlertEngine
 
 
 def test_shape_has_every_section():
@@ -533,11 +533,11 @@ def test_feeds_status_marks_running_task():
 - [ ] **Step 2: Run to verify failure**
 
 Run: `cd backend && python3 -m pytest tests/test_admin_health.py -q`
-Expected: FAIL with `ModuleNotFoundError: auto_trader.core.admin_health`.
+Expected: FAIL with `ModuleNotFoundError: chartkar.core.admin_health`.
 
 - [ ] **Step 3: Add `feeds_status()` to `AlertEngine`**
 
-In `backend/auto_trader/core/alert_engine.py`, next to the existing `feeds_needed()` method:
+In `backend/chartkar/core/alert_engine.py`, next to the existing `feeds_needed()` method:
 
 ```python
     def feeds_status(self) -> list[dict]:
@@ -558,7 +558,7 @@ In `backend/auto_trader/core/alert_engine.py`, next to the existing `feeds_neede
         return rows
 ```
 
-- [ ] **Step 4: Implement `backend/auto_trader/core/admin_health.py`**
+- [ ] **Step 4: Implement `backend/chartkar/core/admin_health.py`**
 
 ```python
 """System-health snapshot for the admin console.
@@ -575,7 +575,7 @@ import shutil
 import time
 from typing import Callable
 
-from auto_trader.config import settings
+from chartkar.config import settings
 
 _STARTED = time.time()
 
@@ -595,7 +595,7 @@ def _DB_PATHS() -> dict[str, str]:
 
 
 def _process() -> dict:
-    from auto_trader.api.auth import auth_enabled
+    from chartkar.api.auth import auth_enabled
 
     return {
         "uptimeSeconds": round(time.time() - _STARTED, 1),
@@ -605,27 +605,27 @@ def _process() -> dict:
 
 
 def _idle_seconds() -> float:
-    from auto_trader.api import activity
+    from chartkar.api import activity
 
     return round(activity.idle_seconds(), 1)
 
 
 def _feeds() -> list[dict]:
-    from auto_trader.core.alert_engine import ALERT_ENGINE
+    from chartkar.core.alert_engine import ALERT_ENGINE
 
     return ALERT_ENGINE.feeds_status()
 
 
 def _alerts() -> dict:
-    from auto_trader.core.alert_engine import ALERT_ENGINE
+    from chartkar.core.alert_engine import ALERT_ENGINE
 
     rows = ALERT_ENGINE.feeds_status()
     return {"armed": sum(r["alerts"] for r in rows), "feeds": len(rows)}
 
 
 def _brokers() -> dict:
-    from auto_trader.api import deps
-    from auto_trader.brokers.registry import RESTRICTED_BROKER_IDS
+    from chartkar.api import deps
+    from chartkar.brokers.registry import RESTRICTED_BROKER_IDS
 
     reg = deps._registry
     if reg is None:
@@ -688,10 +688,10 @@ def collect_health() -> dict:
 
 Note on the monkeypatch seams: `collect_health` calls the module-level `_databases` by name at call time, so `monkeypatch.setattr(admin_health, "_databases", ...)` works only if `_safe` receives the current attribute. Write `collect_health` exactly as above (it looks the name up when the dict literal is built, which happens per call), and `_databases` must read `_DB_PATHS()` through the module global for the same reason.
 
-- [ ] **Step 5: Add the route** to `backend/auto_trader/api/routers/admin.py`:
+- [ ] **Step 5: Add the route** to `backend/chartkar/api/routers/admin.py`:
 
 ```python
-from auto_trader.core.admin_health import collect_health
+from chartkar.core.admin_health import collect_health
 
 
 @router.get("/health")
@@ -722,8 +722,8 @@ Expected: PASS.
 - [ ] **Step 9: Commit**
 
 ```bash
-git add backend/auto_trader/core/admin_health.py backend/auto_trader/core/alert_engine.py \
-  backend/auto_trader/api/routers/admin.py backend/tests/test_admin_health.py \
+git add backend/chartkar/core/admin_health.py backend/chartkar/core/alert_engine.py \
+  backend/chartkar/api/routers/admin.py backend/tests/test_admin_health.py \
   backend/tests/test_api_admin_console.py
 git commit -m "feat(admin): system health endpoint"
 ```
@@ -733,13 +733,13 @@ git commit -m "feat(admin): system health endpoint"
 ### Task 4: `/api/admin/usage`
 
 **Files:**
-- Create: `backend/auto_trader/core/admin_usage.py`
-- Modify: `backend/auto_trader/api/routers/admin.py` (add the route)
+- Create: `backend/chartkar/core/admin_usage.py`
+- Modify: `backend/chartkar/api/routers/admin.py` (add the route)
 - Test: `backend/tests/test_admin_usage.py` (new)
 - Test: `backend/tests/test_api_admin_console.py` (add the usage case)
 
 **Interfaces:**
-- Consumes: `auto_trader.config.settings` db paths (same set as Task 3).
+- Consumes: `chartkar.config.settings` db paths (same set as Task 3).
 - Produces: `core.admin_usage.collect_usage() -> list[dict]`, one row per `user_id`:
   `{"userId": str, "stateRows": int, "stateBytes": int, "runs": int, "sweeps": int, "wfo": int, "alerts": int, "triggered": int, "costProfiles": int, "patternPresets": int, "lastSeen": int | None}`;
   `GET /api/admin/usage -> {"users": [...]}` sorted by `lastSeen` descending, then `userId`.
@@ -756,7 +756,7 @@ import sqlite3
 
 import pytest
 
-from auto_trader.core import admin_usage
+from chartkar.core import admin_usage
 
 
 def _seed(path, ddl: str, rows: list[tuple], insert: str) -> None:
@@ -846,15 +846,15 @@ def test_missing_table_is_empty_not_an_error(tmp_path, monkeypatch):
 - [ ] **Step 2: Run to verify failure**
 
 Run: `cd backend && python3 -m pytest tests/test_admin_usage.py -q`
-Expected: FAIL with `ModuleNotFoundError: auto_trader.core.admin_usage`.
+Expected: FAIL with `ModuleNotFoundError: chartkar.core.admin_usage`.
 
-- [ ] **Step 3: Implement `backend/auto_trader/core/admin_usage.py`**
+- [ ] **Step 3: Implement `backend/chartkar/core/admin_usage.py`**
 
 ```python
 """Cross-user usage counts for the admin console.
 
 THIS MODULE IS THE ONLY PLACE that queries the user-partitioned tables without
-a user filter. Import it from auto_trader/api/routers/admin.py and from nowhere
+a user filter. Import it from chartkar/api/routers/admin.py and from nowhere
 else: every other caller must stay user-scoped through its store module.
 
 It returns COUNTS AND SIZES ONLY. No key names, no values, no alert params, no
@@ -867,7 +867,7 @@ import os
 import sqlite3
 from dataclasses import dataclass
 
-from auto_trader.config import settings
+from chartkar.config import settings
 
 
 @dataclass(frozen=True)
@@ -963,17 +963,17 @@ Expected: PASS (6 tests).
 Run:
 ```bash
 cd backend && python3 -c "
-from auto_trader.core import admin_usage
+from chartkar.core import admin_usage
 for s in admin_usage._SOURCES: print(s.path, s.table, s.time_col, s.size_col)
 print(admin_usage.collect_usage())
 "
 ```
 Expected: no exception, and a row for `dev` with non-zero counts if the local dbs have data. Any source whose counts are unexpectedly zero means a wrong table/column name: fix `_sources()`.
 
-- [ ] **Step 6: Add the route** to `backend/auto_trader/api/routers/admin.py`:
+- [ ] **Step 6: Add the route** to `backend/chartkar/api/routers/admin.py`:
 
 ```python
-from auto_trader.core.admin_usage import collect_usage
+from chartkar.core.admin_usage import collect_usage
 
 
 @router.get("/usage")
@@ -1000,7 +1000,7 @@ Expected: PASS.
 - [ ] **Step 9: Commit**
 
 ```bash
-git add backend/auto_trader/core/admin_usage.py backend/auto_trader/api/routers/admin.py \
+git add backend/chartkar/core/admin_usage.py backend/chartkar/api/routers/admin.py \
   backend/tests/test_admin_usage.py backend/tests/test_api_admin_console.py
 git commit -m "feat(admin): per-user usage counts endpoint"
 ```
@@ -1010,8 +1010,8 @@ git commit -m "feat(admin): per-user usage counts endpoint"
 ### Task 5: Clerk user list and `/api/admin/users`
 
 **Files:**
-- Create: `backend/auto_trader/core/clerk_admin.py`
-- Modify: `backend/auto_trader/api/routers/admin.py` (add the route)
+- Create: `backend/chartkar/core/clerk_admin.py`
+- Modify: `backend/chartkar/api/routers/admin.py` (add the route)
 - Test: `backend/tests/test_clerk_admin.py` (new)
 - Test: `backend/tests/test_api_admin_console.py` (add the users cases)
 
@@ -1044,7 +1044,7 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from auto_trader.core import clerk_admin
+from chartkar.core import clerk_admin
 
 RAW = {
     "id": "user_abc",
@@ -1150,9 +1150,9 @@ If `pytest.mark.anyio` is not configured in this repo, check how other async tes
 - [ ] **Step 3: Run to verify failure**
 
 Run: `cd backend && python3 -m pytest tests/test_clerk_admin.py -q`
-Expected: FAIL with `ModuleNotFoundError: auto_trader.core.clerk_admin`.
+Expected: FAIL with `ModuleNotFoundError: chartkar.core.clerk_admin`.
 
-- [ ] **Step 4: Implement `backend/auto_trader/core/clerk_admin.py`**
+- [ ] **Step 4: Implement `backend/chartkar/core/clerk_admin.py`**
 
 ```python
 """Read-only Clerk Backend API client for the admin console's Users panel.
@@ -1276,10 +1276,10 @@ async def list_users(limit: int = 50, offset: int = 0, query: str = "") -> dict:
 Run: `cd backend && python3 -m pytest tests/test_clerk_admin.py -q`
 Expected: PASS.
 
-- [ ] **Step 6: Add the route** to `backend/auto_trader/api/routers/admin.py`:
+- [ ] **Step 6: Add the route** to `backend/chartkar/api/routers/admin.py`:
 
 ```python
-from auto_trader.core import clerk_admin
+from chartkar.core import clerk_admin
 
 
 @router.get("/users")
@@ -1297,7 +1297,7 @@ async def users(
 
 ```python
 def test_users_unconfigured_is_200_not_500(client, admin_headers, monkeypatch):
-    from auto_trader.core import clerk_admin
+    from chartkar.core import clerk_admin
 
     monkeypatch.delenv(clerk_admin.SECRET_ENV, raising=False)
     r = client.get("/api/admin/users", headers=admin_headers)
@@ -1313,7 +1313,7 @@ Expected: PASS, all of it, including every parametrized gate case from Task 1.
 - [ ] **Step 9: Commit**
 
 ```bash
-git add backend/auto_trader/core/clerk_admin.py backend/auto_trader/api/routers/admin.py \
+git add backend/chartkar/core/clerk_admin.py backend/chartkar/api/routers/admin.py \
   backend/tests/test_clerk_admin.py backend/tests/test_api_admin_console.py
 git commit -m "feat(admin): Clerk user list endpoint"
 ```
@@ -1806,7 +1806,7 @@ Expected: no errors in `src/admin/*` or `src/lib/adminBoot.ts` (judge by per-fil
 
 - [ ] **Step 13: Verify in the running app**
 
-Start the backend (`cd backend && python3 -m uvicorn auto_trader.api.app:app --port 8000`) and the frontend (`cd frontend && npm run dev`), open `http://localhost:5173/admin`, and confirm: all four panels render, Users says "Clerk not configured" in local dev, Health shows real db sizes, Usage shows the `dev` row, Logs shows recent lines. Take note of anything visibly broken and fix before committing.
+Start the backend (`cd backend && python3 -m uvicorn chartkar.api.app:app --port 8000`) and the frontend (`cd frontend && npm run dev`), open `http://localhost:5173/admin`, and confirm: all four panels render, Users says "Clerk not configured" in local dev, Health shows real db sizes, Usage shows the `dev` row, Logs shows recent lines. Take note of anything visibly broken and fix before committing.
 
 - [ ] **Step 14: Commit**
 
@@ -1850,7 +1850,7 @@ Place it immediately after the existing frontend build step, matching the script
 
 - [ ] **Step 3: Document the env var in the script header**
 
-Add `CLERK_SECRET_KEY` to the list of `/etc/auto-trader/demo.env` variables in the script's header comment, with the note: "backend only, powers the admin console Users panel; without it the panel reports Clerk not configured".
+Add `CLERK_SECRET_KEY` to the list of `/etc/chartkar/demo.env` variables in the script's header comment, with the note: "backend only, powers the admin console Users panel; without it the panel reports Clerk not configured".
 
 - [ ] **Step 4: Document the console in `CLAUDE.md`**
 
@@ -1881,7 +1881,7 @@ git commit -m "chore(admin): deploy wiring and docs for the admin console"
 
 - [ ] **Step 6: Deploy and verify (operator step, needs the box)**
 
-1. Add `CLERK_SECRET_KEY=sk_live_...` to `/etc/auto-trader/demo.env` on the Lightsail box and restart `auto-trader-demo`.
+1. Add `CLERK_SECRET_KEY=sk_live_...` to `/etc/chartkar/demo.env` on the Lightsail box and restart `chartkar-demo`.
 2. Run `scripts/deploy-demo.sh`.
 3. Open `https://chartkar.app/admin` signed in as an admin: all four panels populate, Users lists real accounts.
 4. Sign in as a non-admin (or clear `ADMIN_EMAILS` locally in a scratch env) and confirm the denial state, plus `curl -s -o /dev/null -w '%{http_code}' https://api.chartkar.app/api/admin/users` returning 401 unauthenticated.

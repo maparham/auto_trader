@@ -1,4 +1,4 @@
-from auto_trader.core.move_rule import validate_action, target_level, decide, headline, action_sig
+from chartkar.core.move_rule import validate_action, target_level, decide, headline, action_sig
 import pytest
 
 def test_validate_ok_price_and_breakeven():

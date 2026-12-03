@@ -5,8 +5,8 @@ frontend's alignHtfToChart tests (mtf.test.ts)."""
 
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.mtf import align_htf_to_base
+from chartkar.core.models import Candle
+from chartkar.indicators.mtf import align_htf_to_base
 
 H_MS = 3_600_000
 

@@ -8,7 +8,7 @@
 # checks and the test suites are too slow for a hook; run them yourself.
 if git diff --cached --name-only | grep -q '^backend/.*\.py$'; then
   if command -v ruff >/dev/null 2>&1; then
-    ruff check backend/auto_trader backend/scripts || {
+    ruff check backend/chartkar backend/scripts || {
       echo "pre-commit: ruff found problems (use --no-verify to bypass)" >&2
       exit 1
     }

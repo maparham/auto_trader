@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from auto_trader.api.routers.stream import _accum_params
-from auto_trader.core.models import Resolution
+from chartkar.api.routers.stream import _accum_params
+from chartkar.core.models import Resolution
 
 
 def test_accum_params_native_minute():

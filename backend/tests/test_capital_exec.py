@@ -18,9 +18,9 @@ from datetime import datetime, timezone
 
 import httpx
 
-from auto_trader.brokers import _dealing
-from auto_trader.brokers.capital import CapitalComBroker, CapitalExecutionBroker
-from auto_trader.core.models import Order, OrderStatus, OrderType, Side
+from chartkar.brokers import _dealing
+from chartkar.brokers.capital import CapitalComBroker, CapitalExecutionBroker
+from chartkar.core.models import Order, OrderStatus, OrderType, Side
 
 
 def _broker(handler) -> CapitalComBroker:
@@ -35,7 +35,7 @@ def _broker(handler) -> CapitalComBroker:
     b._security_token = "tok-1"
     b._authed_at = datetime.now(timezone.utc)
     b._auth_lock = asyncio.Lock()
-    from auto_trader.brokers.capital import _RateLimiter, _MAX_REQUESTS_PER_SEC
+    from chartkar.brokers.capital import _RateLimiter, _MAX_REQUESTS_PER_SEC
 
     b._rate = _RateLimiter(_MAX_REQUESTS_PER_SEC)
     b._market_cache = {}

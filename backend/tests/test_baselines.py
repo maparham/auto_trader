@@ -1,14 +1,14 @@
 """null_request / hold_request: synthesize baseline variants of an expr
 backtest request. Null keeps everything but the entry signal; Hold strips
 exits, risk, scaling, and the session mask so one position rides per side."""
-from auto_trader.api.baselines import (
+from chartkar.api.baselines import (
     expr_request_from_structured,
     hold_request,
     null_request,
     reversed_request,
     side_request,
 )
-from auto_trader.api.schemas import BacktestRequest, ExprBacktestRequest
+from chartkar.api.schemas import BacktestRequest, ExprBacktestRequest
 
 
 def _req(**over):

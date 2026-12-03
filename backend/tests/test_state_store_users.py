@@ -4,7 +4,7 @@ from __future__ import annotations
 import asyncio
 import sqlite3
 
-from auto_trader.core.state_store import StateStore
+from chartkar.core.state_store import StateStore
 
 
 def test_users_have_disjoint_documents(tmp_path):

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from auto_trader.strategy.loader import (
+from chartkar.strategy.loader import (
     STRATEGIES_DIR,
     StrategyLoadError,
     list_strategies,

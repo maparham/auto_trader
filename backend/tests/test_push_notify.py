@@ -11,10 +11,10 @@ from fastapi.testclient import TestClient
 from py_vapid import Vapid01
 from pywebpush import WebPushException
 
-from auto_trader.api.app import app
-from auto_trader.core import push_notify as push_notify_mod
-from auto_trader.core.alert_store import AlertStore
-from auto_trader.core.push_notify import PUSH
+from chartkar.api.app import app
+from chartkar.core import push_notify as push_notify_mod
+from chartkar.core.alert_store import AlertStore
+from chartkar.core.push_notify import PUSH
 from tests import clerk_fake
 
 client = TestClient(app)
@@ -170,7 +170,7 @@ async def test_notifier_server_error_log_has_no_exc_info_or_full_endpoint(store,
     recorder = _Recorder(raise_exc=WebPushException("server error", response=_FakeResponse(500)))
     monkeypatch.setattr(push_notify_mod, "webpush", recorder)
 
-    with caplog.at_level("WARNING", logger="auto_trader.core.push_notify"):
+    with caplog.at_level("WARNING", logger="chartkar.core.push_notify"):
         await PUSH.notifier("alice", PAYLOAD)
 
     assert caplog.records
@@ -187,7 +187,7 @@ async def test_notifier_unexpected_exception_log_has_no_exc_info_or_full_endpoin
     recorder = _Recorder(raise_exc=RuntimeError("boom"))
     monkeypatch.setattr(push_notify_mod, "webpush", recorder)
 
-    with caplog.at_level("WARNING", logger="auto_trader.core.push_notify"):
+    with caplog.at_level("WARNING", logger="chartkar.core.push_notify"):
         await PUSH.notifier("alice", PAYLOAD)
 
     assert caplog.records
@@ -223,7 +223,7 @@ async def test_vapid_private_pem_is_consumable_by_real_vapid_signer(store):
     private_pem, _public_b64 = await push_notify_mod.PUSH._keys()
 
     vapid = Vapid01.from_pem(private_pem.encode("utf8"))
-    headers = vapid.sign({"sub": "mailto:alerts@auto-trader.local", "aud": "https://push.example"})
+    headers = vapid.sign({"sub": "mailto:alerts@chartkar.local", "aud": "https://push.example"})
 
     assert "Authorization" in headers
 
@@ -246,7 +246,7 @@ async def test_vapid_public_persisted_across_reconfigure(store):
 
 @pytest.fixture
 def routed_store(store, monkeypatch):
-    import auto_trader.api.routers.alerts as alerts_router
+    import chartkar.api.routers.alerts as alerts_router
     monkeypatch.setattr(alerts_router, "ALERT_STORE", store)
     return store
 

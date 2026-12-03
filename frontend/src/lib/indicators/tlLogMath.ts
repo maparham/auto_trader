@@ -1,6 +1,6 @@
 // Natural log and exp for the Trendlines "Log Scale" mode, written out with
 // only + - * / so the TS and the Python port (tl_log / tl_exp in
-// backend/auto_trader/indicators/trendlines.py) give the SAME BITS. Math.log
+// backend/chartkar/indicators/trendlines.py) give the SAME BITS. Math.log
 // and Python's math.log may differ in the last bit, and the detector's gates
 // delete a line on a 1-ULP disagreement (see the trendlines.ts header).
 //

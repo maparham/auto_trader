@@ -31,7 +31,7 @@ scripts/ec2-provision.sh
 ```
 
 Idempotent: it reuses an existing key pair, security group, instance, and
-Elastic IP if they are already tagged `auto-trader-compute`. It creates:
+Elastic IP if they are already tagged `chartkar-compute`. It creates:
 
 - a `c8a.16xlarge` (AL2023 x86_64, 20 GB gp3), shutdown behavior `stop` (so the
   watchdog's `shutdown -h` stops the instance and preserves the disk instead of
@@ -39,24 +39,24 @@ Elastic IP if they are already tagged `auto-trader-compute`. It creates:
 - a security group opening ports 22 and 8000 to your current public IP only;
 - an Elastic IP so `COMPUTE_HOST_URL` survives stop/start;
 - user-data that installs docker + rsync and creates `/data` and
-  `/etc/auto-trader`.
+  `/etc/chartkar`.
 
 It prints the four lines to add to `backend/.env` (see step 4). The SSH key is
-written to `~/.ssh/auto-trader-compute.pem`.
+written to `~/.ssh/chartkar-compute.pem`.
 
 ## 2. Fill the on-box env file
 
-The host reads `/etc/auto-trader/compute.env`. Create it from the template and
+The host reads `/etc/chartkar/compute.env`. Create it from the template and
 set the shared token:
 
 ```
-ssh -i ~/.ssh/auto-trader-compute.pem ec2-user@<elastic-ip>
-sudo tee /etc/auto-trader/compute.env >/dev/null <<'EOF'
+ssh -i ~/.ssh/chartkar-compute.pem ec2-user@<elastic-ip>
+sudo tee /etc/chartkar/compute.env >/dev/null <<'EOF'
 REQUIRE_API_TOKEN=1
 COMPUTE_ONLY=1
 API_TOKEN=<a value: openssl rand -hex 32>
 EOF
-sudo chmod 600 /etc/auto-trader/compute.env
+sudo chmod 600 /etc/chartkar/compute.env
 ```
 
 Use the SAME `API_TOKEN` value in `backend/.env` as `COMPUTE_HOST_TOKEN`
@@ -80,7 +80,7 @@ scripts/deploy-ec2.sh
 Starts the instance if stopped, waits for sshd, rsyncs `backend/` source +
 `deploy/ec2/` assets, builds the image on the box, installs the systemd units,
 and (re)starts the compute service and idle-stop timer. Refuses to proceed if
-`/etc/auto-trader/compute.env` is missing.
+`/etc/chartkar/compute.env` is missing.
 
 Coded strategies are baked into the image at build time, not read from a live
 volume. After you edit any `backend/strategies/*.py`, redeploy or Remote runs
@@ -111,7 +111,7 @@ lifecycle chip and Start button need the two `COMPUTE_EC2_*` vars as well.
 - A stopped instance keeps its disk and Elastic IP; starting it back up (Start
   button or `POST /api/compute/host/start`) takes ~40 s to reach ready.
 - The worker pool auto-sizes to the box's CPU count (64). Cap it with
-  `SWEEP_WORKERS=<n>` in `/etc/auto-trader/compute.env` if needed.
+  `SWEEP_WORKERS=<n>` in `/etc/chartkar/compute.env` if needed.
 
 ## When your home IP changes
 

@@ -6,7 +6,7 @@ Show per-chart candle-cache statistics (coverage, hit/miss rate, freshness, raw 
 
 ## Background
 
-The backend candle cache (`backend/auto_trader/core/candle_cache.py`, see `candle-cache` memory) already tracks per-series coverage watermarks (`_coverage(key)` → `oldest_ts, newest_ts`) and cached bar counts (`_cached_count(key)`) per `(broker, epic, resolution, side)` key, but exposes none of this over HTTP. It has no hit/miss counters and no last-fetch timestamp today.
+The backend candle cache (`backend/chartkar/core/candle_cache.py`, see `candle-cache` memory) already tracks per-series coverage watermarks (`_coverage(key)` → `oldest_ts, newest_ts`) and cached bar counts (`_cached_count(key)`) per `(broker, epic, resolution, side)` key, but exposes none of this over HTTP. It has no hit/miss counters and no last-fetch timestamp today.
 
 The frontend chart legend (`frontend/src/ChartLegend.tsx`, driven from `frontend/src/ChartCore.tsx`) is a DOM overlay — row 0 shows symbol/period/OHLC/change, updated imperatively via `ChartLegendHandle.updateValues` (no React re-render per tick). `frontend/src/InstrumentDetailsModal.tsx` is an existing draggable, Escape-closable popover that renders arbitrary key/value rows — the template for a stats popover.
 
@@ -20,7 +20,7 @@ Per chart cell, not global-only: each `ChartController` instance (one per cell i
 - Hit counter and miss counter per series key, incremented at the existing branch points in `window()`/`recent()` where a request is served fully from cache ("hit") vs. requires a backfill/live fetch ("miss").
 - `last_fetch_ts` per series key, set whenever `fetch_range`/`fetch_recent` actually calls out to the broker.
 
-**New routes** (in `backend/auto_trader/api/app.py`, alongside the existing candle routes):
+**New routes** (in `backend/chartkar/api/app.py`, alongside the existing candle routes):
 - `GET /api/candle-cache/stats?broker=&epic=&resolution=&side=` → `{ oldest_ts, newest_ts, cached_bar_count, hits, misses, last_fetch_ts }`. If the series has no coverage row yet, return a shape indicating "no cache data" (e.g. all fields `null`) rather than a 404 — the frontend should treat this as an empty/neutral state, not an error.
 - `GET /api/candle-cache/stats/global` → `{ total_bars, total_hits, total_misses, db_size_bytes }`, computed by summing counters across all known series keys and `os.stat`-ing the single sqlite DB file (`settings.candle_db_path`).
 

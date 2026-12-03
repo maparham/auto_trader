@@ -4,8 +4,8 @@ import asyncio
 
 import pytest
 
-from auto_trader.core import catalog_cache
-from auto_trader.core.catalog_cache import TTL_S, cached_catalog
+from chartkar.core import catalog_cache
+from chartkar.core.catalog_cache import TTL_S, cached_catalog
 
 
 @pytest.fixture(autouse=True)

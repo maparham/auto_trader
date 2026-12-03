@@ -1,5 +1,5 @@
 """Rolling expectancy series in compute_analysis."""
-from auto_trader.engine.analysis import compute_analysis, rolling_expectancy
+from chartkar.engine.analysis import compute_analysis, rolling_expectancy
 
 
 def trades_with_pnls(pnls):

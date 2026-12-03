@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Let MCP agents see and drive the live auto_trader browser session — run backtests/sweeps, read results, control UI chrome — without screen-scraping.
+**Goal:** Let MCP agents see and drive the live chartkar browser session — run backtests/sweeps, read results, control UI chrome — without screen-scraping.
 
 **Architecture:** A typed action registry + WebSocket bridge compiled into the frontend, a backend relay (`/ws/agent-ui` + in-memory hub with invocation futures and long-running handles), and an MCP server (python `mcp` v2, `MCPServer`) mounted on the existing FastAPI app at `/mcp` exposing `ui_sessions` / `ui_actions` / `ui_invoke` / `ui_wait` / `ui_read_state`.
 
@@ -32,10 +32,10 @@
 | `frontend/src/agent/actions/sweep.ts` | Sweep start/cancel/rows (with derived analytics) |
 | `frontend/src/agent/actions/dealing.ts` | Confirm-gated order/position actions |
 | `frontend/src/agent/index.ts` | `initAgentBridge()`: registers action modules + starts the bridge |
-| `backend/auto_trader/api/agent_bridge.py` | `BridgeHub`: tab sessions, invocation futures, handle store |
-| `backend/auto_trader/api/routers/agent.py` | `WS /ws/agent-ui` + `GET /api/agent/sessions` |
-| `backend/auto_trader/api/mcp_server.py` | `MCPServer` with the five `ui_*` tools |
-| `backend/auto_trader/api/app.py` | Mount `/mcp`, include agent router, lifespan wiring |
+| `backend/chartkar/api/agent_bridge.py` | `BridgeHub`: tab sessions, invocation futures, handle store |
+| `backend/chartkar/api/routers/agent.py` | `WS /ws/agent-ui` + `GET /api/agent/sessions` |
+| `backend/chartkar/api/mcp_server.py` | `MCPServer` with the five `ui_*` tools |
+| `backend/chartkar/api/app.py` | Mount `/mcp`, include agent router, lifespan wiring |
 
 App-level actions (`market.select`, `tab.list`, `panel.*`) register inside `App.tsx` because they close over App's handlers (`jumpToEpic`, tab state).
 
@@ -561,7 +561,7 @@ Expected: FAIL (module not found)
 // WebSocket client side of the Agent UI Bridge. Connects to the backend's
 // /ws/agent-ui relay, executes registry actions on request, and streams
 // progress for long-running invocations. Frame shapes are documented in the
-// implementation plan and mirrored in backend/auto_trader/api/agent_bridge.py.
+// implementation plan and mirrored in backend/chartkar/api/agent_bridge.py.
 import { API_BASE } from "../lib/http";
 import {
   ActionError, getAction, invokeAction, listActions,
@@ -680,7 +680,7 @@ git commit -m "feat(agent): WS bridge client with frame protocol and long-runnin
 ### Task 4: Backend relay hub
 
 **Files:**
-- Create: `backend/auto_trader/api/agent_bridge.py`
+- Create: `backend/chartkar/api/agent_bridge.py`
 - Test: `backend/tests/test_agent_bridge_hub.py`
 
 **Interfaces:**
@@ -701,7 +701,7 @@ import asyncio
 
 import pytest
 
-from auto_trader.api.agent_bridge import (
+from chartkar.api.agent_bridge import (
     ActionFailedError, BridgeHub, NoTabError, TabTimeoutError,
 )
 
@@ -820,7 +820,7 @@ Expected: FAIL (ImportError)
 - [ ] **Step 3: Implement agent_bridge.py**
 
 ```python
-# backend/auto_trader/api/agent_bridge.py
+# backend/chartkar/api/agent_bridge.py
 """Relay hub for the Agent UI Bridge.
 
 Browser tabs connect over /ws/agent-ui (routers/agent.py) and register a send
@@ -1024,7 +1024,7 @@ Expected: PASS (7 tests)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/agent_bridge.py backend/tests/test_agent_bridge_hub.py
+git add backend/chartkar/api/agent_bridge.py backend/tests/test_agent_bridge_hub.py
 git commit -m "feat(agent): backend BridgeHub with invocation futures and handle store"
 ```
 
@@ -1033,8 +1033,8 @@ git commit -m "feat(agent): backend BridgeHub with invocation futures and handle
 ### Task 5: WS route + sessions endpoint, wired into the app
 
 **Files:**
-- Create: `backend/auto_trader/api/routers/agent.py`
-- Modify: `backend/auto_trader/api/app.py` (import + include router)
+- Create: `backend/chartkar/api/routers/agent.py`
+- Modify: `backend/chartkar/api/app.py` (import + include router)
 - Test: `backend/tests/test_api_agent_ws.py`
 
 **Interfaces:**
@@ -1050,8 +1050,8 @@ import threading
 
 from fastapi.testclient import TestClient
 
-from auto_trader.api.app import app
-from auto_trader.api.agent_bridge import HUB
+from chartkar.api.app import app
+from chartkar.api.agent_bridge import HUB
 
 client = TestClient(app)
 
@@ -1099,7 +1099,7 @@ Expected: FAIL (404 / route not found)
 - [ ] **Step 3: Implement the router**
 
 ```python
-# backend/auto_trader/api/routers/agent.py
+# backend/chartkar/api/routers/agent.py
 """Agent UI Bridge relay routes: the tab-side WebSocket and a sessions probe."""
 from __future__ import annotations
 
@@ -1149,7 +1149,7 @@ Expected: PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/routers/agent.py backend/auto_trader/api/app.py backend/tests/test_api_agent_ws.py
+git add backend/chartkar/api/routers/agent.py backend/chartkar/api/app.py backend/tests/test_api_agent_ws.py
 git commit -m "feat(agent): /ws/agent-ui relay route and sessions endpoint"
 ```
 
@@ -1158,8 +1158,8 @@ git commit -m "feat(agent): /ws/agent-ui relay route and sessions endpoint"
 ### Task 6: MCP server mounted at /mcp
 
 **Files:**
-- Create: `backend/auto_trader/api/mcp_server.py`
-- Modify: `backend/auto_trader/api/app.py` (mount + lifespan), `backend/pyproject.toml` (add `"mcp>=2.0"` to dependencies)
+- Create: `backend/chartkar/api/mcp_server.py`
+- Modify: `backend/chartkar/api/app.py` (mount + lifespan), `backend/pyproject.toml` (add `"mcp>=2.0"` to dependencies)
 - Test: `backend/tests/test_mcp_tools.py`
 
 **Interfaces:**
@@ -1182,8 +1182,8 @@ import asyncio
 
 import pytest
 
-from auto_trader.api import mcp_server
-from auto_trader.api.agent_bridge import BridgeHub
+from chartkar.api import mcp_server
+from chartkar.api.agent_bridge import BridgeHub
 
 
 @pytest.fixture()
@@ -1262,7 +1262,7 @@ Expected: FAIL (no module `mcp_server`)
 - [ ] **Step 4: Implement mcp_server.py**
 
 ```python
-# backend/auto_trader/api/mcp_server.py
+# backend/chartkar/api/mcp_server.py
 """MCP server for the Agent UI Bridge, mounted on the FastAPI app at /mcp.
 
 Agents (Claude Code etc.) connect over streamable HTTP and get five tools that
@@ -1274,7 +1274,7 @@ from mcp.server import MCPServer  # v2 API; see plan Task 6 Step 1 for the 1.x f
 
 from .agent_bridge import HUB, ActionFailedError, NoTabError, TabTimeoutError
 
-mcp = MCPServer("auto-trader-ui")
+mcp = MCPServer("chartkar-ui")
 
 
 def _friendly(e: Exception) -> Exception:
@@ -1337,7 +1337,7 @@ def mcp_http_app():
 
 - [ ] **Step 5: Mount in app.py**
 
-In `backend/auto_trader/api/app.py`:
+In `backend/chartkar/api/app.py`:
 
 ```python
 from .mcp_server import mcp, mcp_http_app
@@ -1361,17 +1361,17 @@ After the router include loop, mount:
 app.mount("/mcp", mcp_http_app())
 ```
 
-If `streamable_http_app(streamable_http_path="/")` is not a valid signature on the installed version, check `help(mcp.streamable_http_app)` and use the constructor-level path setting instead (`MCPServer("auto-trader-ui", streamable_http_path="/")`) with `app.mount("/mcp", mcp.streamable_http_app())`.
+If `streamable_http_app(streamable_http_path="/")` is not a valid signature on the installed version, check `help(mcp.streamable_http_app)` and use the constructor-level path setting instead (`MCPServer("chartkar-ui", streamable_http_path="/")`) with `app.mount("/mcp", mcp.streamable_http_app())`.
 
 - [ ] **Step 6: Run tests + smoke the app import**
 
-Run: `cd backend && python -m pytest tests/test_mcp_tools.py tests/test_api_guard.py tests/test_api_agent_ws.py -q && python -c "from auto_trader.api.app import app; print('app ok')"`
+Run: `cd backend && python -m pytest tests/test_mcp_tools.py tests/test_api_guard.py tests/test_api_agent_ws.py -q && python -c "from chartkar.api.app import app; print('app ok')"`
 Expected: PASS + `app ok`
 
 - [ ] **Step 7: Commit**
 
 ```bash
-git add backend/auto_trader/api/mcp_server.py backend/auto_trader/api/app.py backend/pyproject.toml backend/tests/test_mcp_tools.py
+git add backend/chartkar/api/mcp_server.py backend/chartkar/api/app.py backend/pyproject.toml backend/tests/test_mcp_tools.py
 git commit -m "feat(agent): MCP server with ui_* tools mounted at /mcp"
 ```
 
@@ -1946,7 +1946,7 @@ git commit -m "feat(agent): sweep, dealing (confirm-gated), and app-level action
 # backend/scripts/agent_bridge_probe.py
 """End-to-end probe for the Agent UI Bridge.
 
-Prereqs: backend running (uvicorn auto_trader.api.app:app --port 8000) and the
+Prereqs: backend running (uvicorn chartkar.api.app:app --port 8000) and the
 frontend open in a browser (npm run dev, http://localhost:5173) so a tab is
 connected. Run:  python -m scripts.agent_bridge_probe [--run]
 
@@ -2002,7 +2002,7 @@ if __name__ == "__main__":
 
 - [ ] **Step 2: Verify end-to-end manually**
 
-1. `cd backend && uvicorn auto_trader.api.app:app --reload --port 8000`
+1. `cd backend && uvicorn chartkar.api.app:app --reload --port 8000`
 2. `cd frontend && npm run dev`, open http://localhost:5173, open a chart with a symbol.
 3. `cd backend && python -m scripts.agent_bridge_probe` -> expect one session, a manifest containing `backtest.run`, `market.select`, `order.place`, and a config dump.
 4. `python -m scripts.agent_bridge_probe --run` -> expect progress lines then a result with metrics, and the run visibly appearing in the browser panel.

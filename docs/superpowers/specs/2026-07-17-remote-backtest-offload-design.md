@@ -12,7 +12,7 @@ Local/Remote; results render and persist exactly as a local run does today.
 ## Background
 
 - The remote host is a byte-identical copy of the backend behind
-  `compute.forward()` (`backend/auto_trader/api/routers/compute.py`), which
+  `compute.forward()` (`backend/chartkar/api/routers/compute.py`), which
   relays any method/path with a bearer token. `/api/backtest` is not in
   `DEALING_PATHS`, so a `COMPUTE_ONLY` host already permits it.
 - Sweeps use a submit/poll/cancel job API (`sweep_jobs.py`,

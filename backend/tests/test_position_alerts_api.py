@@ -4,9 +4,9 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-import auto_trader.api.deps as deps_mod
-from auto_trader.api.app import app
-from auto_trader.core.position_watch import POSITION_WATCH, Snap
+import chartkar.api.deps as deps_mod
+from chartkar.api.app import app
+from chartkar.core.position_watch import POSITION_WATCH, Snap
 from tests import clerk_fake
 
 client = TestClient(app)
@@ -24,7 +24,7 @@ def _auth(sub: str) -> dict:
 
 @pytest.fixture
 def admin(monkeypatch, clerk):
-    from auto_trader.api import auth
+    from chartkar.api import auth
     monkeypatch.setenv(auth.ADMIN_USER_IDS_ENV, "root")
     return _auth("root")
 
@@ -36,7 +36,7 @@ class _FakeExec:
 
 @pytest.fixture
 def env(monkeypatch):
-    from auto_trader.brokers.registry import BrokerRegistry
+    from chartkar.brokers.registry import BrokerRegistry
     reg = BrokerRegistry()
     reg.exec[ACCT] = _FakeExec()
     monkeypatch.setattr(deps_mod, "_registry", reg)

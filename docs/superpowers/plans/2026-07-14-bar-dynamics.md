@@ -26,7 +26,7 @@ The eleven stored per-trade integer metrics (exact field names, used across all 
 ### Task 1: `BarStats` dataclass (pure, unit-tested)
 
 **Files:**
-- Modify: `backend/auto_trader/core/models.py` (add `BarStats` dataclass with `update` method; place it just before `class Trade`)
+- Modify: `backend/chartkar/core/models.py` (add `BarStats` dataclass with `update` method; place it just before `class Trade`)
 - Create: `backend/tests/test_bar_stats.py`
 
 **Interfaces:**
@@ -43,7 +43,7 @@ retests, streaks and chop. Pure over hand-built candles, no engine."""
 
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import BarStats, Candle
+from chartkar.core.models import BarStats, Candle
 
 
 def _c(o, h, l, c):
@@ -132,7 +132,7 @@ Expected: FAIL with `ImportError: cannot import name 'BarStats'`.
 
 - [ ] **Step 3: Implement `BarStats`**
 
-In `backend/auto_trader/core/models.py`, add this dataclass immediately before `class Trade` (line ~160). Confirm `from dataclasses import dataclass, field` is already imported at the top of the file (it is, since `Trade` uses `@dataclass`); if `field` is not imported, add it to that import.
+In `backend/chartkar/core/models.py`, add this dataclass immediately before `class Trade` (line ~160). Confirm `from dataclasses import dataclass, field` is already imported at the top of the file (it is, since `Trade` uses `@dataclass`); if `field` is not imported, add it to that import.
 
 ```python
 @dataclass(slots=True)
@@ -228,7 +228,7 @@ Expected: PASS (all six tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/models.py backend/tests/test_bar_stats.py
+git add backend/chartkar/core/models.py backend/tests/test_bar_stats.py
 git commit -m "feat(engine): BarStats per-bar trade dynamics accumulator"
 ```
 
@@ -237,10 +237,10 @@ git commit -m "feat(engine): BarStats per-bar trade dynamics accumulator"
 ### Task 2: Wire `BarStats` through the engine onto `Trade` and `TradeDTO`
 
 **Files:**
-- Modify: `backend/auto_trader/core/models.py` (add the eleven int fields to `Trade`)
-- Modify: `backend/auto_trader/engine/backtest.py` (add `bar_stats` to `Position`; call `update` in `_track_excursion`; book counters in `_reduce`)
-- Modify: `backend/auto_trader/api/schemas.py` (add the eleven int fields to `TradeDTO`)
-- Modify: `backend/auto_trader/api/routers/backtest.py` (pass the eleven fields into the `TradeDTO(...)` construction)
+- Modify: `backend/chartkar/core/models.py` (add the eleven int fields to `Trade`)
+- Modify: `backend/chartkar/engine/backtest.py` (add `bar_stats` to `Position`; call `update` in `_track_excursion`; book counters in `_reduce`)
+- Modify: `backend/chartkar/api/schemas.py` (add the eleven int fields to `TradeDTO`)
+- Modify: `backend/chartkar/api/routers/backtest.py` (pass the eleven fields into the `TradeDTO(...)` construction)
 - Test: `backend/tests/test_backtest.py` (add one integration test)
 
 **Interfaces:**
@@ -249,7 +249,7 @@ git commit -m "feat(engine): BarStats per-bar trade dynamics accumulator"
 
 - [ ] **Step 1: Add the eleven fields to `Trade`**
 
-In `backend/auto_trader/core/models.py`, inside `class Trade` (after the `mfe_r` line, before `context`), add:
+In `backend/chartkar/core/models.py`, inside `class Trade` (after the `mfe_r` line, before `context`), add:
 
 ```python
     # Per-trade bar-count dynamics (see engine BarStats): counts over the held
@@ -269,10 +269,10 @@ In `backend/auto_trader/core/models.py`, inside `class Trade` (after the `mfe_r`
 
 - [ ] **Step 2: Add `bar_stats` to `Position` and import `BarStats`**
 
-In `backend/auto_trader/engine/backtest.py`: the import line 22 currently reads
-`from auto_trader.core.models import BarTrace, Candle, Fill, Side, Signal, Trade`.
+In `backend/chartkar/engine/backtest.py`: the import line 22 currently reads
+`from chartkar.core.models import BarTrace, Candle, Fill, Side, Signal, Trade`.
 Add `BarStats`:
-`from auto_trader.core.models import BarStats, BarTrace, Candle, Fill, Side, Signal, Trade`.
+`from chartkar.core.models import BarStats, BarTrace, Candle, Fill, Side, Signal, Trade`.
 
 Then in `class Position` (after the `fav_extreme: float = 0.0` line ~59), add:
 
@@ -342,7 +342,7 @@ In `_reduce` (~line 415), the `Trade(...)` construction currently ends with the 
 
 - [ ] **Step 5: Add the eleven fields to `TradeDTO`**
 
-In `backend/auto_trader/api/schemas.py`, inside `class TradeDTO` (after the `mfe_r: float | None = None` line ~98, before `context`), add:
+In `backend/chartkar/api/schemas.py`, inside `class TradeDTO` (after the `mfe_r: float | None = None` line ~98, before `context`), add:
 
 ```python
     # Per-trade bar-count dynamics (see engine BarStats). Default 0 so older
@@ -362,7 +362,7 @@ In `backend/auto_trader/api/schemas.py`, inside `class TradeDTO` (after the `mfe
 
 - [ ] **Step 6: Pass the fields through the router's `TradeDTO(...)`**
 
-In `backend/auto_trader/api/routers/backtest.py`, the `TradeDTO(...)` construction (~line 321) has a line
+In `backend/chartkar/api/routers/backtest.py`, the `TradeDTO(...)` construction (~line 321) has a line
 `mae=t.mae, mfe=t.mfe, mae_r=t.mae_r, mfe_r=t.mfe_r, context=t.context,`.
 Immediately after that line (still inside the `TradeDTO(...)` call), add:
 
@@ -421,7 +421,7 @@ Expected: PASS (new fields are all defaulted, so existing sites are unaffected).
 - [ ] **Step 9: Commit**
 
 ```bash
-git add backend/auto_trader/core/models.py backend/auto_trader/engine/backtest.py backend/auto_trader/api/schemas.py backend/auto_trader/api/routers/backtest.py backend/tests/test_backtest.py
+git add backend/chartkar/core/models.py backend/chartkar/engine/backtest.py backend/chartkar/api/schemas.py backend/chartkar/api/routers/backtest.py backend/tests/test_backtest.py
 git commit -m "feat(engine): book per-trade bar dynamics onto Trade and TradeDTO"
 ```
 
@@ -430,7 +430,7 @@ git commit -m "feat(engine): book per-trade bar dynamics onto Trade and TradeDTO
 ### Task 3: Aggregate bar dynamics in `compute_analysis`
 
 **Files:**
-- Modify: `backend/auto_trader/engine/analysis.py` (add `_bar_dynamics` helper + wire into `compute_analysis`)
+- Modify: `backend/chartkar/engine/analysis.py` (add `_bar_dynamics` helper + wire into `compute_analysis`)
 - Test: `backend/tests/test_analysis.py` (add bar-dynamics tests; extend the local `_t` helper)
 
 **Interfaces:**
@@ -509,7 +509,7 @@ Expected: FAIL with `KeyError: 'bar_dynamics'`.
 
 - [ ] **Step 3: Implement `_bar_dynamics` and wire it in**
 
-In `backend/auto_trader/engine/analysis.py`, add near the other helpers (after `_month_stats`, before `compute_analysis`):
+In `backend/chartkar/engine/analysis.py`, add near the other helpers (after `_month_stats`, before `compute_analysis`):
 
 ```python
 _BAR_METRICS = (
@@ -563,7 +563,7 @@ Expected: PASS (the three new bar-dynamics tests plus all pre-existing analysis 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/engine/analysis.py backend/tests/test_analysis.py
+git add backend/chartkar/engine/analysis.py backend/tests/test_analysis.py
 git commit -m "feat(analysis): winners-vs-losers bar dynamics aggregation"
 ```
 

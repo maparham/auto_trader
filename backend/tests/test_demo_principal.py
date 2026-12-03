@@ -6,7 +6,7 @@ import pytest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
-from auto_trader.api.auth import install_auth
+from chartkar.api.auth import install_auth
 
 
 @pytest.fixture()
@@ -50,7 +50,7 @@ def test_anonymous_post_still_401(hosted_app):
 
 
 def test_demo_rate_limited(hosted_app, monkeypatch):
-    from auto_trader.api import demo_limit
+    from chartkar.api import demo_limit
 
     demo_limit._buckets.clear()
     monkeypatch.setenv("DEMO_RATE_BURST", "2")
@@ -93,8 +93,8 @@ def test_resolve_broker_demo_allowlist(monkeypatch):
     # Demo may use both credential-free data brokers (dukascopy stays the
     # default when nothing is published). Anything else, including registered
     # live brokers, is a 403 unless the live publish names it.
-    from auto_trader.api import deps
-    from auto_trader.brokers.registry import BrokerRegistry
+    from chartkar.api import deps
+    from chartkar.brokers.registry import BrokerRegistry
 
     reg = BrokerRegistry()
     for bid in ("dukascopy", "yfinance", "capital"):
@@ -114,8 +114,8 @@ def test_resolve_broker_demo_serves_published_broker(monkeypatch):
     # A publish from a Capital workspace is served on Capital: the demo
     # principal may read it (and it is the default), but no other restricted
     # broker.
-    from auto_trader.api import deps
-    from auto_trader.brokers.registry import BrokerRegistry
+    from chartkar.api import deps
+    from chartkar.brokers.registry import BrokerRegistry
 
     reg = BrokerRegistry()
     for bid in ("dukascopy", "yfinance", "capital", "ig-demo"):
@@ -137,8 +137,8 @@ def test_resolve_broker_demo_serves_published_broker(monkeypatch):
 def test_demo_login_broker_has_shared_budget_and_no_scans(monkeypatch):
     # On a login broker all visitors share one budget, and POSTs (pattern
     # scans fan out into many history calls) are refused.
-    from auto_trader.api import demo_limit, deps
-    from auto_trader.brokers.registry import BrokerRegistry
+    from chartkar.api import demo_limit, deps
+    from chartkar.brokers.registry import BrokerRegistry
 
     reg = BrokerRegistry()
     for bid in ("dukascopy", "capital"):

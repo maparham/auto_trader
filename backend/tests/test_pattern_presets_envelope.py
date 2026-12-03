@@ -2,7 +2,7 @@
 classified by slope signs into broadening/triangle/wedge variants."""
 import numpy as np
 
-from auto_trader.core.pattern_presets import Instance, atr, find_envelope, series_pivots
+from chartkar.core.pattern_presets import Instance, atr, find_envelope, series_pivots
 
 P = {"min_pivots": 5, "max_pivots": 12, "fit_tol": 1.2, "flat_slope": 0.04,
      "min_slope_gap": 0.06, "min_height": 3.0, "break_tol": 0.5, "partial_frac": 0.25,

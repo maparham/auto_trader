@@ -4,7 +4,7 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from auto_trader.core import clerk_admin
+from chartkar.core import clerk_admin
 
 RAW = {
     "id": "user_abc",

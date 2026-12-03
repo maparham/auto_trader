@@ -314,9 +314,9 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 The chart keeps drawing one fit over the newest window (`lib/indicators/lr.ts` `computeLr`, unchanged). Rules and alerts read a ROLLING series: value at bar i is the endpoint of the least-squares fit over the `length` bars ending at i (TradingView `ta.linreg`, offset 0); `up` / `dn` are that endpoint plus or minus `mult` times the RMS residual of the same window. Both runtimes compute it with the same operation order; `lrOutputs.ts` owns the TS copy so parity can be tested.
 
 **Files:**
-- Create: `backend/auto_trader/indicators/lr.py`
-- Modify: `backend/auto_trader/indicators/registry.py` (import, `"LR"` entry)
-- Modify: `backend/auto_trader/indicators/alert_specs.py` (`_LR`, `ALERT_SPECS["LR"]`)
+- Create: `backend/chartkar/indicators/lr.py`
+- Modify: `backend/chartkar/indicators/registry.py` (import, `"LR"` entry)
+- Modify: `backend/chartkar/indicators/alert_specs.py` (`_LR`, `ALERT_SPECS["LR"]`)
 - Create: `frontend/src/lib/indicators/lrOutputs.ts`
 - Modify: `frontend/src/lib/exprInstances.ts`, `frontend/src/lib/exprChartToken.ts`
 - Create: `frontend/src/lib/indicators/lrParity.test.ts`, `frontend/src/lib/indicators/lrOutputs.test.ts`
@@ -620,9 +620,9 @@ from pathlib import Path
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.alert_specs import ALERT_SPECS, PRICE
-from auto_trader.indicators.registry import SERIES_INDICATORS
+from chartkar.core.models import Candle
+from chartkar.indicators.alert_specs import ALERT_SPECS, PRICE
+from chartkar.indicators.registry import SERIES_INDICATORS
 
 FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "indicator_parity" / "lr.json").read_text())
 CANDLES = [
@@ -672,7 +672,7 @@ Expected: FAIL with `KeyError: 'LR'`.
 
 - [ ] **Step 9: Implement `lr.py`, the registry entry and the alert spec**
 
-`backend/auto_trader/indicators/lr.py`:
+`backend/chartkar/indicators/lr.py`:
 
 ```python
 """LR pane (registry type `LR`) for rules and alerts: the ROLLING least-squares
@@ -687,8 +687,8 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.core import PRICE_SOURCES, price_of
+from chartkar.core.models import Candle
+from chartkar.indicators.core import PRICE_SOURCES, price_of
 
 LR_OUTPUTS: tuple[str, ...] = ("lr", "up", "dn")
 
@@ -764,7 +764,7 @@ def lr_warmup(cfg: LrConfig, output: str) -> int:
     return cfg.length if output in LR_OUTPUTS else 0
 ```
 
-In `backend/auto_trader/indicators/registry.py` add `from auto_trader.indicators import lr as _lr` after the `fvg` import, and after the `"FVG"` entry add:
+In `backend/chartkar/indicators/registry.py` add `from chartkar.indicators import lr as _lr` after the `fvg` import, and after the `"FVG"` entry add:
 
 ```python
     "LR": IndicatorSeriesSpec(
@@ -776,7 +776,7 @@ In `backend/auto_trader/indicators/registry.py` add `from auto_trader.indicators
     ),
 ```
 
-In `backend/auto_trader/indicators/alert_specs.py`, before `ALERT_SPECS: dict[str, AlertSpec] = {` add:
+In `backend/chartkar/indicators/alert_specs.py`, before `ALERT_SPECS: dict[str, AlertSpec] = {` add:
 
 ```python
 # ---- LR (rolling regression endpoint and its channel) ----
@@ -799,7 +799,7 @@ Expected: PASS.
 - [ ] **Step 11: Commit**
 
 ```bash
-git add backend/auto_trader/indicators/lr.py backend/auto_trader/indicators/registry.py backend/auto_trader/indicators/alert_specs.py backend/tests/test_lr_pane.py backend/tests/test_alert_specs.py backend/tests/fixtures/indicator_parity/lr.json frontend/src/lib/indicators/lrOutputs.ts frontend/src/lib/indicators/lrOutputs.test.ts frontend/src/lib/indicators/lrParity.test.ts frontend/src/lib/exprInstances.ts frontend/src/lib/exprChartToken.ts
+git add backend/chartkar/indicators/lr.py backend/chartkar/indicators/registry.py backend/chartkar/indicators/alert_specs.py backend/tests/test_lr_pane.py backend/tests/test_alert_specs.py backend/tests/fixtures/indicator_parity/lr.json frontend/src/lib/indicators/lrOutputs.ts frontend/src/lib/indicators/lrOutputs.test.ts frontend/src/lib/indicators/lrParity.test.ts frontend/src/lib/exprInstances.ts frontend/src/lib/exprChartToken.ts
 git commit -m "feat(indicators): LR rolling regression in the series registry, alertable
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
@@ -810,8 +810,8 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 VWAP is not an expr function name (`INDICATOR_SPECS` in `lib/expr/catalog.ts` holds EMA, SMA, RSI, ATR, ATR%, VOLMA, VOL, AVWAP), so it joins `EXPR_INSTANCE_TYPES` and keeps minting the bare `VWAP` id. Ported exactly from `vwap.ts`: the plain template calls `vwapFrom(dataList, 0, { slopeColor })`, so VWAP accumulates from the FIRST bar it is given (no session or day reset exists in the app), with source `hlc3`, and its extendData never changes a value. Its only drawn figure is `vwap`, so that is its only output. This task also lands the shared `vwap_from` (line plus bands) that Task 4 reuses for AVWAP.
 
 **Files:**
-- Create: `backend/auto_trader/indicators/vwap.py`
-- Modify: `backend/auto_trader/indicators/registry.py`, `backend/auto_trader/indicators/alert_specs.py`
+- Create: `backend/chartkar/indicators/vwap.py`
+- Modify: `backend/chartkar/indicators/registry.py`, `backend/chartkar/indicators/alert_specs.py`
 - Create: `frontend/src/lib/indicators/vwapOutputs.ts`
 - Modify: `frontend/src/lib/exprInstances.ts`, `frontend/src/lib/exprChartToken.ts`
 - Create: `frontend/src/lib/indicators/vwapParity.test.ts`, `frontend/src/lib/indicators/vwapOutputs.test.ts`
@@ -1040,9 +1040,9 @@ from pathlib import Path
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.alert_specs import ALERT_SPECS, PRICE
-from auto_trader.indicators.registry import SERIES_INDICATORS
+from chartkar.core.models import Candle
+from chartkar.indicators.alert_specs import ALERT_SPECS, PRICE
+from chartkar.indicators.registry import SERIES_INDICATORS
 
 FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "indicator_parity" / "vwap.json").read_text())
 CANDLES = [
@@ -1092,7 +1092,7 @@ Expected: FAIL with `KeyError: 'VWAP'`.
 
 - [ ] **Step 9: Implement `vwap.py`, the registry entry and the alert spec**
 
-`backend/auto_trader/indicators/vwap.py`:
+`backend/chartkar/indicators/vwap.py`:
 
 ```python
 """VWAP and AVWAP panes (registry types `VWAP` and `AVWAP`). Ported operation
@@ -1110,8 +1110,8 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.core import price_of
+from chartkar.core.models import Candle
+from chartkar.indicators.core import price_of
 
 VWAP_BAND_KEYS: tuple[str, ...] = ("up1", "dn1", "up2", "dn2", "up3", "dn3")
 DEFAULT_BANDS: tuple[tuple[bool, float], ...] = ((True, 1.0), (False, 2.0), (False, 3.0))
@@ -1173,7 +1173,7 @@ def vwap_warmup(cfg: VwapConfig, output: str) -> int:
     return 0
 ```
 
-In `registry.py` add `from auto_trader.indicators import vwap as _vwap` after the `trendlines` import, and after the `"TRENDLINES"` entry add:
+In `registry.py` add `from chartkar.indicators import vwap as _vwap` after the `trendlines` import, and after the `"TRENDLINES"` entry add:
 
 ```python
     "VWAP": IndicatorSeriesSpec(
@@ -1208,7 +1208,7 @@ Expected: PASS.
 - [ ] **Step 11: Commit**
 
 ```bash
-git add backend/auto_trader/indicators/vwap.py backend/auto_trader/indicators/registry.py backend/auto_trader/indicators/alert_specs.py backend/tests/test_vwap_pane.py backend/tests/test_alert_specs.py backend/tests/fixtures/indicator_parity/vwap.json frontend/src/lib/indicators/vwapOutputs.ts frontend/src/lib/indicators/vwapOutputs.test.ts frontend/src/lib/indicators/vwapParity.test.ts frontend/src/lib/exprInstances.ts frontend/src/lib/exprChartToken.ts
+git add backend/chartkar/indicators/vwap.py backend/chartkar/indicators/registry.py backend/chartkar/indicators/alert_specs.py backend/tests/test_vwap_pane.py backend/tests/test_alert_specs.py backend/tests/fixtures/indicator_parity/vwap.json frontend/src/lib/indicators/vwapOutputs.ts frontend/src/lib/indicators/vwapOutputs.test.ts frontend/src/lib/indicators/vwapParity.test.ts frontend/src/lib/exprInstances.ts frontend/src/lib/exprChartToken.ts
 git commit -m "feat(indicators): VWAP in the series registry, alertable
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
@@ -1219,8 +1219,8 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 `AVWAP(anchor)` is an expr function, so (as MA/EMA in phase 1, spec section 3) AVWAP is registered on the backend for alerts but does NOT join `EXPR_INSTANCE_TYPES`: `mintInstanceId` keeps minting the bare `AVWAP` id, and existing `link.instanceId`s and `avwap.<epic>.<id>` anchor scope keys stay valid. The anchor is `calcParams[0]` (the live pane's mirror of the scope key, which is what `alertInstanceOf` captures). Source, band mode and bands come from extendData exactly as `AVWAP_TEMPLATE.calc` reads them; `lineHidden` and `slopeColor` are ignored.
 
 **Files:**
-- Modify: `backend/auto_trader/indicators/vwap.py` (AVWAP parse, outputs, series)
-- Modify: `backend/auto_trader/indicators/registry.py`, `backend/auto_trader/indicators/alert_specs.py`
+- Modify: `backend/chartkar/indicators/vwap.py` (AVWAP parse, outputs, series)
+- Modify: `backend/chartkar/indicators/registry.py`, `backend/chartkar/indicators/alert_specs.py`
 - Modify: `frontend/src/lib/indicators/vwapOutputs.ts` (AVWAP parse and outputs)
 - Create: `frontend/src/lib/indicators/avwapParity.test.ts`
 - Modify: `frontend/src/lib/indicators/vwapOutputs.test.ts`
@@ -1412,11 +1412,11 @@ from pathlib import Path
 
 import pytest
 
-from auto_trader.core.alert_kinds import IndicatorKind
-from auto_trader.core.models import Candle
-from auto_trader.indicators.alert_specs import ALERT_SPECS, PRICE
-from auto_trader.indicators.core import avwap_series
-from auto_trader.indicators.registry import SERIES_INDICATORS
+from chartkar.core.alert_kinds import IndicatorKind
+from chartkar.core.models import Candle
+from chartkar.indicators.alert_specs import ALERT_SPECS, PRICE
+from chartkar.indicators.core import avwap_series
+from chartkar.indicators.registry import SERIES_INDICATORS
 
 FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "indicator_parity" / "avwap.json").read_text())
 CANDLES = [
@@ -1476,7 +1476,7 @@ Expected: FAIL with `KeyError: 'AVWAP'`.
 
 - [ ] **Step 7: Implement**
 
-Append to `backend/auto_trader/indicators/vwap.py`:
+Append to `backend/chartkar/indicators/vwap.py`:
 
 ```python
 def _num(v: object) -> float | None:
@@ -1595,7 +1595,7 @@ Expected: PASS.
 - [ ] **Step 9: Commit**
 
 ```bash
-git add backend/auto_trader/indicators/vwap.py backend/auto_trader/indicators/registry.py backend/auto_trader/indicators/alert_specs.py backend/tests/test_avwap_pane.py backend/tests/test_alert_specs.py backend/tests/fixtures/indicator_parity/avwap.json frontend/src/lib/indicators/vwapOutputs.ts frontend/src/lib/indicators/vwapOutputs.test.ts frontend/src/lib/indicators/avwapParity.test.ts
+git add backend/chartkar/indicators/vwap.py backend/chartkar/indicators/registry.py backend/chartkar/indicators/alert_specs.py backend/tests/test_avwap_pane.py backend/tests/test_alert_specs.py backend/tests/fixtures/indicator_parity/avwap.json frontend/src/lib/indicators/vwapOutputs.ts frontend/src/lib/indicators/vwapOutputs.test.ts frontend/src/lib/indicators/avwapParity.test.ts
 git commit -m "feat(alerts): AVWAP panes are alertable through the series registry
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
@@ -1766,8 +1766,8 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 Ported from `lib/indicators/prevHl.ts` `computePrevHl` (research: `.superpowers/sdd/phase2-research/prev-hl.md`). Rulings: values IGNORE `lineHidden` (the TS calc omits a hidden line's key; the port always computes both sides of every boundary, so the fixture is generated with `lineHidden` stripped); the bar spacing is the TS `estimateBarMs` median of positive timestamp deltas, recomputed from the candles (NOT the nominal `bar_hours`), so rolling "trading" mode and the degenerate check match bar for bar; `tz` comes from `extendData.tz` (stamped by the frontend, Task 1) and falls back to UTC when absent, `"chart"` or not a valid IANA zone; JS `Math.round` is ported as `floor(x + 0.5)`. Warm-up is a floor: `n` for a bars-unit rolling window, 0 for time-unit rolling, day, week and anchor (bar counts there depend on spacing and calendar gaps). A non-finite stored length (corrupted pane state) degrades uniformly to "no values" for rolling, day and week alike; this is a deliberate simplification, not a port of the TS side's own NaN-propagation quirk, which only truly empties ROLLING (day/week's NaN path instead grows an untrimmed window, an obscure edge case not worth reproducing bar for bar). PREV_HL has no expr function name, so it joins `EXPR_INSTANCE_TYPES` in Task 7 with its bare id.
 
 **Files:**
-- Create: `backend/auto_trader/indicators/prev_hl.py`
-- Modify: `backend/auto_trader/indicators/registry.py`, `backend/auto_trader/indicators/alert_specs.py`
+- Create: `backend/chartkar/indicators/prev_hl.py`
+- Modify: `backend/chartkar/indicators/registry.py`, `backend/chartkar/indicators/alert_specs.py`
 - Create: `frontend/src/lib/indicators/prevHlOutputs.ts`
 - Create: `frontend/src/lib/indicators/prevHlParity.test.ts`
 - Create (generated): `backend/tests/fixtures/indicator_parity/prev_hl.json`
@@ -1953,10 +1953,10 @@ from pathlib import Path
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.alert_specs import ALERT_SPECS, PRICE
-from auto_trader.indicators.prev_hl import PREV_HL_OUTPUTS, estimate_bar_ms
-from auto_trader.indicators.registry import SERIES_INDICATORS
+from chartkar.core.models import Candle
+from chartkar.indicators.alert_specs import ALERT_SPECS, PRICE
+from chartkar.indicators.prev_hl import PREV_HL_OUTPUTS, estimate_bar_ms
+from chartkar.indicators.registry import SERIES_INDICATORS
 
 FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "indicator_parity" / "prev_hl.json").read_text())
 CANDLES = [
@@ -2031,7 +2031,7 @@ def test_week_key_matches_a_known_monday_sunday_boundary():
     # same one.
     from zoneinfo import ZoneInfo
 
-    from auto_trader.indicators.prev_hl import _period_key
+    from chartkar.indicators.prev_hl import _period_key
 
     utc = ZoneInfo("UTC")
     sunday = int(datetime(2024, 3, 10, 12, tzinfo=timezone.utc).timestamp() * 1000)  # Sunday
@@ -2059,11 +2059,11 @@ In `backend/tests/test_alert_specs.py` change `"VWAP", "AVWAP",` to `"VWAP", "AV
 - [ ] **Step 5: Run it to make sure it fails**
 
 Run: `cd backend && python3 -m pytest tests/test_prev_hl_pane.py tests/test_alert_specs.py -q`
-Expected: FAIL with `ModuleNotFoundError: No module named 'auto_trader.indicators.prev_hl'`.
+Expected: FAIL with `ModuleNotFoundError: No module named 'chartkar.indicators.prev_hl'`.
 
 - [ ] **Step 6: Implement `prev_hl.py`, the registry entry and the alert spec**
 
-`backend/auto_trader/indicators/prev_hl.py`:
+`backend/chartkar/indicators/prev_hl.py`:
 
 ```python
 """PREV_HL pane (registry type `PREV_HL`), ported from frontend
@@ -2085,7 +2085,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from auto_trader.core.models import Candle
+from chartkar.core.models import Candle
 
 PREV_HL_OUTPUTS: tuple[str, ...] = (
     "rollingHigh", "rollingLow", "dayHigh", "dayLow", "weekHigh", "weekLow", "anchorHigh", "anchorLow",
@@ -2291,7 +2291,7 @@ def prev_hl_warmup(cfg: PrevHlConfig, output: str) -> int:
     return cfg.rolling_len if _KIND[output] == "rolling" and cfg.rolling_unit == "bars" else 0
 ```
 
-In `registry.py` add `from auto_trader.indicators import prev_hl as _phl` after the `pivot_bands` import, and after the `"PIVOT_ANALYSIS"` entry add:
+In `registry.py` add `from chartkar.indicators import prev_hl as _phl` after the `pivot_bands` import, and after the `"PIVOT_ANALYSIS"` entry add:
 
 ```python
     "PREV_HL": IndicatorSeriesSpec(
@@ -2339,7 +2339,7 @@ Expected: PASS. A mismatch on the New York or Tokyo case means a bucket-key bug 
 - [ ] **Step 8: Commit**
 
 ```bash
-git add backend/auto_trader/indicators/prev_hl.py backend/auto_trader/indicators/registry.py backend/auto_trader/indicators/alert_specs.py backend/tests/test_prev_hl_pane.py backend/tests/test_alert_specs.py backend/tests/fixtures/indicator_parity/prev_hl.json frontend/src/lib/indicators/prevHlOutputs.ts frontend/src/lib/indicators/prevHlParity.test.ts
+git add backend/chartkar/indicators/prev_hl.py backend/chartkar/indicators/registry.py backend/chartkar/indicators/alert_specs.py backend/tests/test_prev_hl_pane.py backend/tests/test_alert_specs.py backend/tests/fixtures/indicator_parity/prev_hl.json frontend/src/lib/indicators/prevHlOutputs.ts frontend/src/lib/indicators/prevHlParity.test.ts
 git commit -m "feat(indicators): PREV_HL series in the registry, alertable, tz from the pane
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
@@ -2486,8 +2486,8 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 One `EVENT` output per pattern id (`bull_engulfing`, ..., 24 names) plus the aggregates `bullPattern` / `bearPattern`, all 0/1. Outputs follow the pane's toggles (`extendData.disabled`, keyed by TOGGLE id, as `computeCandlePatterns` filters drawing): a disabled toggle's patterns are not outputs, and the aggregates count only enabled patterns (unlike the ungated `bullPattern()` rule predicate, which stays as is). Detection reuses `candle_patterns.detect_all_patterns`; `candle_patterns_golden.json` / `test_candle_patterns_parity.py` stay the detector guard, and a new fixture pins the gating. Heavy and close-only like FVG (events never fire intrabar). CANDLE_PATTERNS is not an expr function name, so it joins `EXPR_INSTANCE_TYPES` with its bare id.
 
 **Files:**
-- Create: `backend/auto_trader/indicators/candle_patterns_pane.py`
-- Modify: `backend/auto_trader/indicators/registry.py`, `backend/auto_trader/indicators/alert_specs.py`
+- Create: `backend/chartkar/indicators/candle_patterns_pane.py`
+- Modify: `backend/chartkar/indicators/registry.py`, `backend/chartkar/indicators/alert_specs.py`
 - Create: `frontend/src/lib/indicators/candlePatternsOutputs.ts`
 - Modify: `frontend/src/lib/exprInstances.ts`, `frontend/src/lib/exprChartToken.ts`
 - Create: `frontend/src/lib/indicators/candlePatternsPaneParity.test.ts`, `frontend/src/lib/indicators/candlePatternsOutputs.test.ts`
@@ -2715,14 +2715,14 @@ from pathlib import Path
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.alert_specs import ALERT_SPECS, EVENT
-from auto_trader.indicators.candle_patterns import CANDLE_PATTERN_DEFS
-from auto_trader.indicators.candle_patterns_pane import (
+from chartkar.core.models import Candle
+from chartkar.indicators.alert_specs import ALERT_SPECS, EVENT
+from chartkar.indicators.candle_patterns import CANDLE_PATTERN_DEFS
+from chartkar.indicators.candle_patterns_pane import (
     CANDLE_PATTERNS_WARMUP, PATTERN_LABELS, PATTERN_TOGGLES,
 )
-from auto_trader.indicators.registry import SERIES_INDICATORS
-from auto_trader.strategy.expr.warmup import PATTERN_WARMUP
+from chartkar.indicators.registry import SERIES_INDICATORS
+from chartkar.strategy.expr.warmup import PATTERN_WARMUP
 
 FIXTURES = Path(__file__).parent / "fixtures"
 PANE = json.loads((FIXTURES / "indicator_parity" / "candle_patterns_pane.json").read_text())
@@ -2780,11 +2780,11 @@ In `backend/tests/test_alert_specs.py` change `"AVWAP", "PREV_HL",` to `"AVWAP",
 - [ ] **Step 8: Run it to make sure it fails**
 
 Run: `cd backend && python3 -m pytest tests/test_candle_patterns_pane.py tests/test_alert_specs.py -q`
-Expected: FAIL with `ModuleNotFoundError: No module named 'auto_trader.indicators.candle_patterns_pane'`.
+Expected: FAIL with `ModuleNotFoundError: No module named 'chartkar.indicators.candle_patterns_pane'`.
 
 - [ ] **Step 9: Implement the module, the registry entry and the alert spec**
 
-`backend/auto_trader/indicators/candle_patterns_pane.py`:
+`backend/chartkar/indicators/candle_patterns_pane.py`:
 
 ```python
 """CANDLE_PATTERNS pane (registry type `CANDLE_PATTERNS`): one 0/1 output per
@@ -2799,8 +2799,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.candle_patterns import CANDLE_PATTERN_DEFS, detect_all_patterns
+from chartkar.core.models import Candle
+from chartkar.indicators.candle_patterns import CANDLE_PATTERN_DEFS, detect_all_patterns
 
 PATTERN_TOGGLES: dict[str, str] = {
     "bull_engulfing": "engulfing", "bear_engulfing": "engulfing", "pin_top": "pin_top",
@@ -2870,7 +2870,7 @@ def candle_patterns_warmup(cfg: CandlePatternsConfig, output: str) -> int:
     return CANDLE_PATTERNS_WARMUP if output in candle_patterns_outputs(cfg) else 0
 ```
 
-In `registry.py` add `from auto_trader.indicators import candle_patterns_pane as _cp` after the `atr` import, and after the `"ATR"` entry add:
+In `registry.py` add `from chartkar.indicators import candle_patterns_pane as _cp` after the `atr` import, and after the `"ATR"` entry add:
 
 ```python
     "CANDLE_PATTERNS": IndicatorSeriesSpec(
@@ -2882,7 +2882,7 @@ In `registry.py` add `from auto_trader.indicators import candle_patterns_pane as
     ),
 ```
 
-In `alert_specs.py`, add `from auto_trader.indicators.candle_patterns_pane import PATTERN_LABELS` after the `registry` import, and after the `_PHL` line add:
+In `alert_specs.py`, add `from chartkar.indicators.candle_patterns_pane import PATTERN_LABELS` after the `registry` import, and after the `_PHL` line add:
 
 ```python
 # ---- CANDLE_PATTERNS (0/1 events, close only) ----
@@ -2906,7 +2906,7 @@ Expected: PASS.
 - [ ] **Step 11: Commit**
 
 ```bash
-git add backend/auto_trader/indicators/candle_patterns_pane.py backend/auto_trader/indicators/registry.py backend/auto_trader/indicators/alert_specs.py backend/tests/test_candle_patterns_pane.py backend/tests/test_alert_specs.py backend/tests/fixtures/indicator_parity/candle_patterns_pane.json frontend/src/lib/indicators/candlePatternsOutputs.ts frontend/src/lib/indicators/candlePatternsOutputs.test.ts frontend/src/lib/indicators/candlePatternsPaneParity.test.ts frontend/src/lib/exprInstances.ts frontend/src/lib/exprChartToken.ts
+git add backend/chartkar/indicators/candle_patterns_pane.py backend/chartkar/indicators/registry.py backend/chartkar/indicators/alert_specs.py backend/tests/test_candle_patterns_pane.py backend/tests/test_alert_specs.py backend/tests/fixtures/indicator_parity/candle_patterns_pane.json frontend/src/lib/indicators/candlePatternsOutputs.ts frontend/src/lib/indicators/candlePatternsOutputs.test.ts frontend/src/lib/indicators/candlePatternsPaneParity.test.ts frontend/src/lib/exprInstances.ts frontend/src/lib/exprChartToken.ts
 git commit -m "feat(indicators): CANDLE_PATTERNS pane outputs in the registry, alertable as events
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"

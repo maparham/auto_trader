@@ -4,9 +4,9 @@ import jwt as pyjwt
 import pytest
 from fastapi.testclient import TestClient
 
-from auto_trader.api import auth
-from auto_trader.api.app import app
-from auto_trader.core.state_store import StateStore
+from chartkar.api import auth
+from chartkar.api.app import app
+from chartkar.core.state_store import StateStore
 from tests import clerk_fake
 
 client = TestClient(app)
@@ -14,7 +14,7 @@ client = TestClient(app)
 
 @pytest.fixture(autouse=True)
 def _isolated_state_store(tmp_path, monkeypatch):
-    import auto_trader.api.routers.state as state_router
+    import chartkar.api.routers.state as state_router
 
     monkeypatch.setattr(
         state_router, "STATE_STORE", StateStore(str(tmp_path / "state.db"))

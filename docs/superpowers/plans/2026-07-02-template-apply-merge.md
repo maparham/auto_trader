@@ -10,7 +10,7 @@
 
 ## Global Constraints
 
-- All frontend work in `/Users/mahmoudparham/auto_trader/frontend`. Unit tests: `npm run test:unit`. Typecheck+build: `npm run build`.
+- All frontend work in `/Users/mahmoudparham/projects/chartkar/frontend`. Unit tests: `npm run test:unit`. Typecheck+build: `npm run build`.
 - Commit directly to `main` (1-person team; never create a branch).
 - No backward-compat/migration code — there is no old data to support. `clearFirst` is deleted, not deprecated.
 - `frontend/src/lib/templates.test.ts` mocks `./indicators` (it transitively imports klinecharts, unavailable in the node test env). Any new export of `indicators.ts` used by `templates.ts` MUST be added to that mock.
@@ -150,7 +150,7 @@ describe("drawingSignature", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/lib/templateSignatures.test.ts`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/lib/templateSignatures.test.ts`
 Expected: FAIL — `Cannot find module './templateSignatures'` (or equivalent resolve error).
 
 - [ ] **Step 3: Write the implementation**
@@ -245,7 +245,7 @@ Expected: PASS (all tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
+cd /Users/mahmoudparham/projects/chartkar
 git add frontend/src/lib/templateSignatures.ts frontend/src/lib/templateSignatures.test.ts
 git commit -m "feat(templates): apply-time identity signatures for template merge"
 ```
@@ -640,7 +640,7 @@ Expected: PASS (all — including the pre-existing capture/gate tests with the t
 - [ ] **Step 7: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
+cd /Users/mahmoudparham/projects/chartkar
 git add frontend/src/lib/templates.ts frontend/src/lib/indicators.ts frontend/src/lib/templates.test.ts
 git commit -m "feat(templates): Apply merges additively — never wipes drawings, dedups by signature"
 ```
@@ -693,13 +693,13 @@ In `frontend/src/Toolbar.tsx`:
 
 - [ ] **Step 2: Typecheck + build + full unit suite**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npm run build && npm run test:unit`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npm run build && npm run test:unit`
 Expected: build passes with no TS errors (`clearFirst` no longer referenced anywhere — if tsc reports an unused import or leftover reference, fix it); all unit tests pass.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
+cd /Users/mahmoudparham/projects/chartkar
 git add frontend/src/Toolbar.tsx
 git commit -m "feat(toolbar): template Apply is additive — clearFirst removed"
 ```
@@ -742,7 +742,7 @@ test("manual Apply merges into a populated chart — keeps drawings, no duplicat
   await expect
     .poll(() =>
       page.evaluate(() =>
-        Object.keys(localStorage).some((k) => k.startsWith("auto-trader.template.")),
+        Object.keys(localStorage).some((k) => k.startsWith("chartkar.template.")),
       ),
     )
     .toBe(true);
@@ -787,13 +787,13 @@ Note: `activeTypes` returns klinecharts instance NAMES (ids). A duplicated EMA w
 
 - [ ] **Step 2: Run ONLY this spec**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx playwright test e2e/symbol-template.spec.ts`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx playwright test e2e/symbol-template.spec.ts`
 Expected: both tests in the file PASS (the pre-existing auto-apply test is unaffected by merge — its target cell is empty, so merge == full apply). Do NOT run the whole e2e suite (live-backend contention makes unrelated specs flaky and pollutes the shared workspace).
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
+cd /Users/mahmoudparham/projects/chartkar
 git add frontend/e2e/symbol-template.spec.ts
 git commit -m "test(templates): e2e — manual Apply merges (drawings survive, no dupes, idempotent)"
 ```

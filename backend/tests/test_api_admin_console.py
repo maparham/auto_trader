@@ -4,8 +4,8 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from auto_trader.api import auth
-from auto_trader.api.app import app
+from chartkar.api import auth
+from chartkar.api.app import app
 from tests import clerk_fake
 
 
@@ -68,7 +68,7 @@ def test_whoami_dev_mode(monkeypatch):
 def test_logs_returns_recent_records(client, admin_headers):
     import logging
 
-    logging.getLogger("auto_trader.admin_test").warning("hello-admin-console")
+    logging.getLogger("chartkar.admin_test").warning("hello-admin-console")
     body = client.get("/api/admin/logs", headers=admin_headers).json()
     assert body["capacity"] >= 1
     assert any(r["message"] == "hello-admin-console" for r in body["records"])
@@ -77,7 +77,7 @@ def test_logs_returns_recent_records(client, admin_headers):
 def test_logs_level_filter(client, admin_headers):
     import logging
 
-    logging.getLogger("auto_trader.admin_test").info("quiet-line-xyz")
+    logging.getLogger("chartkar.admin_test").info("quiet-line-xyz")
     body = client.get("/api/admin/logs?level=ERROR", headers=admin_headers).json()
     assert all(r["level"] in ("ERROR", "CRITICAL") for r in body["records"])
 
@@ -96,7 +96,7 @@ def test_usage_for_admin(client, admin_headers):
 
 
 def test_users_unconfigured_is_200_not_500(client, admin_headers, monkeypatch):
-    from auto_trader.core import clerk_admin
+    from chartkar.core import clerk_admin
 
     monkeypatch.delenv(clerk_admin.SECRET_ENV, raising=False)
     r = client.get("/api/admin/users", headers=admin_headers)

@@ -2,7 +2,7 @@
 import pytest
 from pydantic import ValidationError
 
-from auto_trader.api.schemas import CostsDTO
+from chartkar.api.schemas import CostsDTO
 
 
 def test_slippage_is_a_model_object():

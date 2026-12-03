@@ -1,8 +1,8 @@
 # backend/tests/test_yahoo_listing.py
 from __future__ import annotations
 
-from auto_trader.brokers._mt5_symbols import avatrade_ticker
-from auto_trader.brokers.yahoo_listing import listing_ticker
+from chartkar.brokers._mt5_symbols import avatrade_ticker
+from chartkar.brokers.yahoo_listing import listing_ticker
 
 
 def test_listing_ticker_adds_the_exchange_suffix_by_country():

@@ -128,7 +128,7 @@ test("overlay outside the view does not shrink candles while the toggle is on", 
     .poll(async () => (await win(page))?.span ?? 0)
     .toBeGreaterThan(withMA!.span * 1.5);
 
-  // The OFF choice is persisted per cell (key: auto-trader.<scope>.scalePriceOnly).
+  // The OFF choice is persisted per cell (key: chartkar.<scope>.scalePriceOnly).
   const stored = await page.evaluate(() => {
     const k = Object.keys(localStorage).find((x) => x.endsWith(".scalePriceOnly"));
     return k ? localStorage.getItem(k) : null;

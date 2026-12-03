@@ -81,7 +81,7 @@ describe("the stored position", () => {
   // this map forever without the cap.
   it("bounds the map so closed cells cannot grow it forever", () => {
     for (let i = 0; i < 60; i++) savePillPos(`tab.${i}`, { x: i, y: i });
-    const all = JSON.parse(localStorage.getItem("auto-trader.replayPillPos") ?? "{}");
+    const all = JSON.parse(localStorage.getItem("chartkar.replayPillPos") ?? "{}");
     expect(Object.keys(all).length).toBeLessThanOrEqual(40);
     // The newest survives, which is the one the user is actually looking at.
     expect(loadPillPos("tab.59")).toEqual({ x: 59, y: 59 });

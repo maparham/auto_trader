@@ -50,7 +50,7 @@ def make_token(
 
 def install(monkeypatch) -> None:
     """Point auth at the fake: hosted mode ON, fake JWKS client wired in."""
-    from auto_trader.api import auth
+    from chartkar.api import auth
 
     monkeypatch.setenv(auth.JWKS_URL_ENV, JWKS_URL)
     monkeypatch.setenv(auth.AUTHORIZED_PARTIES_ENV, PARTY)

@@ -2,7 +2,7 @@
 import time
 from concurrent.futures import Future
 
-from auto_trader.api import wfo_jobs, wfo_worker
+from chartkar.api import wfo_jobs, wfo_worker
 
 from tests.wfo_fixtures import _SyncPool
 

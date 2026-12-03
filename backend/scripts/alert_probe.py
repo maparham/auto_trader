@@ -1,6 +1,6 @@
 """End-to-end probe for the backend alert engine.
 
-Prereqs: the backend running (uvicorn auto_trader.api.app:app --port 8000).
+Prereqs: the backend running (uvicorn chartkar.api.app:app --port 8000).
 No frontend tab needed — the alert engine evaluates ticks server-side off its
 own broker feed, independent of any open UI. Run:
 
@@ -39,7 +39,7 @@ real broker credentials, so run it only against a backend that is already up.
 
 Flow: (1) fetch the current quote for --epic via GET /api/market/{epic}/details
 (the broker-provided snapshot's bid/offer — same route the chart's instrument
-details modal uses, see auto_trader/api/routers/markets.py); (2) POST a
+details modal uses, see chartkar/api/routers/markets.py); (2) POST a
 `greater` price_level alert 0.0001 below the bid so the very next tick fires
 it immediately (evaluate_alert in alert_eval.py treats "greater"/"less" as
 level checks satisfied by the current sample alone, no prior tick needed —

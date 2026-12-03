@@ -38,8 +38,8 @@
 ### Task 1: Models and pure parsers
 
 **Files:**
-- Modify: `backend/auto_trader/core/models.py` (append after the `WorkingOrder` dataclass)
-- Create: `backend/auto_trader/brokers/_capital_history.py`
+- Modify: `backend/chartkar/core/models.py` (append after the `WorkingOrder` dataclass)
+- Create: `backend/chartkar/brokers/_capital_history.py`
 - Test: `backend/tests/test_capital_history.py`
 
 **Interfaces:**
@@ -48,7 +48,7 @@
 
 - [ ] **Step 1: Add the models**
 
-Append to `backend/auto_trader/core/models.py`:
+Append to `backend/chartkar/core/models.py`:
 
 ```python
 @dataclass
@@ -99,13 +99,13 @@ amounts replaced."""
 
 from datetime import datetime, timezone
 
-from auto_trader.brokers._capital_history import (
+from chartkar.brokers._capital_history import (
     attach_pnl,
     history_totals,
     parse_activity,
     parse_transactions,
 )
-from auto_trader.core.models import Side
+from chartkar.core.models import Side
 
 UTC = timezone.utc
 
@@ -232,11 +232,11 @@ def test_totals_sum_by_kind():
 - [ ] **Step 3: Run the tests to verify they fail**
 
 Run: `cd backend && uv run pytest tests/test_capital_history.py -q`
-Expected: FAIL, `ModuleNotFoundError: No module named 'auto_trader.brokers._capital_history'`.
+Expected: FAIL, `ModuleNotFoundError: No module named 'chartkar.brokers._capital_history'`.
 
 - [ ] **Step 4: Write the parsers**
 
-Create `backend/auto_trader/brokers/_capital_history.py`:
+Create `backend/chartkar/brokers/_capital_history.py`:
 
 ```python
 """Capital.com account history: closed trades and the cash ledger.
@@ -257,7 +257,7 @@ from collections import defaultdict
 from dataclasses import replace
 from datetime import datetime, timezone
 
-from auto_trader.core.models import ClosedTrade, LedgerEntry, Side
+from chartkar.core.models import ClosedTrade, LedgerEntry, Side
 
 # Both server-side numbers for one deal; equality with float slack.
 _PRICE_EPS = 1e-9
@@ -398,7 +398,7 @@ Expected: 9 passed.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/core/models.py backend/auto_trader/brokers/_capital_history.py backend/tests/test_capital_history.py
+git add backend/chartkar/core/models.py backend/chartkar/brokers/_capital_history.py backend/tests/test_capital_history.py
 git commit -m "feat(history): parse Capital closed trades and the cash ledger"
 ```
 
@@ -407,7 +407,7 @@ git commit -m "feat(history): parse Capital closed trades and the cash ledger"
 ### Task 2: Fetch walkers and the day cache
 
 **Files:**
-- Modify: `backend/auto_trader/brokers/_capital_history.py`
+- Modify: `backend/chartkar/brokers/_capital_history.py`
 - Test: `backend/tests/test_capital_history.py`
 
 **Interfaces:**
@@ -424,7 +424,7 @@ from datetime import date, timedelta
 
 import httpx
 
-from auto_trader.brokers._capital_history import (
+from chartkar.brokers._capital_history import (
     TX_MAX_PAGES,
     DayCache,
     fetch_activity,
@@ -581,7 +581,7 @@ Expected: FAIL, `ImportError: cannot import name 'TX_MAX_PAGES'`.
 
 - [ ] **Step 3: Write the walkers**
 
-In `backend/auto_trader/brokers/_capital_history.py`, extend the imports to:
+In `backend/chartkar/brokers/_capital_history.py`, extend the imports to:
 
 ```python
 import asyncio
@@ -728,8 +728,8 @@ The spec leaves open whether `to` = next day 00:00:00 counts as "at most 1 day".
 ```bash
 cd backend && uv run python - <<'EOF'
 import asyncio
-from auto_trader.config import settings
-from auto_trader.brokers.capital import CapitalComBroker
+from chartkar.config import settings
+from chartkar.brokers.capital import CapitalComBroker
 async def main():
     k, i, p = settings.live_creds()
     async with CapitalComBroker(k, i, p, settings.live_base_url) as b:
@@ -746,7 +746,7 @@ Expected: `200 <n>`. If it answers 400, change `one_day`'s `to` to `start + time
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/brokers/_capital_history.py backend/tests/test_capital_history.py
+git add backend/chartkar/brokers/_capital_history.py backend/tests/test_capital_history.py
 git commit -m "feat(history): page Capital transactions and walk activity by day"
 ```
 
@@ -755,11 +755,11 @@ git commit -m "feat(history): page Capital transactions and walk activity by day
 ### Task 3: Broker method, registry flag and the route
 
 **Files:**
-- Modify: `backend/auto_trader/brokers/base.py` (`ExecutionBroker`, after `cancel_working_order`)
-- Modify: `backend/auto_trader/brokers/capital.py` (`CapitalExecutionBroker.__init__` and a new method after `get_account_summary`)
-- Modify: `backend/auto_trader/brokers/registry.py:86-92` (`describe()` exec_items)
-- Modify: `backend/auto_trader/api/schemas.py` (after `WorkingOrderDTO`)
-- Modify: `backend/auto_trader/api/routers/trading.py` (new route after `working_orders`)
+- Modify: `backend/chartkar/brokers/base.py` (`ExecutionBroker`, after `cancel_working_order`)
+- Modify: `backend/chartkar/brokers/capital.py` (`CapitalExecutionBroker.__init__` and a new method after `get_account_summary`)
+- Modify: `backend/chartkar/brokers/registry.py:86-92` (`describe()` exec_items)
+- Modify: `backend/chartkar/api/schemas.py` (after `WorkingOrderDTO`)
+- Modify: `backend/chartkar/api/routers/trading.py` (new route after `working_orders`)
 - Test: `backend/tests/test_history_route.py`
 
 **Interfaces:**
@@ -781,12 +781,12 @@ from datetime import datetime, timezone
 import pytest
 from fastapi import HTTPException
 
-from auto_trader.api import deps
-from auto_trader.api.routers import trading
-from auto_trader.brokers.base import ExecutionBroker
-from auto_trader.brokers.registry import BrokerRegistry
-from auto_trader.core.broker_health import BrokerReconnecting
-from auto_trader.core.models import AccountHistory, ClosedTrade, LedgerEntry, Side
+from chartkar.api import deps
+from chartkar.api.routers import trading
+from chartkar.brokers.base import ExecutionBroker
+from chartkar.brokers.registry import BrokerRegistry
+from chartkar.core.broker_health import BrokerReconnecting
+from chartkar.core.models import AccountHistory, ClosedTrade, LedgerEntry, Side
 
 UTC = timezone.utc
 
@@ -896,14 +896,14 @@ def test_describe_flags_history_accounts():
 - [ ] **Step 2: Run the tests to verify they fail**
 
 Run: `cd backend && uv run pytest tests/test_history_route.py -q`
-Expected: FAIL, `AttributeError: module 'auto_trader.api.routers.trading' has no attribute 'account_history'` (and the describe test failing on `KeyError: 'history'`).
+Expected: FAIL, `AttributeError: module 'chartkar.api.routers.trading' has no attribute 'account_history'` (and the describe test failing on `KeyError: 'history'`).
 
 - [ ] **Step 3: Add the base method**
 
-In `backend/auto_trader/brokers/base.py`, change the models import to include `AccountHistory`:
+In `backend/chartkar/brokers/base.py`, change the models import to include `AccountHistory`:
 
 ```python
-from auto_trader.core.models import (
+from chartkar.core.models import (
     AccountHistory,
     Candle,
     Order,
@@ -928,10 +928,10 @@ and append inside `ExecutionBroker`, after `cancel_working_order`:
 
 - [ ] **Step 4: Implement it on Capital**
 
-In `backend/auto_trader/brokers/capital.py`, add the import near the other broker imports:
+In `backend/chartkar/brokers/capital.py`, add the import near the other broker imports:
 
 ```python
-from auto_trader.brokers._capital_history import (
+from chartkar.brokers._capital_history import (
     DayCache,
     attach_pnl,
     fetch_activity,
@@ -939,7 +939,7 @@ from auto_trader.brokers._capital_history import (
 )
 ```
 
-and `AccountHistory` to the existing `auto_trader.core.models` import. In `CapitalExecutionBroker`, add the class attribute and the cache:
+and `AccountHistory` to the existing `chartkar.core.models` import. In `CapitalExecutionBroker`, add the class attribute and the cache:
 
 ```python
     supports_history = True
@@ -966,7 +966,7 @@ After `get_account_summary` add:
 
 - [ ] **Step 5: Flag history accounts in describe()**
 
-In `backend/auto_trader/brokers/registry.py`, extend the exec item dict:
+In `backend/chartkar/brokers/registry.py`, extend the exec item dict:
 
 ```python
             {
@@ -980,7 +980,7 @@ In `backend/auto_trader/brokers/registry.py`, extend the exec item dict:
 
 - [ ] **Step 6: Add the DTOs**
 
-In `backend/auto_trader/api/schemas.py`, after `WorkingOrderDTO`:
+In `backend/chartkar/api/schemas.py`, after `WorkingOrderDTO`:
 
 ```python
 class ClosedTradeDTO(BaseModel):
@@ -1027,12 +1027,12 @@ class AccountHistoryDTO(BaseModel):
 
 - [ ] **Step 7: Add the route**
 
-In `backend/auto_trader/api/routers/trading.py`, add to the imports:
+In `backend/chartkar/api/routers/trading.py`, add to the imports:
 
 ```python
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.brokers._capital_history import history_totals
+from chartkar.brokers._capital_history import history_totals
 ```
 
 add `AccountHistoryDTO, ClosedTradeDTO, HistoryTotalsDTO, LedgerEntryDTO` to the `..schemas` import, and after the `working_orders` route:
@@ -1098,7 +1098,7 @@ Expected: all pass.
 - [ ] **Step 9: Commit**
 
 ```bash
-git add backend/auto_trader/brokers/base.py backend/auto_trader/brokers/capital.py backend/auto_trader/brokers/registry.py backend/auto_trader/api/schemas.py backend/auto_trader/api/routers/trading.py backend/tests/test_history_route.py
+git add backend/chartkar/brokers/base.py backend/chartkar/brokers/capital.py backend/chartkar/brokers/registry.py backend/chartkar/api/schemas.py backend/chartkar/api/routers/trading.py backend/tests/test_history_route.py
 git commit -m "feat(history): GET /api/history for Capital dealing accounts"
 ```
 

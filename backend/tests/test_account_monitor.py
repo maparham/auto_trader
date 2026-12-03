@@ -6,9 +6,9 @@ import json
 
 import pytest
 
-from auto_trader.core.account_monitor import FAST_S, NORMAL_S, AccountMonitor
-from auto_trader.core.alert_store import AlertStore
-from auto_trader.core.models import Position, Side
+from chartkar.core.account_monitor import FAST_S, NORMAL_S, AccountMonitor
+from chartkar.core.alert_store import AlertStore
+from chartkar.core.models import Position, Side
 
 ACCT = "capital-live:live"
 TIERS = [{"level": 150, "label": "warn"}, {"level": 120, "label": "danger"}, {"level": 100, "label": "critical"}]
@@ -454,7 +454,7 @@ def test_hung_notifier_does_not_block_the_loop(tmp_path, monkeypatch):
     """R12: a notifier awaited with no timeout could stall the account loop
     (and with it the watchdog). Patch the timeout constant small so the
     test doesn't have to wait the real 30s."""
-    import auto_trader.core.account_monitor as account_monitor_module
+    import chartkar.core.account_monitor as account_monitor_module
     monkeypatch.setattr(account_monitor_module, "NOTIFIER_TIMEOUT_S", 0.05)
 
     async def main():

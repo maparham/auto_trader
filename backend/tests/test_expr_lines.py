@@ -2,8 +2,8 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.strategy.expr.lines import (
+from chartkar.core.models import Candle
+from chartkar.strategy.expr.lines import (
     LineSpecError, PickedLine, line_series, parse_lines,
 )
 
@@ -71,9 +71,9 @@ def test_parse_lines_round_trip_and_caps():
 
 # --- Task 3: resolving lines into instances + evaluating them -----------------
 
-from auto_trader.strategy.expr.evaluate import compile_row
-from auto_trader.strategy.expr.lines import LineInstance, line_instances, line_key
-from auto_trader.strategy.expr.parser import parse
+from chartkar.strategy.expr.evaluate import compile_row
+from chartkar.strategy.expr.lines import LineInstance, line_instances, line_key
+from chartkar.strategy.expr.parser import parse
 
 
 def test_other_symbol_line_is_all_none():
@@ -105,8 +105,8 @@ def test_coarser_line_is_aligned_from_htf_candles():
     line = _line(timeframe="HOUR_4", t1=_ms(0), t2=_ms(4), p2=10.0, slope=1.0, tRef=_ms(8), pRef=11.0)
     inst = line_instances({"L1": line}, epic="US100", broker="capital", resolution="HOUR")
     h4 = [Candle(time=BASE + timedelta(hours=4 * k), open=1, high=1, low=1, close=1, volume=1.0) for k in range(4)]
-    from auto_trader.strategy.expr.evaluate import series_of
-    from auto_trader.strategy.expr import nodes as N
+    from chartkar.strategy.expr.evaluate import series_of
+    from chartkar.strategy.expr import nodes as N
     vals = series_of(N.LineRef("L1", 0, 2), _candles(16), "HOUR", {"HOUR_4": h4}, inst)
     assert vals[0] is None and vals[-1] is not None
 
@@ -115,7 +115,7 @@ def test_same_tf_line_is_not_an_htf_need():
     # Ruling 2: a line picked on the rule's OWN resolution evaluates straight off
     # the base candles (evaluate.py's LineRef branch), so it must never show up
     # as something the HTF layer has to fetch.
-    from auto_trader.api.htf_source import htf_needs
+    from chartkar.api.htf_source import htf_needs
 
     inst = line_instances({"L1": _line(timeframe="HOUR")}, epic="US100", broker="capital", resolution="HOUR")
     needs = htf_needs([parse("candle.close < L1")], inst, resolution="HOUR")
@@ -148,8 +148,8 @@ def test_parse_lines_canonicalizes_and_refuses_non_native_timeframes():
 @pytest.mark.parametrize("expr", ["candle.close > L1@HOUR_4", "candle.close > L1[-1]@4H",
                                   "candle.close > (L1 + 1)@D"])
 def test_at_pin_over_a_line_is_refused(expr):
-    from auto_trader.strategy.expr.errors import ExprError
-    from auto_trader.strategy.expr.validate import validate
+    from chartkar.strategy.expr.errors import ExprError
+    from chartkar.strategy.expr.validate import validate
     inst = line_instances({"L1": _line()}, epic="US100", broker="capital", resolution="HOUR")
     with pytest.raises(ExprError) as e:
         validate(parse(expr), is_exit=False, instances=inst)

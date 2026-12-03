@@ -24,9 +24,9 @@
 ## File Structure
 
 **Backend**
-- Create `backend/auto_trader/engine/risk.py` — `StopSpec` / `TargetSpec` / `RiskConfig` dataclasses + pure `stop_level()` / `target_level()` / `is_trailing()`.
-- Modify `backend/auto_trader/engine/backtest.py` — engine accepts per-side risk + series; intra-bar stop/target/trailing loop; a `_close_long`/`_close_short` helper shared by rule-exit and stop paths.
-- Modify `backend/auto_trader/api/app.py` — `StopSpecDTO`/`TargetSpecDTO`/`RiskConfigDTO`, request fields, ATR-series validation, pass risk+series to the engine.
+- Create `backend/chartkar/engine/risk.py` — `StopSpec` / `TargetSpec` / `RiskConfig` dataclasses + pure `stop_level()` / `target_level()` / `is_trailing()`.
+- Modify `backend/chartkar/engine/backtest.py` — engine accepts per-side risk + series; intra-bar stop/target/trailing loop; a `_close_long`/`_close_short` helper shared by rule-exit and stop paths.
+- Modify `backend/chartkar/api/app.py` — `StopSpecDTO`/`TargetSpecDTO`/`RiskConfigDTO`, request fields, ATR-series validation, pass risk+series to the engine.
 - Create `backend/tests/test_risk_levels.py`, `backend/tests/test_backtest_stops.py`; extend `backend/tests/test_api_backtest.py`.
 
 **Frontend**
@@ -348,7 +348,7 @@ git commit -m "feat(backtest): post ATR_{n} series when a stop/target uses ATR"
 ### Task 4: Backend — pure risk-level module
 
 **Files:**
-- Create: `backend/auto_trader/engine/risk.py`
+- Create: `backend/chartkar/engine/risk.py`
 - Test: `backend/tests/test_risk_levels.py`
 
 **Interfaces:**
@@ -360,7 +360,7 @@ git commit -m "feat(backtest): post ATR_{n} series when a stop/target uses ATR"
 # backend/tests/test_risk_levels.py
 from __future__ import annotations
 
-from auto_trader.engine.risk import (
+from chartkar.engine.risk import (
     StopSpec, TargetSpec, is_trailing, stop_level, target_level,
 )
 
@@ -411,12 +411,12 @@ def test_none_kind_and_is_trailing():
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `cd backend && python -m pytest tests/test_risk_levels.py -q`
-Expected: FAIL — `ModuleNotFoundError: auto_trader.engine.risk`.
+Expected: FAIL — `ModuleNotFoundError: chartkar.engine.risk`.
 
 - [ ] **Step 3: Write the module**
 
 ```python
-# backend/auto_trader/engine/risk.py
+# backend/chartkar/engine/risk.py
 """Pure stop/target level math for the backtest engine.
 
 The engine owns level computation (only it knows the real fill price) but keeps
@@ -516,7 +516,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/engine/risk.py backend/tests/test_risk_levels.py
+git add backend/chartkar/engine/risk.py backend/tests/test_risk_levels.py
 git commit -m "feat(backtest): pure stop/target level math module"
 ```
 
@@ -525,7 +525,7 @@ git commit -m "feat(backtest): pure stop/target level math module"
 ### Task 5: Backend — engine intra-bar stop/target/trailing
 
 **Files:**
-- Modify: `backend/auto_trader/engine/backtest.py`
+- Modify: `backend/chartkar/engine/backtest.py`
 - Test: `backend/tests/test_backtest_stops.py`
 
 **Interfaces:**
@@ -542,10 +542,10 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle, Side, Signal
-from auto_trader.engine.backtest import BacktestEngine
-from auto_trader.engine.risk import RiskConfig, StopSpec, TargetSpec
-from auto_trader.strategy.base import Context, Strategy
+from chartkar.core.models import Candle, Side, Signal
+from chartkar.engine.backtest import BacktestEngine
+from chartkar.engine.risk import RiskConfig, StopSpec, TargetSpec
+from chartkar.strategy.base import Context, Strategy
 
 
 def _c(t0, i, o, h, l, c):
@@ -689,10 +689,10 @@ Expected: FAIL — `BacktestEngine()` got an unexpected keyword `long_risk`.
 
 - [ ] **Step 3: Extend the engine constructor**
 
-In `backend/auto_trader/engine/backtest.py`, add the import and constructor params:
+In `backend/chartkar/engine/backtest.py`, add the import and constructor params:
 
 ```python
-from auto_trader.engine.risk import RiskConfig, is_trailing, stop_level, target_level
+from chartkar.engine.risk import RiskConfig, is_trailing, stop_level, target_level
 ```
 
 ```python
@@ -905,7 +905,7 @@ Expected: PASS — new stop tests pass and the baseline suites are unchanged (th
 - [ ] **Step 9: Commit**
 
 ```bash
-git add backend/auto_trader/engine/backtest.py backend/tests/test_backtest_stops.py
+git add backend/chartkar/engine/backtest.py backend/tests/test_backtest_stops.py
 git commit -m "feat(backtest): intra-bar stop/target/trailing exits in the engine"
 ```
 
@@ -914,7 +914,7 @@ git commit -m "feat(backtest): intra-bar stop/target/trailing exits in the engin
 ### Task 6: Backend — DTOs, ATR validation, engine wiring
 
 **Files:**
-- Modify: `backend/auto_trader/api/app.py`
+- Modify: `backend/chartkar/api/app.py`
 - Test: `backend/tests/test_api_backtest.py`
 
 **Interfaces:**
@@ -927,7 +927,7 @@ git commit -m "feat(backtest): intra-bar stop/target/trailing exits in the engin
 # add to backend/tests/test_api_backtest.py — reuse the module's existing
 # request-building helper/fixtures; these show the risk-specific assertions.
 from fastapi.testclient import TestClient
-from auto_trader.api.app import app
+from chartkar.api.app import app
 
 client = TestClient(app)
 
@@ -977,10 +977,10 @@ Expected: FAIL — `longRisk` is silently ignored; the ATR-without-series case r
 
 - [ ] **Step 3: Add the DTOs**
 
-In `backend/auto_trader/api/app.py`, extend the risk imports from the engine (near the other `auto_trader.engine`/`strategy` imports) so the DTO converters can build them:
+In `backend/chartkar/api/app.py`, extend the risk imports from the engine (near the other `chartkar.engine`/`strategy` imports) so the DTO converters can build them:
 
 ```python
-from auto_trader.engine.risk import RiskConfig, StopSpec, TargetSpec
+from chartkar.engine.risk import RiskConfig, StopSpec, TargetSpec
 ```
 
 After `CostsDTO` (line 347) add:
@@ -1064,7 +1064,7 @@ Expected: PASS — all api backtest tests, including the new risk ones.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/api/app.py backend/tests/test_api_backtest.py
+git add backend/chartkar/api/app.py backend/tests/test_api_backtest.py
 git commit -m "feat(backtest): risk DTOs, ATR-series validation, engine wiring"
 ```
 

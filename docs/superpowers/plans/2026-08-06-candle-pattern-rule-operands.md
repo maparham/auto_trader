@@ -4,13 +4,13 @@
 
 **Goal:** Expose all 24 candlestick patterns (plus `bullPattern`/`bearPattern` aggregates) as predicates usable in backtest rule expressions, e.g. a `bullEngulfing(candle)` row alongside an `RSI(14) < 30` row (the language has no `and`/`or`; rows are ANDed by the group).
 
-**Architecture:** Pattern predicates ride the existing `Predicate(fn, candle_expr)` AST node — no new node type, no grammar change. All detection math lives in the indicator modules (`auto_trader/indicators/candle_patterns.py`, `frontend/src/lib/indicators/candlePatterns.ts`); the expression layer imports a three-name interface and holds no pattern logic. TS↔Python parity is enforced by a golden fixture.
+**Architecture:** Pattern predicates ride the existing `Predicate(fn, candle_expr)` AST node — no new node type, no grammar change. All detection math lives in the indicator modules (`chartkar/indicators/candle_patterns.py`, `frontend/src/lib/indicators/candlePatterns.ts`); the expression layer imports a three-name interface and holds no pattern logic. TS↔Python parity is enforced by a golden fixture.
 
 **Tech Stack:** Python 3.14 (backend, pytest), TypeScript + React (frontend, vitest), CodeMirror/Lezer for the expression editor.
 
 ## Global Constraints
 
-- **Detection logic never enters `strategy/expr/`.** The expr layer may import only `CANDLE_PATTERN_DEFS`, `PATTERN_FNS`, and `pattern_series` from `auto_trader.indicators.candle_patterns`. This mirrors `evaluate.py:9-12`, which imports EMA/RSI/ATR from `auto_trader.indicators.core`.
+- **Detection logic never enters `strategy/expr/`.** The expr layer may import only `CANDLE_PATTERN_DEFS`, `PATTERN_FNS`, and `pattern_series` from `chartkar.indicators.candle_patterns`. This mirrors `evaluate.py:9-12`, which imports EMA/RSI/ATR from `chartkar.indicators.core`.
 - **Predicate names are camelCase**, exactly the 26 in the spec's table. Frontend and backend name sets must be identical.
 - **Detection ignores the chart indicator's `disabled` toggles.** Those are a display filter; a rule means the same thing regardless of what the user has drawn.
 - **Epsilon is `0.05 × SMA14(true range)`**, falling back to `1e-4 × close` before 14 true ranges exist. Both stacks must use this identically or parity fails.
@@ -25,11 +25,11 @@
 Port `detectAllPatterns` (`frontend/src/lib/indicators/candlePatterns.ts:138-252`) to Python, plus the interface the expr layer will call.
 
 **Files:**
-- Create: `backend/auto_trader/indicators/candle_patterns.py`
+- Create: `backend/chartkar/indicators/candle_patterns.py`
 - Test: `backend/tests/test_candle_patterns.py`
 
 **Interfaces:**
-- Consumes: `auto_trader.core.models.Candle` (frozen dataclass with `time, open, high, low, close, volume`).
+- Consumes: `chartkar.core.models.Candle` (frozen dataclass with `time, open, high, low, close, volume`).
 - Produces:
   - `CANDLE_PATTERN_DEFS: tuple[CandlePatternDef, ...]` — `CandlePatternDef` is a frozen dataclass with `id: str`, `fn: str`, `polarity: str` (`"bull" | "bear" | "neutral"`).
   - `PATTERN_FNS: dict[str, str]` — predicate name → pattern id, plus `"bullPattern"`/`"bearPattern"` → the sentinels `"@bull"`/`"@bear"`.
@@ -43,8 +43,8 @@ Create `backend/tests/test_candle_patterns.py`:
 ```python
 from datetime import UTC, datetime
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.candle_patterns import (
+from chartkar.core.models import Candle
+from chartkar.indicators.candle_patterns import (
     CANDLE_PATTERN_DEFS,
     PATTERN_FNS,
     detect_all_patterns,
@@ -135,11 +135,11 @@ def test_unknown_fn_raises():
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `cd backend && .venv/bin/pytest tests/test_candle_patterns.py -v`
-Expected: FAIL — `ModuleNotFoundError: No module named 'auto_trader.indicators.candle_patterns'`
+Expected: FAIL — `ModuleNotFoundError: No module named 'chartkar.indicators.candle_patterns'`
 
 - [ ] **Step 3: Write the implementation**
 
-Create `backend/auto_trader/indicators/candle_patterns.py`. This is a direct transcription of the TS detector — keep the guard nesting and comparison order identical, because the golden fixture in Task 2 compares bar-for-bar.
+Create `backend/chartkar/indicators/candle_patterns.py`. This is a direct transcription of the TS detector — keep the guard nesting and comparison order identical, because the golden fixture in Task 2 compares bar-for-bar.
 
 ```python
 """Candlestick pattern detection. The Python side of
@@ -157,7 +157,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from auto_trader.core.models import Candle
+from chartkar.core.models import Candle
 
 
 @dataclass(frozen=True, slots=True)
@@ -399,7 +399,7 @@ Expected: PASS, 10 tests.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/indicators/candle_patterns.py backend/tests/test_candle_patterns.py
+git add backend/chartkar/indicators/candle_patterns.py backend/tests/test_candle_patterns.py
 git commit -m "feat(indicators): Python candlestick pattern detector"
 ```
 
@@ -556,8 +556,8 @@ import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.candle_patterns import CANDLE_PATTERN_DEFS, detect_all_patterns
+from chartkar.core.models import Candle
+from chartkar.indicators.candle_patterns import CANDLE_PATTERN_DEFS, detect_all_patterns
 
 FIXTURE = Path(__file__).parent / "fixtures" / "candle_patterns_golden.json"
 T0 = datetime(2026, 1, 1, tzinfo=UTC)
@@ -896,8 +896,8 @@ git commit -m "feat(expr): candle pattern predicates in the frontend catalog and
 Teach the backend expression layer the 26 names — without teaching it what a pattern is.
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/registry.py`
-- Modify: `backend/auto_trader/strategy/expr/nodes.py:130`
+- Modify: `backend/chartkar/strategy/expr/registry.py`
+- Modify: `backend/chartkar/strategy/expr/nodes.py:130`
 - Test: `backend/tests/test_expr_validate.py` (append; match the module's existing import and helper style)
 
 **Interfaces:**
@@ -924,8 +924,8 @@ def test_pattern_predicate_rejects_a_non_candle_base():
 
 
 def test_all_26_names_are_legal_predicates():
-    from auto_trader.indicators.candle_patterns import PATTERN_FNS
-    from auto_trader.strategy.expr.nodes import PREDICATE_FNS
+    from chartkar.indicators.candle_patterns import PATTERN_FNS
+    from chartkar.strategy.expr.nodes import PREDICATE_FNS
     for name in PATTERN_FNS:
         assert name in PREDICATE_FNS
     assert len(PREDICATE_FNS) == 28  # bullish, bearish, + 26
@@ -938,26 +938,26 @@ Expected: FAIL — the parser rejects `bullEngulfing` as an unknown function.
 
 - [ ] **Step 3: Implement**
 
-In `backend/auto_trader/strategy/expr/registry.py`, append:
+In `backend/chartkar/strategy/expr/registry.py`, append:
 
 ```python
-from auto_trader.indicators.candle_patterns import PATTERN_FNS as _PATTERN_FNS
+from chartkar.indicators.candle_patterns import PATTERN_FNS as _PATTERN_FNS
 
 # The expr layer knows pattern NAMES only; all detection lives in
-# auto_trader.indicators.candle_patterns (same arrangement as INDICATORS above,
+# chartkar.indicators.candle_patterns (same arrangement as INDICATORS above,
 # whose math lives in indicators/core.py).
 PATTERN_FN_NAMES: tuple[str, ...] = tuple(_PATTERN_FNS)
 ```
 
-In `backend/auto_trader/strategy/expr/nodes.py`, replace line 130:
+In `backend/chartkar/strategy/expr/nodes.py`, replace line 130:
 
 ```python
-from auto_trader.strategy.expr.registry import PATTERN_FN_NAMES
+from chartkar.strategy.expr.registry import PATTERN_FN_NAMES
 
 PREDICATE_FNS = ("bullish", "bearish", *PATTERN_FN_NAMES)
 ```
 
-If that import creates a cycle (`registry` importing `nodes`), instead import `PATTERN_FNS` directly from `auto_trader.indicators.candle_patterns` in `nodes.py` — the indicator module imports nothing from `strategy/`, so it cannot cycle. Verify with `cd backend && .venv/bin/python -c "import auto_trader.strategy.expr.nodes"`.
+If that import creates a cycle (`registry` importing `nodes`), instead import `PATTERN_FNS` directly from `chartkar.indicators.candle_patterns` in `nodes.py` — the indicator module imports nothing from `strategy/`, so it cannot cycle. Verify with `cd backend && .venv/bin/python -c "import chartkar.strategy.expr.nodes"`.
 
 Also update the `Predicate.fn` docstring comment at `nodes.py:101` from `# "bullish" | "bearish"` to `# "bullish" | "bearish" | a candle pattern name`.
 
@@ -969,7 +969,7 @@ Expected: PASS, including the pre-existing expr suites.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/registry.py backend/auto_trader/strategy/expr/nodes.py backend/tests/
+git add backend/chartkar/strategy/expr/registry.py backend/chartkar/strategy/expr/nodes.py backend/tests/
 git commit -m "feat(expr): accept candle pattern names as predicates"
 ```
 
@@ -980,7 +980,7 @@ git commit -m "feat(expr): accept candle pattern names as predicates"
 Make pattern predicates actually produce signals. This is the task with the real design content.
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/evaluate.py`
+- Modify: `backend/chartkar/strategy/expr/evaluate.py`
 - Test: `backend/tests/test_expr_evaluate.py` (append to the repo's existing evaluator test module)
 
 **Interfaces:**
@@ -1048,10 +1048,10 @@ Expected: FAIL — `_cond_matches` falls into the `bullish`/`bearish` branch and
 
 - [ ] **Step 3: Implement the hoist and the series branch**
 
-In `backend/auto_trader/strategy/expr/evaluate.py`, add the import and two helpers near `_cond_matches`:
+In `backend/chartkar/strategy/expr/evaluate.py`, add the import and two helpers near `_cond_matches`:
 
 ```python
-from auto_trader.indicators.candle_patterns import PATTERN_FNS, pattern_series
+from chartkar.indicators.candle_patterns import PATTERN_FNS, pattern_series
 
 
 def _hoist_predicate(node: N.Predicate) -> N.Node:
@@ -1143,7 +1143,7 @@ Expected: PASS, all six new tests plus every pre-existing expr test.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/evaluate.py backend/tests/
+git add backend/chartkar/strategy/expr/evaluate.py backend/tests/
 git commit -m "feat(expr): evaluate candle pattern predicates, including @tf pins"
 ```
 
@@ -1154,7 +1154,7 @@ git commit -m "feat(expr): evaluate candle pattern predicates, including @tf pin
 Mirror the frontend's 18-bar warm-up so rows request enough history.
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/warmup.py:44-45`
+- Modify: `backend/chartkar/strategy/expr/warmup.py:44-45`
 - Test: `backend/tests/test_expr_warmup.py` (the repo's existing warm-up test module)
 
 **Interfaces:**
@@ -1191,10 +1191,10 @@ Expected: FAIL — got 0, expected 18.
 
 - [ ] **Step 3: Implement**
 
-In `backend/auto_trader/strategy/expr/warmup.py`, add the constant and change the `Predicate` branch (lines 44-45):
+In `backend/chartkar/strategy/expr/warmup.py`, add the constant and change the `Predicate` branch (lines 44-45):
 
 ```python
-from auto_trader.indicators.candle_patterns import PATTERN_FNS
+from chartkar.indicators.candle_patterns import PATTERN_FNS
 
 # 14 bars for the epsilon series (0.05 * SMA14 of true range) + 4 for the
 # deepest lookback (ladder_bottom needs i >= 4). Mirrored by the frontend's
@@ -1227,7 +1227,7 @@ Expected: PASS, except these **pre-existing** frontend failures unrelated to thi
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/warmup.py backend/tests/
+git add backend/chartkar/strategy/expr/warmup.py backend/tests/
 git commit -m "feat(expr): 18-bar warm-up for candle pattern predicates"
 ```
 

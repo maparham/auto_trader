@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Python: stdlib sqlite3 stores (fresh connection per op, `asyncio.to_thread` for I/O), `run_migrations` from `auto_trader.core.db_migrate` — mirror `core/state_store.py` exactly.
+- Python: stdlib sqlite3 stores (fresh connection per op, `asyncio.to_thread` for I/O), `run_migrations` from `chartkar.core.db_migrate` — mirror `core/state_store.py` exactly.
 - Alert ids are **client-generated** `al-<uuid>` (plan refinement vs the spec's "server assigns id": client ids preserve the frontend's optimistic-write call sites; the server validates the format `^al-[A-Za-z0-9-]{1,64}$` and rejects duplicates).
 - Alert `params` for kind `price_level`: `{level: float, condition: crossing|crossing_up|crossing_down|greater|less, trigger: once|every}`.
 - `notify` JSON: `{toast, browser, sound, push, telegram}`, all default `true`.
@@ -28,7 +28,7 @@
 ### Task 1: Python evaluator port (`evaluate_alert`)
 
 **Files:**
-- Create: `backend/auto_trader/core/alert_eval.py`
+- Create: `backend/chartkar/core/alert_eval.py`
 - Test: `backend/tests/test_alert_eval.py`
 
 **Interfaces:**
@@ -42,7 +42,7 @@ This is a direct port of `frontend/src/lib/alertEval.ts` (read it first — the 
 """Port of frontend/src/lib/alertEval.test.ts — pins the Python evaluator to the TS semantics."""
 import math
 
-from auto_trader.core.alert_eval import EvalResult, evaluate_alert
+from chartkar.core.alert_eval import EvalResult, evaluate_alert
 
 
 def ev(prev, price, level, condition="crossing", trigger="every", armed=True):
@@ -121,7 +121,7 @@ def test_nonfinite_inputs_unchanged():
 - [ ] **Step 2: Run tests to verify they fail**
 
 Run: `cd backend && python3 -m pytest tests/test_alert_eval.py -q`
-Expected: FAIL — `ModuleNotFoundError: auto_trader.core.alert_eval`
+Expected: FAIL — `ModuleNotFoundError: chartkar.core.alert_eval`
 
 - [ ] **Step 3: Implement the evaluator**
 
@@ -212,7 +212,7 @@ Expected: all PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/alert_eval.py backend/tests/test_alert_eval.py
+git add backend/chartkar/core/alert_eval.py backend/tests/test_alert_eval.py
 git commit -m "feat(alerts): python port of the pure alert evaluator"
 ```
 
@@ -221,7 +221,7 @@ git commit -m "feat(alerts): python port of the pure alert evaluator"
 ### Task 2: AlertStore (`alerts.db`)
 
 **Files:**
-- Create: `backend/auto_trader/core/alert_store.py`
+- Create: `backend/chartkar/core/alert_store.py`
 - Test: `backend/tests/test_alert_store.py`
 
 **Interfaces:**
@@ -284,14 +284,14 @@ CREATE TABLE IF NOT EXISTS telegram_links (
 
 - [ ] **Step 4: Run tests** — expected: all PASS. Also run `python3 -m pytest tests -q -x` to catch collateral damage.
 
-- [ ] **Step 5: Commit** — `git add backend/auto_trader/core/alert_store.py backend/tests/test_alert_store.py && git commit -m "feat(alerts): alert store — first-class sqlite home for alerts, history, push subs, telegram links"`
+- [ ] **Step 5: Commit** — `git add backend/chartkar/core/alert_store.py backend/tests/test_alert_store.py && git commit -m "feat(alerts): alert store — first-class sqlite home for alerts, history, push subs, telegram links"`
 
 ---
 
 ### Task 3: Alert engine core (registry + tick evaluation + firing pipeline)
 
 **Files:**
-- Create: `backend/auto_trader/core/alert_engine.py`
+- Create: `backend/chartkar/core/alert_engine.py`
 - Test: `backend/tests/test_alert_engine.py`
 
 **Interfaces:**
@@ -318,8 +318,8 @@ Behavioral requirements (all pinned by tests):
 ```python
 import asyncio
 
-from auto_trader.core.alert_engine import AlertEngine
-from auto_trader.core.alert_store import AlertStore
+from chartkar.core.alert_engine import AlertEngine
+from chartkar.core.alert_store import AlertStore
 
 
 def make_engine(tmp_path):
@@ -377,9 +377,9 @@ Further tests (same harness): first tick alone never fires a crossing; `once` fi
 ### Task 4: Price feeds (streaming + polling) and lifespan wiring
 
 **Files:**
-- Modify: `backend/auto_trader/core/alert_engine.py`
-- Modify: `backend/auto_trader/api/app.py` (lifespan)
-- Modify: `backend/auto_trader/api/routers/state.py` (export a public broadcast alias)
+- Modify: `backend/chartkar/core/alert_engine.py`
+- Modify: `backend/chartkar/api/app.py` (lifespan)
+- Modify: `backend/chartkar/api/routers/state.py` (export a public broadcast alias)
 - Test: `backend/tests/test_alert_engine_feeds.py`
 
 **Interfaces:**
@@ -398,8 +398,8 @@ Implementation notes:
 4. Lifespan wiring in `app.py` (after `deps._registry = build_registry()`):
 
 ```python
-from auto_trader.core.alert_engine import ALERT_ENGINE
-from auto_trader.core.alert_store import ALERT_STORE
+from chartkar.core.alert_engine import ALERT_ENGINE
+from chartkar.core.alert_store import ALERT_STORE
 from .routers import state as state_router
 
 ALERT_ENGINE.configure(
@@ -419,7 +419,7 @@ and in the `finally` block: `await ALERT_ENGINE.stop()` (before the registry clo
 
 - [ ] **Step 3: Implement** feeds + reconciler + lifespan + the `state.py` alias.
 
-- [ ] **Step 4: Run tests + full backend suite.** Also boot check: `cd backend && python3 -c "from auto_trader.api.app import app"` — imports must not cycle (core never imports api; the engine only sees injected callables).
+- [ ] **Step 4: Run tests + full backend suite.** Also boot check: `cd backend && python3 -c "from chartkar.api.app import app"` — imports must not cycle (core never imports api; the engine only sees injected callables).
 
 - [ ] **Step 5: Commit** — `git commit -m "feat(alerts): engine price feeds — streaming with polling fallback, lifespan wiring"`.
 
@@ -428,8 +428,8 @@ and in the `finally` block: `await ALERT_ENGINE.stop()` (before the registry clo
 ### Task 5: `/api/alerts` CRUD + triggered-history endpoints
 
 **Files:**
-- Create: `backend/auto_trader/api/routers/alerts.py`
-- Modify: `backend/auto_trader/api/app.py` (add `alerts` to the `include_router` tuple)
+- Create: `backend/chartkar/api/routers/alerts.py`
+- Modify: `backend/chartkar/api/app.py` (add `alerts` to the `include_router` tuple)
 - Test: `backend/tests/test_alerts_api.py`
 
 **Interfaces:**
@@ -460,15 +460,15 @@ Every successful mutation must: call `ALERT_ENGINE.on_alert_changed(user, row_or
 ### Task 6: Legacy migration (localStorage blobs → alerts.db)
 
 **Files:**
-- Create: `backend/auto_trader/core/alert_migrate.py`
-- Modify: `backend/auto_trader/api/app.py` (call before `ALERT_ENGINE.start()`)
+- Create: `backend/chartkar/core/alert_migrate.py`
+- Modify: `backend/chartkar/api/app.py` (call before `ALERT_ENGINE.start()`)
 - Test: `backend/tests/test_alert_migrate.py`
 
 **Interfaces:**
 - Consumes: `STATE_STORE.get_all(user_id)` — but there is no "list users" API on StateStore, so add one: `async list_users() -> list[str]` (`SELECT DISTINCT user_id FROM app_state`) in `core/state_store.py`.
 - Produces: `async migrate_legacy_alerts(state_store, alert_store) -> int` (count imported).
 
-Rules: for every user, scan keys matching `^auto-trader\.b\.([^.]+)\.alerts\.(.+)$` (broker, epic). Parse the JSON list; for each entry apply the defaults from `frontend/src/lib/persist/alerts.ts::normalizeAlert` (condition default `crossing`, trigger `every`, message `""`, expiresAt None, notify all-True; a row without an `id` gets a fresh `al-<uuid4>`), and `create()` it with `params={"level","condition","trigger"}`, `precision=2`, notify gaining `push: True, telegram: True`. Skip (don't raise) on unparseable blobs or duplicate ids. After a user's keys import cleanly, `await state_store.delete(user, key)` for each migrated key. Also migrate the old triggered log if present under a key containing `alerts.triggered` (grep `frontend/src/lib/persist/alerts.ts` for the exact triggered/seen key names via `loadTriggered`/`saveTriggeredSeen` before writing this — use the real key strings, then delete them too).
+Rules: for every user, scan keys matching `^chartkar\.b\.([^.]+)\.alerts\.(.+)$` (broker, epic). Parse the JSON list; for each entry apply the defaults from `frontend/src/lib/persist/alerts.ts::normalizeAlert` (condition default `crossing`, trigger `every`, message `""`, expiresAt None, notify all-True; a row without an `id` gets a fresh `al-<uuid4>`), and `create()` it with `params={"level","condition","trigger"}`, `precision=2`, notify gaining `push: True, telegram: True`. Skip (don't raise) on unparseable blobs or duplicate ids. After a user's keys import cleanly, `await state_store.delete(user, key)` for each migrated key. Also migrate the old triggered log if present under a key containing `alerts.triggered` (grep `frontend/src/lib/persist/alerts.ts` for the exact triggered/seen key names via `loadTriggered`/`saveTriggeredSeen` before writing this — use the real key strings, then delete them too).
 
 - [ ] **Step 1: Write failing tests** — seed a `StateStore(tmp)` with two alert keys (one with legacy rows missing ids, one corrupt JSON string) + a triggered-log key; run migration; assert imported rows (with defaults + minted ids), corrupt key skipped but left deleted? No: corrupt keys are LEFT IN PLACE (never delete what we didn't import). Assert migrated keys deleted, corrupt key still present, second run is a no-op (returns 0).
 
@@ -481,9 +481,9 @@ Rules: for every user, scan keys matching `^auto-trader\.b\.([^.]+)\.alerts\.(.+
 ### Task 7: Telegram — linking, bot poller, notifier
 
 **Files:**
-- Create: `backend/auto_trader/core/telegram_notify.py`
-- Modify: `backend/auto_trader/api/routers/alerts.py` (link/status/test endpoints)
-- Modify: `backend/auto_trader/config.py` (settings block), `backend/auto_trader/api/app.py` (start poller, register notifier)
+- Create: `backend/chartkar/core/telegram_notify.py`
+- Modify: `backend/chartkar/api/routers/alerts.py` (link/status/test endpoints)
+- Modify: `backend/chartkar/config.py` (settings block), `backend/chartkar/api/app.py` (start poller, register notifier)
 - Test: `backend/tests/test_telegram_notify.py`
 
 **Interfaces:**
@@ -495,7 +495,7 @@ Rules: for every user, scan keys matching `^auto-trader\.b\.([^.]+)\.alerts\.(.+
   - `POST /api/alerts/telegram/link` → `{"url": f"https://t.me/{username}?start={code}"}`, 503 if `not TELEGRAM.enabled`
   - `GET /api/alerts/telegram` → `{"linked": bool, "enabled": bool}`
   - `DELETE /api/alerts/telegram` → 204
-  - `POST /api/alerts/telegram/test` → sends "🔔 Test alert from Auto Trader" to the linked chat; 404 if unlinked
+  - `POST /api/alerts/telegram/test` → sends "🔔 Test alert from Chartkar" to the linked chat; 404 if unlinked
 - Lifespan: `TELEGRAM.configure(telegram_settings.bot_token or None, ALERT_STORE)`; add `TELEGRAM.notifier` to the engine's notifiers (extend the `configure` call from Task 4); `poller = asyncio.create_task(TELEGRAM.run_poller())`, cancelled in `finally`.
 
 - [ ] **Step 1: Write failing tests** using `respx` (already a dev dep) to mock `api.telegram.org`: `send` posts sendMessage with chat_id/text; `notifier` skips when channel muted / not linked, sends when linked; link-code claim flow — feed `run_poller` one mocked getUpdates batch containing `/start <code>` then cancel it; assert `get_telegram` returns the chat id and a confirmation sendMessage went out; expired code → error reply, no link. Router tests: link returns a t.me URL (mock getMe), 503 without token.
@@ -510,13 +510,13 @@ Rules: for every user, scan keys matching `^auto-trader\.b\.([^.]+)\.alerts\.(.+
 
 **Files:**
 - Modify: `backend/pyproject.toml` (add `pywebpush>=2.0` to dependencies)
-- Create: `backend/auto_trader/core/push_notify.py`
-- Modify: `backend/auto_trader/api/routers/alerts.py` (vapid/subscribe endpoints), `backend/auto_trader/api/app.py` (register notifier)
+- Create: `backend/chartkar/core/push_notify.py`
+- Modify: `backend/chartkar/api/routers/alerts.py` (vapid/subscribe endpoints), `backend/chartkar/api/app.py` (register notifier)
 - Test: `backend/tests/test_push_notify.py`
 
 **Interfaces:**
 - Consumes: `ALERT_STORE` push-sub + meta methods (VAPID keypair under `set_meta("", "vapid_private"/"vapid_public", ...)`).
-- Produces `PUSH: PushNotify` singleton: `configure(store)`, `async vapid_public() -> str` (generate the keypair on first call via `py_vapid`/`cryptography` — `pywebpush` bundles `py_vapid`; store both PEM/base64 parts in meta), `async notifier(user_id, payload) -> None` — skip unless `payload["notify"].get("push", True)`; for each subscription call `webpush(subscription_info, json.dumps({...payload fields for the SW...}), vapid_private_key=..., vapid_claims={"sub": "mailto:alerts@auto-trader.local"})` via `asyncio.to_thread`; on `WebPushException` with a 404/410 response, `delete_push_sub` (prune dead endpoint), other errors logged.
+- Produces `PUSH: PushNotify` singleton: `configure(store)`, `async vapid_public() -> str` (generate the keypair on first call via `py_vapid`/`cryptography` — `pywebpush` bundles `py_vapid`; store both PEM/base64 parts in meta), `async notifier(user_id, payload) -> None` — skip unless `payload["notify"].get("push", True)`; for each subscription call `webpush(subscription_info, json.dumps({...payload fields for the SW...}), vapid_private_key=..., vapid_claims={"sub": "mailto:alerts@chartkar.local"})` via `asyncio.to_thread`; on `WebPushException` with a 404/410 response, `delete_push_sub` (prune dead endpoint), other errors logged.
 - Router endpoints: `GET /api/alerts/push/vapid` → `{"key": ...}`; `POST /api/alerts/push/subscribe` body `{endpoint, keys}` → 204; `DELETE /api/alerts/push/subscribe` body `{endpoint}` → 204.
 - Lifespan: `PUSH.configure(ALERT_STORE)`; add `PUSH.notifier` to the engine notifiers list.
 

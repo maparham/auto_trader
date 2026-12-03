@@ -42,7 +42,7 @@
 
 ## File map
 
-Backend (`backend/auto_trader/`):
+Backend (`backend/chartkar/`):
 - `core/alert_eval.py` (rewrite): pair-based crossing + once-per-bar decision. Pure.
 - `core/alert_bars.py` (new): `period_start`, `Sample`, `BarSeries` (forming bar, close/gap detection, tail replace). Pure, no I/O.
 - `indicators/alertable.py` (new): the alertable-indicator registry: validation, warm-up, compute (calls `indicators/core.py`), labels.
@@ -67,8 +67,8 @@ Tests: `backend/tests/test_alert_eval.py` (rewrite), `test_alert_bars.py` (new),
 Replaces the 5 bps re-arm. Spec: "Evaluation", "Once per bar".
 
 **Files:**
-- Modify (rewrite): `backend/auto_trader/core/alert_eval.py`
-- Modify (minimal adapter only; fully rewritten in Task 6): `backend/auto_trader/core/alert_engine.py` (`on_tick`'s `evaluate_alert` call site)
+- Modify (rewrite): `backend/chartkar/core/alert_eval.py`
+- Modify (minimal adapter only; fully rewritten in Task 6): `backend/chartkar/core/alert_engine.py` (`on_tick`'s `evaluate_alert` call site)
 - Test (rewrite): `backend/tests/test_alert_eval.py`
 
 **Interfaces:**
@@ -86,7 +86,7 @@ Replaces the 5 bps re-arm. Spec: "Evaluation", "Once per bar".
 most once per bar (bar_open vs last_fired_bar)."""
 import math
 
-from auto_trader.core.alert_eval import EvalResult, condition_hit, evaluate_alert
+from chartkar.core.alert_eval import EvalResult, condition_hit, evaluate_alert
 
 BAR = 1_000_000  # an arbitrary bar open (ms)
 
@@ -269,7 +269,7 @@ test against the old engine behavior; Task 6 replaces that test. Do not run
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/core/alert_eval.py backend/auto_trader/core/alert_engine.py \
+git add backend/chartkar/core/alert_eval.py backend/chartkar/core/alert_engine.py \
   backend/tests/test_alert_eval.py
 git commit -m "feat(alerts): pair-based evaluator with once-per-bar
 
@@ -286,7 +286,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 Spec: "Feed data", "One bar clock".
 
 **Files:**
-- Create: `backend/auto_trader/core/alert_bars.py`
+- Create: `backend/chartkar/core/alert_bars.py`
 - Test: `backend/tests/test_alert_bars.py`
 
 **Interfaces:**
@@ -304,10 +304,10 @@ Spec: "Feed data", "One bar clock".
 ```python
 from datetime import datetime, timezone
 
-from auto_trader.core.alert_bars import (
+from chartkar.core.alert_bars import (
     BarSeries, Roll, Sample, alert_resolution, candle_ms, period_start,
 )
-from auto_trader.core.models import Candle
+from chartkar.core.models import Candle
 
 H = 3_600_000
 M = 60_000
@@ -403,7 +403,7 @@ def test_seed_and_replace_tail_keep_only_closed_bars():
 - [ ] **Step 2: Run to verify failure**
 
 Run: `cd backend && .venv/bin/python -m pytest tests/test_alert_bars.py -q`
-Expected: FAIL (ModuleNotFoundError: auto_trader.core.alert_bars).
+Expected: FAIL (ModuleNotFoundError: chartkar.core.alert_bars).
 
 - [ ] **Step 3: Implement**
 
@@ -423,9 +423,9 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from enum import Enum
 
-from auto_trader.core import timeframe as _tf
-from auto_trader.core.candle_aggregate import bucket_open, rule_for
-from auto_trader.core.models import Candle, Resolution
+from chartkar.core import timeframe as _tf
+from chartkar.core.candle_aggregate import bucket_open, rule_for
+from chartkar.core.models import Candle, Resolution
 
 _DAY = 86_400
 _WEEK = 7 * _DAY
@@ -561,7 +561,7 @@ Expected: all pass.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/alert_bars.py backend/tests/test_alert_bars.py
+git add backend/chartkar/core/alert_bars.py backend/tests/test_alert_bars.py
 git commit -m "feat(alerts): bar clock and forming-bar series for alerts
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
@@ -574,9 +574,9 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 Spec: "Data model", "Validation matrix", "Design principles" (open/closed kinds). One task because the router's tests are the deliverable that proves both.
 
 **Files:**
-- Create: `backend/auto_trader/indicators/alertable.py`
-- Create: `backend/auto_trader/core/alert_kinds.py`
-- Modify: `backend/auto_trader/api/routers/alerts.py` (`_KINDS`, `_CONDITIONS`, `_TRIGGERS`, `_validate_kind`, `_validate_params`, `create_alert`, `patch_alert`)
+- Create: `backend/chartkar/indicators/alertable.py`
+- Create: `backend/chartkar/core/alert_kinds.py`
+- Modify: `backend/chartkar/api/routers/alerts.py` (`_KINDS`, `_CONDITIONS`, `_TRIGGERS`, `_validate_kind`, `_validate_params`, `create_alert`, `patch_alert`)
 - Test: `backend/tests/test_alertable.py`, `backend/tests/test_alert_kinds.py`, `backend/tests/test_alerts_api.py` (append)
 
 **Interfaces:**
@@ -602,7 +602,7 @@ Spec: "Data model", "Validation matrix", "Design principles" (open/closed kinds)
 ```python
 import pytest
 
-from auto_trader.indicators import alertable as A
+from chartkar.indicators import alertable as A
 
 
 def key(ind, calc, **cfg):
@@ -646,7 +646,7 @@ def test_warmup_figures():
 
 def test_compute_and_label():
     from datetime import datetime, timedelta, timezone
-    from auto_trader.core.models import Candle
+    from chartkar.core.models import Candle
     t0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
     bars = [Candle(t0 + timedelta(hours=i), 1, 2, 0.5, float(i), 10) for i in range(30)]
     out = A.compute(key("MA", [3], maType="sma", source="close"), bars)
@@ -662,7 +662,7 @@ def test_compute_and_label():
 ```python
 import pytest
 
-from auto_trader.core.alert_kinds import INDICATOR, KINDS, PRICE_LEVEL, kind_of
+from chartkar.core.alert_kinds import INDICATOR, KINDS, PRICE_LEVEL, kind_of
 
 STREAMS = lambda: True  # noqa: E731
 POLLS = lambda: False  # noqa: E731
@@ -819,9 +819,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.core import atr_smoothed_series, price_of, rsi_series
-from auto_trader.indicators.slope import ma_base
+from chartkar.core.models import Candle
+from chartkar.indicators.core import atr_smoothed_series, price_of, rsi_series
+from chartkar.indicators.slope import ma_base
 
 SEED_CAP = 2000
 MAX_WARMUP = SEED_CAP - 50
@@ -971,10 +971,10 @@ import math
 from collections.abc import Callable
 from typing import Any, Protocol
 
-from auto_trader.core import timeframe as _tf
-from auto_trader.core.alert_bars import alert_resolution
-from auto_trader.core.alert_eval import Pair
-from auto_trader.indicators.alertable import (
+from chartkar.core import timeframe as _tf
+from chartkar.core.alert_bars import alert_resolution
+from chartkar.core.alert_eval import Pair
+from chartkar.indicators.alertable import (
     IndicatorKey, indicator_label, validate_indicator, volume_weighted,
 )
 
@@ -1123,12 +1123,12 @@ def kind_of(row: dict) -> AlertKind | None:
     return KINDS.get(row.get("kind", "price_level"))
 ```
 
-- [ ] **Step 5: Wire the router** (`backend/auto_trader/api/routers/alerts.py`)
+- [ ] **Step 5: Wire the router** (`backend/chartkar/api/routers/alerts.py`)
 
 Replace `_KINDS`, `_CONDITIONS`, `_TRIGGERS` and the whole `_validate_params` function, and update `_validate_kind`:
 
 ```python
-from auto_trader.core.alert_kinds import KINDS
+from chartkar.core.alert_kinds import KINDS
 # (remove the now-unused `math` and `canonicalize`/`TimeframeError` imports
 #  if nothing else in the file uses them)
 
@@ -1178,8 +1178,8 @@ Expected: all pass, including every pre-existing API test (their 422 messages fo
 - [ ] **Step 7: Commit**
 
 ```bash
-git add backend/auto_trader/indicators/alertable.py backend/auto_trader/core/alert_kinds.py \
-  backend/auto_trader/api/routers/alerts.py backend/tests/test_alertable.py \
+git add backend/chartkar/indicators/alertable.py backend/chartkar/core/alert_kinds.py \
+  backend/chartkar/api/routers/alerts.py backend/tests/test_alertable.py \
   backend/tests/test_alert_kinds.py backend/tests/test_alerts_api.py
 git commit -m "feat(alerts): alert kinds and the alertable indicator registry
 
@@ -1193,7 +1193,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 Spec: "Feed data", "Seeding", "Indicator computation", "Status reporting".
 
 **Files:**
-- Create: `backend/auto_trader/core/alert_indicators.py`
+- Create: `backend/chartkar/core/alert_indicators.py`
 - Test: `backend/tests/test_alert_indicators.py`
 
 **Interfaces:**
@@ -1217,10 +1217,10 @@ Spec: "Feed data", "Seeding", "Indicator computation", "Status reporting".
 import asyncio
 from datetime import datetime, timezone
 
-from auto_trader.core.alert_bars import Sample
-from auto_trader.core.alert_indicators import IndicatorHub
-from auto_trader.core.models import Candle
-from auto_trader.indicators.alertable import IndicatorKey
+from chartkar.core.alert_bars import Sample
+from chartkar.core.alert_indicators import IndicatorHub
+from chartkar.core.models import Candle
+from chartkar.indicators.alertable import IndicatorKey
 
 H = 3_600_000
 SMA3 = IndicatorKey("MA", (3,), (("maType", "sma"), ("source", "close")))
@@ -1412,7 +1412,7 @@ def test_compute_exception_marks_not_ok_instead_of_crashing():
         hub, _, _ = make([c(i * H, float(i)) for i in range(5, 11)], now)
         hub.set_needs({KEY: {SMA3}})
 
-        import auto_trader.core.alert_indicators as alert_indicators_mod
+        import chartkar.core.alert_indicators as alert_indicators_mod
 
         def boom(ind, bars):
             raise ValueError("boom")
@@ -1455,9 +1455,9 @@ import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 
-from auto_trader.core.alert_bars import BarSeries, Roll, Sample, candle_ms
-from auto_trader.core.models import Candle
-from auto_trader.indicators.alertable import SEED_CAP, IndicatorKey, compute, warmup
+from chartkar.core.alert_bars import BarSeries, Roll, Sample, candle_ms
+from chartkar.core.models import Candle
+from chartkar.indicators.alertable import SEED_CAP, IndicatorKey, compute, warmup
 
 log = logging.getLogger(__name__)
 
@@ -1698,7 +1698,7 @@ Expected: all pass.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/alert_indicators.py backend/tests/test_alert_indicators.py
+git add backend/chartkar/core/alert_indicators.py backend/tests/test_alert_indicators.py
 git commit -m "feat(alerts): indicator hub seeded and refreshed from the candle cache
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
@@ -1711,8 +1711,8 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 Spec: "Types and contracts" (`list_triggered` returns `alert`), "Once per bar" (restarts).
 
 **Files:**
-- Modify: `backend/auto_trader/core/alert_store.py` (`_list_triggered_sync`; add `last_fired_times`)
-- Modify: `backend/auto_trader/api/routers/alerts.py` (`get_triggered`)
+- Modify: `backend/chartkar/core/alert_store.py` (`_list_triggered_sync`; add `last_fired_times`)
+- Modify: `backend/chartkar/api/routers/alerts.py` (`get_triggered`)
 - Test: `backend/tests/test_alert_store.py`, `backend/tests/test_alerts_api.py` (append)
 
 **Interfaces:**
@@ -1725,7 +1725,7 @@ Append to `backend/tests/test_alert_store.py` (it already builds an `AlertStore`
 ```python
 def test_last_fired_times_and_alert_json(tmp_path):
     import asyncio, json
-    from auto_trader.core.alert_store import AlertStore
+    from chartkar.core.alert_store import AlertStore
 
     async def main():
         store = AlertStore(str(tmp_path / "a.db"))
@@ -1745,7 +1745,7 @@ Append to `backend/tests/test_alerts_api.py`:
 ```python
 def test_triggered_entries_carry_parsed_alert(clerk, monkeypatch):
     import asyncio, json
-    from auto_trader.api.routers import alerts as alerts_router
+    from chartkar.api.routers import alerts as alerts_router
     store = alerts_router.ALERT_STORE
     asyncio.run(store.add_triggered("alice", {
         "time": 5, "alert_id": "al-x", "broker": "capital", "epic": "US100", "kind": "indicator",
@@ -1813,7 +1813,7 @@ Expected: all pass.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/alert_store.py backend/auto_trader/api/routers/alerts.py \
+git add backend/chartkar/core/alert_store.py backend/chartkar/api/routers/alerts.py \
   backend/tests/test_alert_store.py backend/tests/test_alerts_api.py
 git commit -m "feat(alerts): fired history carries the alert definition; last fire times
 
@@ -1827,7 +1827,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 Spec: "Evaluation", "Once per bar", "Status reporting", "Types and contracts" (`_fire`).
 
 **Files:**
-- Modify: `backend/auto_trader/core/alert_engine.py`
+- Modify: `backend/chartkar/core/alert_engine.py`
 - Test: `backend/tests/test_alert_engine.py` (rewrite `test_disarm_rearm_refire_for_every`; add new tests), `backend/tests/test_alert_engine_feeds.py` (fakes accept keywords)
 
 **Interfaces:**
@@ -1897,7 +1897,7 @@ Add:
 
 ```python
 from datetime import datetime, timezone
-from auto_trader.core.models import Candle
+from chartkar.core.models import Candle
 
 H = 3_600_000
 
@@ -1992,12 +1992,12 @@ def test_bid_side_user_resyncs_hub_needs_on_first_resolution(tmp_path, monkeypat
     async def main():
         import json as _json
 
-        import auto_trader.core.alert_engine as alert_engine_mod
-        from auto_trader.core.state_store import StateStore
+        import chartkar.core.alert_engine as alert_engine_mod
+        from chartkar.core.state_store import StateStore
 
         state_store = StateStore(str(tmp_path / "state.db"))
         monkeypatch.setattr(alert_engine_mod, "STATE_STORE", state_store)
-        await state_store.set("u1", "auto-trader.settings", _json.dumps({"priceSide": "bid"}))
+        await state_store.set("u1", "chartkar.settings", _json.dumps({"priceSide": "bid"}))
 
         bars = [hourly([10, 10, 10, 9], 6)]
         eng, store, sent = make_ind_engine(tmp_path, bars)
@@ -2045,17 +2045,17 @@ In `backend/tests/test_alert_engine_feeds.py`, every `fake_on_tick(broker_id, ep
 Run: `cd backend && .venv/bin/python -m pytest tests/test_alert_engine.py tests/test_alert_engine_feeds.py -q`
 Expected: FAIL (`on_tick() got an unexpected keyword argument 't_ms'`, `configure() got an unexpected keyword argument 'load_bars'`).
 
-- [ ] **Step 3: Implement the engine changes** (`backend/auto_trader/core/alert_engine.py`)
+- [ ] **Step 3: Implement the engine changes** (`backend/chartkar/core/alert_engine.py`)
 
-1. Imports: replace `from auto_trader.core.alert_eval import evaluate_alert` with
+1. Imports: replace `from chartkar.core.alert_eval import evaluate_alert` with
 
 ```python
-from auto_trader.core.alert_bars import Sample, period_start
-from auto_trader.core.alert_eval import Pair, evaluate_alert
-from auto_trader.core.alert_indicators import IndicatorHub, Loader, SeriesKey
-from auto_trader.core.alert_kinds import AlertKind, kind_of
-from auto_trader.core.models import Candle
-from auto_trader.indicators.alertable import IndicatorKey
+from chartkar.core.alert_bars import Sample, period_start
+from chartkar.core.alert_eval import Pair, evaluate_alert
+from chartkar.core.alert_indicators import IndicatorHub, Loader, SeriesKey
+from chartkar.core.alert_kinds import AlertKind, kind_of
+from chartkar.core.models import Candle
+from chartkar.indicators.alertable import IndicatorKey
 ```
 
 and delete the module-level `_alert_sig` function (kinds own `sig`). Update the module docstring's `armed`/`baseline` bullet to: per-alert state is `baseline` (previous intrabar `(subject, level)` pair; close-mode alerts read the previous closed bar from the hub instead), `last_fired_bar`, and `sig`; "every" fires at most once per bar (alert_eval.py).
@@ -2307,7 +2307,7 @@ Expected: all pass. If a pre-existing engine test relied on two fires within one
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/alert_engine.py backend/tests/test_alert_engine.py \
+git add backend/chartkar/core/alert_engine.py backend/tests/test_alert_engine.py \
   backend/tests/test_alert_engine_feeds.py
 git commit -m "feat(alerts): engine evaluates kinds, indicator series and once per bar
 
@@ -2325,9 +2325,9 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 Spec: "Closed bars always come from the candle cache", "Status reporting".
 
 **Files:**
-- Modify: `backend/auto_trader/api/deps.py` (add `load_alert_bars`)
-- Modify: `backend/auto_trader/api/app.py:149-154` (pass `load_bars`)
-- Modify: `backend/auto_trader/api/routers/alerts.py` (`list_alerts` merges `status`)
+- Modify: `backend/chartkar/api/deps.py` (add `load_alert_bars`)
+- Modify: `backend/chartkar/api/app.py:149-154` (pass `load_bars`)
+- Modify: `backend/chartkar/api/routers/alerts.py` (`list_alerts` merges `status`)
 - Test: `backend/tests/test_alerts_api.py` (append)
 
 **Interfaces:**
@@ -2338,7 +2338,7 @@ Spec: "Closed bars always come from the candle cache", "Status reporting".
 
 ```python
 def test_list_includes_status_for_indicator_alerts(clerk, monkeypatch):
-    from auto_trader.api.routers import alerts as alerts_router
+    from chartkar.api.routers import alerts as alerts_router
     client.post("/api/alerts", json=_ind_body(), headers=_auth("alice"))
     client.post("/api/alerts", json=_body(id="al-p"), headers=_auth("alice"))
     monkeypatch.setattr(alerts_router.ALERT_ENGINE, "status",
@@ -2396,7 +2396,7 @@ async def load_alert_bars(
     return bars, bool(degraded)
 ```
 
-(Check `CandleCache._recent` for the exact key it sets in `degraded`; `bool(degraded)` is true for any set key. Import `Candle`/`Resolution` from `auto_trader.core.models` if `deps.py` does not already.)
+(Check `CandleCache._recent` for the exact key it sets in `degraded`; `bool(degraded)` is true for any set key. Import `Candle`/`Resolution` from `chartkar.core.models` if `deps.py` does not already.)
 
 `api/app.py`: add `load_bars=deps.load_alert_bars,` to the `ALERT_ENGINE.configure(...)` call.
 
@@ -2408,8 +2408,8 @@ Expected: all pass.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/deps.py backend/auto_trader/api/app.py \
-  backend/auto_trader/api/routers/alerts.py backend/tests/test_alerts_api.py
+git add backend/chartkar/api/deps.py backend/chartkar/api/app.py \
+  backend/chartkar/api/routers/alerts.py backend/tests/test_alerts_api.py
 git commit -m "feat(alerts): feed indicator alerts from the candle cache; expose status
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
@@ -2422,10 +2422,10 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 Spec: "Panel and notifications", "Types and contracts" (`label`), Non-goals (Telegram snapshot stays price only).
 
 **Files:**
-- Modify: `backend/auto_trader/core/telegram_notify.py` (`_build_caption` ~line 277; snapshot title ~line 353)
-- Modify: `backend/auto_trader/core/alert_chart.py` (`render_alert_chart`: `level: float | None`)
-- Modify: `backend/auto_trader/core/chart_snapshot.py` (`render_live_chart` ~line 83: skip the `level` query param for a value-target alert)
-- Modify: `backend/auto_trader/core/push_notify.py` (`notifier` body)
+- Modify: `backend/chartkar/core/telegram_notify.py` (`_build_caption` ~line 277; snapshot title ~line 353)
+- Modify: `backend/chartkar/core/alert_chart.py` (`render_alert_chart`: `level: float | None`)
+- Modify: `backend/chartkar/core/chart_snapshot.py` (`render_live_chart` ~line 83: skip the `level` query param for a value-target alert)
+- Modify: `backend/chartkar/core/push_notify.py` (`notifier` body)
 - Modify: `frontend/public/alert-sw.js` (notification text)
 - Test: `backend/tests/test_telegram_rich_alerts.py` (append), `backend/tests/test_alert_chart.py` (append)
 
@@ -2438,7 +2438,7 @@ Spec: "Panel and notifications", "Types and contracts" (`label`), Non-goals (Tel
 Append to `backend/tests/test_telegram_rich_alerts.py` (reuse that file's existing notifier construction; the assertion targets are the caption strings):
 
 ```python
-from auto_trader.core.telegram_notify import _headline
+from chartkar.core.telegram_notify import _headline
 
 
 def test_headline_price_and_indicator_forms():
@@ -2457,7 +2457,7 @@ async def test_value_target_alert_skips_the_level_param(monkeypatch):
     # An RSI-70 alert's "level" is 70, not a price: the live snapshot must
     # not draw it as a horizontal price line (SnapshotApp.tsx's armReady
     # draws whatever `level` it's given, with no target-awareness).
-    rows = {("u1", "auto-trader.b.capital.view.US100"): json.dumps(HEARTBEAT)}
+    rows = {("u1", "chartkar.b.capital.view.US100"): json.dumps(HEARTBEAT)}
     monkeypatch.setattr(cs, "_state_store", lambda: FakeStore(rows))
     seen = {}
 
@@ -2477,8 +2477,8 @@ Append to `backend/tests/test_alert_chart.py`:
 ```python
 def test_render_without_level_line():
     from datetime import datetime, timedelta, timezone
-    from auto_trader.core.alert_chart import render_alert_chart
-    from auto_trader.core.models import Candle
+    from chartkar.core.alert_chart import render_alert_chart
+    from chartkar.core.models import Candle
     t0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
     bars = [Candle(t0 + timedelta(minutes=i), 1, 2, 0.5, 1.5) for i in range(10)]
     assert render_alert_chart(bars, None, 1.5, 2, "t")[:4] == b"\x89PNG"
@@ -2557,8 +2557,8 @@ Expected: all pass (pre-existing caption tests still pass: price payloads have n
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/telegram_notify.py backend/auto_trader/core/alert_chart.py \
-  backend/auto_trader/core/chart_snapshot.py backend/auto_trader/core/push_notify.py frontend/public/alert-sw.js \
+git add backend/chartkar/core/telegram_notify.py backend/chartkar/core/alert_chart.py \
+  backend/chartkar/core/chart_snapshot.py backend/chartkar/core/push_notify.py frontend/public/alert-sw.js \
   backend/tests/test_telegram_rich_alerts.py backend/tests/test_alert_chart.py backend/tests/test_chart_snapshot.py
 git commit -m "feat(alerts): indicator labels in Telegram and push notifications
 
@@ -2736,7 +2736,7 @@ Expected: FAIL (cannot resolve `./alertableIndicators`).
 
 ```ts
 // Which chart indicators an alert may watch, and the identity an alert stores.
-// Mirror of backend/auto_trader/indicators/alertable.py: the backend validates
+// Mirror of backend/chartkar/indicators/alertable.py: the backend validates
 // on its own (the two deploy separately), and alertableParity.test.ts plus
 // backend/tests/test_indicator_parity.py keep the two definitions identical.
 import { normalizeMaKind } from "./mtf";
@@ -2964,8 +2964,8 @@ from pathlib import Path
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.alertable import ALERTABLE, IndicatorKey, compute
+from chartkar.core.models import Candle
+from chartkar.indicators.alertable import ALERTABLE, IndicatorKey, compute
 
 FIX = Path(__file__).parent / "fixtures" / "indicator_parity"
 
@@ -4084,7 +4084,7 @@ Spec: "Creating".
 **Files:**
 - Create: `frontend/src/chart/indicatorAlertDraft.ts`
 - Create: `frontend/src/chart/indicatorAlertDraft.test.ts`
-- Modify: `backend/auto_trader/brokers/registry.py` (`describe()` gains a `streaming` field)
+- Modify: `backend/chartkar/brokers/registry.py` (`describe()` gains a `streaming` field)
 - Modify: `backend/tests/test_registry.py` (append)
 - Modify: `frontend/src/lib/trading.ts` (`BrokerInfo.streaming?`, `noteStreamingBrokers`, `supportsStreaming`)
 - Modify: `frontend/src/ChartLegend.tsx` (`IndicatorRow` icons ~line 783; `Props` ~110; pass-through in the row renderers at ~569, ~645, ~661, ~885, ~1012)
@@ -4317,7 +4317,7 @@ Expected: PASS, tsc clean.
 - [ ] **Step 7: Commit**
 
 ```bash
-git add backend/auto_trader/brokers/registry.py backend/tests/test_registry.py \
+git add backend/chartkar/brokers/registry.py backend/tests/test_registry.py \
   frontend/src/lib/trading.ts frontend/src/chart/indicatorAlertDraft.ts frontend/src/chart/indicatorAlertDraft.test.ts \
   frontend/src/ChartLegend.tsx frontend/src/chart/useIndicatorCommands.ts frontend/src/ChartCore.tsx
 git commit -m "feat(alerts): add an alert from the indicator legend and menu

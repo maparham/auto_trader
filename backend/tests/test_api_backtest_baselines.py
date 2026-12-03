@@ -10,9 +10,9 @@ STRATEGIES_DIR monkeypatch, same candle/request builders).
 import pytest
 from fastapi.testclient import TestClient
 
-import auto_trader.strategy.loader as loader
-from auto_trader.api.app import app
-from auto_trader.api.schemas import BacktestRequest
+import chartkar.strategy.loader as loader
+from chartkar.api.app import app
+from chartkar.api.schemas import BacktestRequest
 
 client = TestClient(app)
 
@@ -228,7 +228,7 @@ def test_rules_mode_structured_request_accepts_baselines_field():
 def test_baseline_failure_leaves_kind_none(strategies, monkeypatch):
     """A baseline never fails the run: the main response still comes back 200
     with that kind's slot None."""
-    import auto_trader.api.expr_exec as expr_exec
+    import chartkar.api.expr_exec as expr_exec
 
     async def boom(r, **kw):
         raise RuntimeError("baseline kaboom")

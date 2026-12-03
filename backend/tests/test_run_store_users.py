@@ -4,7 +4,7 @@ from __future__ import annotations
 import asyncio
 import sqlite3
 
-from auto_trader.core.run_store import RunStore
+from chartkar.core.run_store import RunStore
 
 
 def _rec(rid: str, ts: int) -> dict:

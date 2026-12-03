@@ -5,7 +5,7 @@ reference below IS the pre-optimization implementation's selection logic."""
 import datetime as dt
 from types import SimpleNamespace
 
-from auto_trader.engine.metrics import slice_window_metrics
+from chartkar.engine.metrics import slice_window_metrics
 
 T0 = dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc)
 T0S = T0.timestamp()

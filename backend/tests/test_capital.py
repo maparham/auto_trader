@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import pytest
 
-from auto_trader.brokers.capital import (
+from chartkar.brokers.capital import (
     CapitalComBroker,
     _market_hours_state,
     _mid,
@@ -90,7 +90,7 @@ def _run_meta(broker: CapitalComBroker, epic: str):
         def now(cls, tz=None):  # noqa: D102
             return now if tz is None else now.astimezone(tz)
 
-    with patch("auto_trader.brokers.capital.datetime", _FrozenDatetime):
+    with patch("chartkar.brokers.capital.datetime", _FrozenDatetime):
         return asyncio.run(broker.get_market_meta(epic))
 
 
@@ -443,8 +443,8 @@ def test_get_candles_never_requests_more_than_max_inclusive_points():
     hours; local runs masked it by serving HTF bars from cache."""
     from datetime import timedelta
 
-    from auto_trader.brokers.capital import MAX_BARS_PER_REQUEST
-    from auto_trader.core.models import Resolution
+    from chartkar.brokers.capital import MAX_BARS_PER_REQUEST
+    from chartkar.core.models import Resolution
 
     broker = CapitalComBroker(api_key="k", identifier="i", password="p", base_url="http://x")
     windows: list[tuple[str, str]] = []
@@ -470,7 +470,7 @@ def test_get_candles_never_requests_more_than_max_inclusive_points():
 
 
 def test_week_sessions_merges_and_splits_at_the_week_edge():
-    from auto_trader.brokers._market_hours import week_sessions
+    from chartkar.brokers._market_hours import week_sessions
 
     got = week_sessions(_OIL_HOURS, _at(2026, 6, 22, 12, 0))
     assert got is not None
@@ -483,7 +483,7 @@ def test_week_sessions_merges_and_splits_at_the_week_edge():
 
 
 def test_week_sessions_rounds_an_end_with_seconds_up():
-    from auto_trader.brokers._market_hours import week_sessions
+    from chartkar.brokers._market_hours import week_sessions
 
     hours = {"mon": ["00:00 - 21:59:50"], "zone": "UTC"}
     assert week_sessions(hours, _at(2026, 6, 22, 12, 0)) == [[0, 22 * 60]]

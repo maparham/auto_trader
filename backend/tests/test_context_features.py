@@ -4,8 +4,8 @@ UTC hour, swing distance in ATRs, candlestick pattern classification."""
 
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle, Side, Trade
-from auto_trader.engine.context_features import classify_candle, enrich_trades, session_tag
+from chartkar.core.models import Candle, Side, Trade
+from chartkar.engine.context_features import classify_candle, enrich_trades, session_tag
 
 
 def _c(o, h, lo, c, t=None):

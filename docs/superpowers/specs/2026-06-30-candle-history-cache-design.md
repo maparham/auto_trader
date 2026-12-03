@@ -53,7 +53,7 @@ continuously — so an interval-set is YAGNI. If such a feature ever appears, up
 
 ## Architecture
 
-New module `backend/auto_trader/core/candle_cache.py` owning its own sqlite DB (a
+New module `backend/chartkar/core/candle_cache.py` owning its own sqlite DB (a
 sibling file to `tick_store`'s, so it survives `--reload`).
 
 It sits **between** the `/api/candles` route and the broker. The route asks the cache;

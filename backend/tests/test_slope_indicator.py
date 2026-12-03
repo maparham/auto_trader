@@ -2,8 +2,8 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.slope import (
+from chartkar.core.models import Candle
+from chartkar.indicators.slope import (
     SlopeConfig, accel_series, parse_slope_config, slope_outputs,
     slope_series, slope_warmup, slope_with_units, smooth_series,
 )

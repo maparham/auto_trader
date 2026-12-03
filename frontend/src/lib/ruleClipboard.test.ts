@@ -43,9 +43,9 @@ describe("decodeRuleClipboard rejects foreign clipboard content", () => {
   it.each([
     ["plain text", "hello"],
     ["other JSON", JSON.stringify({ a: 1 })],
-    ["indicator envelope", JSON.stringify({ __autoTraderIndicator: 1, type: "EMA" })],
-    ["tag without rules", JSON.stringify({ __autoTraderRules: 1 })],
-    ["empty rules", JSON.stringify({ __autoTraderRules: 1, rules: [] })],
+    ["indicator envelope", JSON.stringify({ __chartkarIndicator: 1, type: "EMA" })],
+    ["tag without rules", JSON.stringify({ __chartkarRules: 1 })],
+    ["empty rules", JSON.stringify({ __chartkarRules: 1, rules: [] })],
   ])("%s", (_label, text) => {
     expect(decodeRuleClipboard(text)).toBeNull();
   });
@@ -53,7 +53,7 @@ describe("decodeRuleClipboard rejects foreign clipboard content", () => {
   it("sanitises junk fields instead of trusting them", () => {
     const out = decodeRuleClipboard(
       JSON.stringify({
-        __autoTraderRules: 1,
+        __chartkarRules: 1,
         rules: [{ expr: 42, enabled: "yes", count: "3" }, { expr: "x > 0" }, null],
         indicators: {
           OK: { type: "SLOPE", calcParams: [9, "junk"], extendData: null, visible: "yes", styles: 7 },
@@ -68,7 +68,7 @@ describe("decodeRuleClipboard rejects foreign clipboard content", () => {
 
   it("rules with only junk entries decode to null", () => {
     expect(
-      decodeRuleClipboard(JSON.stringify({ __autoTraderRules: 1, rules: [{ expr: 42 }, null] })),
+      decodeRuleClipboard(JSON.stringify({ __chartkarRules: 1, rules: [{ expr: 42 }, null] })),
     ).toBeNull();
   });
 });

@@ -38,7 +38,7 @@ survivors. One engine vocabulary across both panel functions.
 
 ## Backend design
 
-New core module `auto_trader/core/pattern_presets.py`:
+New core module `chartkar/core/pattern_presets.py`:
 
 - Scale-aware pivots: one zigzag pass per series via the `_zigzag_pivots`
   engine in pattern_shape.py, reversal threshold = k * ATR at 2-3 k values

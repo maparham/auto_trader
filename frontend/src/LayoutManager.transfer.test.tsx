@@ -111,7 +111,7 @@ describe("layout import", () => {
   it("hands a parsed export document to onImport and closes the menu", async () => {
     const onImport = renderMgr();
     const doc = {
-      format: "auto-trader.layout",
+      format: "chartkar.layout",
       version: 1,
       name: "Beta",
       exportedAt: "2026-08-31T00:00:00.000Z",

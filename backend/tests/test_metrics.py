@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Side, Trade
-from auto_trader.engine.backtest import EquityPoint
-from auto_trader.engine.metrics import compute_metrics, leg_metrics
+from chartkar.core.models import Side, Trade
+from chartkar.engine.backtest import EquityPoint
+from chartkar.engine.metrics import compute_metrics, leg_metrics
 
 T0 = datetime(2024, 1, 1, tzinfo=timezone.utc)
 
@@ -131,7 +131,7 @@ def test_leg_metrics_has_expectancy_and_consec_wins():
 
 
 def test_leg_metrics_from_dicts_matches_keys():
-    from auto_trader.engine.metrics import leg_metrics, leg_metrics_from_dicts
+    from chartkar.engine.metrics import leg_metrics, leg_metrics_from_dicts
     dicts = [
         {"pnl": 5.0, "leg": "long", "entry_time": 0, "exit_time": 60},
         {"pnl": -2.0, "leg": "long", "entry_time": 0, "exit_time": 120},
@@ -153,7 +153,7 @@ def test_leg_metrics_from_dicts_matches_keys():
 
 # --- window_metrics: sub-window robustness slicing ---------------------------
 
-from auto_trader.engine.metrics import window_metrics
+from chartkar.engine.metrics import window_metrics
 
 
 def _trade_window(entry_s: int, pnl: float) -> Trade:
@@ -223,7 +223,7 @@ def test_slice_window_metrics_includes_absolute_max_drawdown():
     window slice must carry it (peak-to-trough on the rebased window equity)."""
     from datetime import datetime, timezone
 
-    from auto_trader.engine.metrics import slice_window_metrics
+    from chartkar.engine.metrics import slice_window_metrics
 
     class _T:
         def __init__(self, ts, pnl):

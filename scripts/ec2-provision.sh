@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# One-time provisioning of the auto-trader EC2 compute host.
+# One-time provisioning of the chartkar EC2 compute host.
 # Prereqs: aws CLI v2 authenticated; 64-vCPU on-demand quota in eu-central-1
 # (check: aws service-quotas get-service-quota --service-code ec2 \
 #   --quota-code L-1216C47A --region eu-central-1  → Value >= 64).
 set -euo pipefail
 
 REGION=eu-central-1
-NAME=auto-trader-compute
+NAME=chartkar-compute
 TYPE=c8a.16xlarge
 KEY=~/.ssh/${NAME}.pem
 
@@ -26,7 +26,7 @@ SG=$(aws ec2 describe-security-groups --region $REGION \
   --query 'SecurityGroups[0].GroupId' --output text)
 if [ "$SG" = "None" ]; then
   SG=$(aws ec2 create-security-group --region $REGION --group-name $NAME \
-    --description "auto-trader compute host" --query 'GroupId' --output text)
+    --description "chartkar compute host" --query 'GroupId' --output text)
   aws ec2 authorize-security-group-ingress --region $REGION --group-id $SG \
     --protocol tcp --port 22 --cidr "$MY_IP"
   aws ec2 authorize-security-group-ingress --region $REGION --group-id $SG \
@@ -54,7 +54,7 @@ if [ "$ID" = "None" ]; then
     --user-data '#!/bin/bash
 dnf install -y docker rsync
 systemctl enable --now docker
-mkdir -p /data /etc/auto-trader' \
+mkdir -p /data /etc/chartkar' \
     --query 'Instances[0].InstanceId' --output text)
   aws ec2 wait instance-running --region $REGION --instance-ids "$ID"
 fi
@@ -78,10 +78,10 @@ cat <<EOF
 
 Provisioned. Add to backend/.env:
   COMPUTE_HOST_URL=http://${IP}:8000
-  COMPUTE_HOST_TOKEN=<same API_TOKEN you will put in /etc/auto-trader/compute.env>
+  COMPUTE_HOST_TOKEN=<same API_TOKEN you will put in /etc/chartkar/compute.env>
   COMPUTE_EC2_INSTANCE_ID=${ID}
   COMPUTE_EC2_REGION=${REGION}
 
-Next: fill /etc/auto-trader/compute.env on the box (template deploy/ec2/compute.env.example),
+Next: fill /etc/chartkar/compute.env on the box (template deploy/ec2/compute.env.example),
 then run scripts/deploy-ec2.sh
 EOF

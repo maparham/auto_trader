@@ -26,7 +26,7 @@
 ### Task 1: Demo request allowlist module
 
 **Files:**
-- Create: `backend/auto_trader/api/demo_access.py`
+- Create: `backend/chartkar/api/demo_access.py`
 - Test: `backend/tests/test_demo_access.py`
 
 **Interfaces:**
@@ -37,7 +37,7 @@
 
 ```python
 # backend/tests/test_demo_access.py
-from auto_trader.api.demo_access import DEMO_USER_ID, demo_path_allowed
+from chartkar.api.demo_access import DEMO_USER_ID, demo_path_allowed
 
 
 def test_allowed_get_paths():
@@ -55,7 +55,7 @@ def test_allowed_get_paths():
 
 def test_writes_never_allowed():
     assert not demo_path_allowed("POST", "/api/candles")
-    assert not demo_path_allowed("PUT", "/api/state/auto-trader.tabs")
+    assert not demo_path_allowed("PUT", "/api/state/chartkar.tabs")
     assert not demo_path_allowed("POST", "/api/demo/snapshot")
 
 
@@ -79,12 +79,12 @@ def test_demo_user_id():
 - [ ] **Step 2: Run tests to verify they fail**
 
 Run: `cd backend && python3 -m pytest tests/test_demo_access.py -q`
-Expected: FAIL with `ModuleNotFoundError: auto_trader.api.demo_access`
+Expected: FAIL with `ModuleNotFoundError: chartkar.api.demo_access`
 
 - [ ] **Step 3: Implement the module**
 
 ```python
-# backend/auto_trader/api/demo_access.py
+# backend/chartkar/api/demo_access.py
 """Anonymous demo access: the narrow public surface for signed-out visitors.
 
 In hosted mode (CLERK_JWKS_URL set) a request without a bearer token is not
@@ -140,7 +140,7 @@ Expected: PASS (4 tests)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/demo_access.py backend/tests/test_demo_access.py
+git add backend/chartkar/api/demo_access.py backend/tests/test_demo_access.py
 git commit -m "feat(demo): anonymous demo path allowlist"
 ```
 
@@ -149,7 +149,7 @@ git commit -m "feat(demo): anonymous demo path allowlist"
 ### Task 2: Per-IP rate limiter for demo requests
 
 **Files:**
-- Create: `backend/auto_trader/api/demo_limit.py`
+- Create: `backend/chartkar/api/demo_limit.py`
 - Test: `backend/tests/test_demo_limit.py`
 
 **Interfaces:**
@@ -160,8 +160,8 @@ git commit -m "feat(demo): anonymous demo path allowlist"
 
 ```python
 # backend/tests/test_demo_limit.py
-from auto_trader.api import demo_limit
-from auto_trader.api.demo_limit import demo_rate_ok
+from chartkar.api import demo_limit
+from chartkar.api.demo_limit import demo_rate_ok
 
 
 def setup_function(_):
@@ -198,7 +198,7 @@ Expected: FAIL with `ModuleNotFoundError`
 - [ ] **Step 3: Implement the limiter**
 
 ```python
-# backend/auto_trader/api/demo_limit.py
+# backend/chartkar/api/demo_limit.py
 """Per-IP token bucket for the anonymous demo surface.
 
 The demo allowlist is the only unauthenticated app surface, so it gets the
@@ -244,7 +244,7 @@ Expected: PASS (3 tests)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/demo_limit.py backend/tests/test_demo_limit.py
+git add backend/chartkar/api/demo_limit.py backend/tests/test_demo_limit.py
 git commit -m "feat(demo): per-IP token bucket for the demo surface"
 ```
 
@@ -253,8 +253,8 @@ git commit -m "feat(demo): per-IP token bucket for the demo surface"
 ### Task 3: Demo principal in the auth middleware
 
 **Files:**
-- Modify: `backend/auto_trader/api/auth.py` (the `_auth` middleware, the `if not authz.startswith("Bearer ")` branch, ~line 155)
-- Modify: `backend/auto_trader/api/deps.py` (`resolve_broker`, ~line 80; `request_is_admin` untouched)
+- Modify: `backend/chartkar/api/auth.py` (the `_auth` middleware, the `if not authz.startswith("Bearer ")` branch, ~line 155)
+- Modify: `backend/chartkar/api/deps.py` (`resolve_broker`, ~line 80; `request_is_admin` untouched)
 - Test: `backend/tests/test_demo_principal.py`
 
 **Interfaces:**
@@ -271,7 +271,7 @@ import pytest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
-from auto_trader.api.auth import install_auth
+from chartkar.api.auth import install_auth
 
 
 @pytest.fixture()
@@ -315,7 +315,7 @@ def test_anonymous_post_still_401(hosted_app):
 
 
 def test_demo_rate_limited(hosted_app, monkeypatch):
-    from auto_trader.api import demo_limit
+    from chartkar.api import demo_limit
 
     demo_limit._buckets.clear()
     monkeypatch.setenv("DEMO_RATE_BURST", "2")
@@ -350,8 +350,8 @@ def _demo_request() -> Request:
 
 
 def test_resolve_broker_demo_is_dukascopy_only(monkeypatch):
-    from auto_trader.api import deps
-    from auto_trader.brokers.registry import BrokerRegistry
+    from chartkar.api import deps
+    from chartkar.brokers.registry import BrokerRegistry
 
     reg = BrokerRegistry()
     # register a fake dukascopy + one other data broker the way existing
@@ -402,7 +402,7 @@ In the `_auth` middleware:
             )
 ```
 
-With imports at top: `from auto_trader.api.demo_access import DEMO_USER_ID, demo_path_allowed` and `from auto_trader.api.demo_limit import demo_rate_ok`.
+With imports at top: `from chartkar.api.demo_access import DEMO_USER_ID, demo_path_allowed` and `from chartkar.api.demo_limit import demo_rate_ok`.
 
 `verify_ws` is untouched: no token still closes 4401, so `/ws/state` stays shut to demo visitors.
 
@@ -427,7 +427,7 @@ def resolve_broker(request: Request, broker_id: str) -> str:
     return bid
 ```
 
-Import: `from auto_trader.api.demo_access import is_demo_request`.
+Import: `from chartkar.api.demo_access import is_demo_request`.
 
 - [ ] **Step 5: Run tests to verify they pass, plus the existing auth and deps test files**
 
@@ -437,7 +437,7 @@ Expected: all PASS, no regressions.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/api/auth.py backend/auto_trader/api/deps.py backend/tests/test_demo_principal.py
+git add backend/chartkar/api/auth.py backend/chartkar/api/deps.py backend/tests/test_demo_principal.py
 git commit -m "feat(demo): anonymous demo principal, dukascopy-scoped and rate limited"
 ```
 
@@ -446,12 +446,12 @@ git commit -m "feat(demo): anonymous demo principal, dukascopy-scoped and rate l
 ### Task 4: Versioned demo snapshot store
 
 **Files:**
-- Create: `backend/auto_trader/core/demo_store.py`
+- Create: `backend/chartkar/core/demo_store.py`
 - Test: `backend/tests/test_demo_store.py`
 
 **Interfaces:**
 - Produces: `class DemoStore(db_path)` with async methods `publish(payload: str, published_by: str) -> int` (returns new version), `latest() -> tuple[int, str] | None`, `versions() -> list[dict]` (`{"version", "publishedBy", "createdAt", "size"}`, newest first), `get(version: int) -> str | None`. Payload is an opaque JSON string, exactly like `state_store.py` values. Module global `DEMO_STORE = DemoStore(os.environ.get("DEMO_DB", "demo_store.db"))` built lazily via `get_demo_store()` (mirrors how `state_store` is instantiated; copy that instantiation pattern from `api/routers/state.py`).
-- Consumes: `auto_trader.core.db_migrate.run_migrations` (same as `state_store.py`).
+- Consumes: `chartkar.core.db_migrate.run_migrations` (same as `state_store.py`).
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -459,7 +459,7 @@ git commit -m "feat(demo): anonymous demo principal, dukascopy-scoped and rate l
 # backend/tests/test_demo_store.py
 import asyncio
 
-from auto_trader.core.demo_store import DemoStore
+from chartkar.core.demo_store import DemoStore
 
 
 def test_publish_and_latest(tmp_path):
@@ -492,7 +492,7 @@ Expected: FAIL with `ModuleNotFoundError`
 Copy `state_store.py`'s structure exactly (module docstring style, fresh connection per op, schema on every connection, `asyncio.to_thread` wrappers):
 
 ```python
-# backend/auto_trader/core/demo_store.py
+# backend/chartkar/core/demo_store.py
 """Published demo snapshots: the layout + watchlist + canned backtests the
 public home page serves to signed-out visitors.
 
@@ -591,7 +591,7 @@ class DemoStore:
             conn.close()
 ```
 
-Then add the lazy singleton, copying the exact instantiation/env pattern the state store uses (read `backend/auto_trader/api/routers/state.py` first; mirror it with env var `DEMO_DB`, default `demo_store.db`).
+Then add the lazy singleton, copying the exact instantiation/env pattern the state store uses (read `backend/chartkar/api/routers/state.py` first; mirror it with env var `DEMO_DB`, default `demo_store.db`).
 
 - [ ] **Step 4: Run tests to verify they pass**
 
@@ -601,7 +601,7 @@ Expected: PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/demo_store.py backend/tests/test_demo_store.py
+git add backend/chartkar/core/demo_store.py backend/tests/test_demo_store.py
 git commit -m "feat(demo): versioned demo snapshot store"
 ```
 
@@ -610,8 +610,8 @@ git commit -m "feat(demo): versioned demo snapshot store"
 ### Task 5: Demo routers (public snapshot + admin publish/rollback)
 
 **Files:**
-- Create: `backend/auto_trader/api/routers/demo.py`
-- Modify: `backend/auto_trader/api/app.py` (register the router where the other routers are included)
+- Create: `backend/chartkar/api/routers/demo.py`
+- Modify: `backend/chartkar/api/app.py` (register the router where the other routers are included)
 - Test: `backend/tests/test_demo_router.py`
 
 **Interfaces:**
@@ -686,7 +686,7 @@ def test_versions_listing(client):
     assert vs[0]["version"] == 1
 ```
 
-Epic validation in the stub: whatever market-lookup method the dukascopy broker exposes (check `backend/auto_trader/brokers/dukascopy.py` and `base.py` for the method `markets.py:51` `/api/market/{epic}` uses), the fixture's stub must accept `US100`/`EURUSD` and raise/404 for `NOPE`.
+Epic validation in the stub: whatever market-lookup method the dukascopy broker exposes (check `backend/chartkar/brokers/dukascopy.py` and `base.py` for the method `markets.py:51` `/api/market/{epic}` uses), the fixture's stub must accept `US100`/`EURUSD` and raise/404 for `NOPE`.
 
 - [ ] **Step 2: Run tests to verify they fail**
 
@@ -696,7 +696,7 @@ Expected: FAIL (404 route not found)
 - [ ] **Step 3: Implement the router**
 
 ```python
-# backend/auto_trader/api/routers/demo.py
+# backend/chartkar/api/routers/demo.py
 """Public demo snapshot + admin publish endpoints.
 
 GET /api/demo/snapshot is reachable anonymously through the demo allowlist
@@ -712,7 +712,7 @@ import json
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
-from auto_trader.core.demo_store import get_demo_store
+from chartkar.core.demo_store import get_demo_store
 
 from .. import deps
 from ..deps import current_user, require_admin_console
@@ -792,7 +792,7 @@ Expected: PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/routers/demo.py backend/auto_trader/api/app.py backend/tests/test_demo_router.py
+git add backend/chartkar/api/routers/demo.py backend/chartkar/api/app.py backend/tests/test_demo_router.py
 git commit -m "feat(demo): public snapshot endpoint and admin publish/rollback"
 ```
 
@@ -834,8 +834,8 @@ describe("demo mode persistence lockdown", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     const { save, hydrateFromBackend } = await import("../persist/core");
     await hydrateFromBackend(); // would normally enable mirroring
-    save("auto-trader.test-key", { a: 1 });
-    expect(localStorage.getItem("auto-trader.test-key")).toBe('{"a":1}');
+    save("chartkar.test-key", { a: 1 });
+    expect(localStorage.getItem("chartkar.test-key")).toBe('{"a":1}');
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 

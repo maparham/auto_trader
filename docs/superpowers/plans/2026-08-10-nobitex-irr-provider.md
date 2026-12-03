@@ -4,7 +4,7 @@
 
 **Goal:** Add Nobitex crypto/IRR pairs (USDT/IRR foremost) as data-only broker "nobitex" with intraday+daily candles, real bid/ask quotes, and rial-normalized prices.
 
-**Architecture:** `backend/auto_trader/brokers/nobitex.py` modeled on `oanor.py`/`yfinance.py`. UDF history endpoint chunked at ≤450 bars/request; prices ×10 (toman→rial); daily bars restamped Tehran-midnight→UTC-midnight; WEEK folded from dailies via a shared helper extracted from oanor.
+**Architecture:** `backend/chartkar/brokers/nobitex.py` modeled on `oanor.py`/`yfinance.py`. UDF history endpoint chunked at ≤450 bars/request; prices ×10 (toman→rial); daily bars restamped Tehran-midnight→UTC-midnight; WEEK folded from dailies via a shared helper extracted from oanor.
 
 **Tech Stack:** Python 3.12, httpx, pytest (sync tests + `asyncio.run`, monkeypatched `_api_get` seam).
 

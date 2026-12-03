@@ -41,7 +41,7 @@ always admin — local behavior is unchanged. Missing claim or empty env → not
 admin (fail closed). Matching happens on claims from the verified token
 only; nothing trusts request headers or bodies.
 
-Implementation in `backend/auto_trader/api/auth.py`:
+Implementation in `backend/chartkar/api/auth.py`:
 
 - `verify_token(token) -> str` becomes a thin wrapper over a new
   `_verify_claims(token) -> dict` (same validation, returns all claims).
@@ -78,7 +78,7 @@ first unrestricted broker.
 
 ## 5. Enforcement points
 
-Central helpers in `backend/auto_trader/api/deps.py`:
+Central helpers in `backend/chartkar/api/deps.py`:
 
 - `is_admin(request_or_ws) -> bool` — reads the stamped state; True when
   auth is disabled.
@@ -117,7 +117,7 @@ Wired at every place a broker id enters the API:
 
 `scripts/deploy-demo.sh`: replace the "no broker credentials on the box"
 preflight with a consistency preflight — if any broker-cred assignment
-(same regex as today) exists in `/etc/auto-trader/demo.env`, then
+(same regex as today) exists in `/etc/chartkar/demo.env`, then
 `ADMIN_EMAILS=` or `ADMIN_USER_IDS=` must also be present; otherwise FAIL
 (creds without a gate would expose dealing to every signed-in user).
 Missing-creds is no longer an error. SSH-failure handling keeps the
@@ -127,12 +127,12 @@ Activation runbook (user-run `!` commands; secrets never pass through the
 assistant):
 
 1. Append broker creds from the local env file straight to the box, e.g.
-   `grep -E '^(CAPITAL_|IG_|METAAPI_|OANOR_)' backend/.env | ssh -i ~/.ssh/id_ed25519 ec2-user@3.139.146.5 'sudo tee -a /etc/auto-trader/demo.env'`
+   `grep -E '^(CAPITAL_|IG_|METAAPI_|OANOR_)' backend/.env | ssh -i ~/.ssh/id_ed25519 ec2-user@3.139.146.5 'sudo tee -a /etc/chartkar/demo.env'`
 2. Append `ADMIN_EMAILS=mahmoud.shahrood@gmail.com` and
    `ADMIN_USER_IDS=<clerk user id>`.
 3. Optional (for the email path): Clerk dashboard → Sessions → Customize
    session token → add `{"email": "{{user.primary_email_address}}"}`.
-4. `sudo systemctl restart auto-trader-demo`, then redeploy backend via
+4. `sudo systemctl restart chartkar-demo`, then redeploy backend via
    `scripts/deploy-demo.sh --backend-only` (or full deploy).
 
 ## 7. Error handling

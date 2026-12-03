@@ -46,7 +46,7 @@ job), duplicates candle uploads, and splits the synthesis logic across layers.
 
 ## Baseline synthesis (backend)
 
-New module `backend/auto_trader/api/baselines.py`:
+New module `backend/chartkar/api/baselines.py`:
 
 ```python
 def null_payload(payload: dict) -> dict: ...

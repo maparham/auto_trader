@@ -1,9 +1,9 @@
 import pytest
 
-from auto_trader.strategy.expr import nodes as N
-from auto_trader.strategy.expr.errors import ExprError
-from auto_trader.strategy.expr.validate import validate
-from auto_trader.strategy.expr.warmup import warmup_bars
+from chartkar.strategy.expr import nodes as N
+from chartkar.strategy.expr.errors import ExprError
+from chartkar.strategy.expr.validate import validate
+from chartkar.strategy.expr.warmup import warmup_bars
 
 
 def _cmp(op, a, b):

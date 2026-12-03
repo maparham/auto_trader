@@ -286,25 +286,25 @@ describe("per-browser-tab active layout (session-first with device seed)", () =>
   afterEach(() => P.setPersistBroker("capital"));
 
   it("a fresh tab seeds from the localStorage last-used value", () => {
-    localStorage.setItem("auto-trader.b.capital.activeLayoutId", JSON.stringify("L1"));
+    localStorage.setItem("chartkar.b.capital.activeLayoutId", JSON.stringify("L1"));
     expect(P.loadActiveLayoutId()).toBe("L1");
   });
 
   it("saving writes both layers and the session value wins afterwards", () => {
     P.saveActiveLayoutId("L2");
-    expect(sessionStorage.getItem("auto-trader.b.capital.activeLayoutId")).toBe('"L2"');
-    expect(localStorage.getItem("auto-trader.b.capital.activeLayoutId")).toBe('"L2"');
+    expect(sessionStorage.getItem("chartkar.b.capital.activeLayoutId")).toBe('"L2"');
+    expect(localStorage.getItem("chartkar.b.capital.activeLayoutId")).toBe('"L2"');
     // A sibling tab moving the device seed does not move THIS tab.
-    localStorage.setItem("auto-trader.b.capital.activeLayoutId", JSON.stringify("L9"));
+    localStorage.setItem("chartkar.b.capital.activeLayoutId", JSON.stringify("L9"));
     expect(P.loadActiveLayoutId()).toBe("L2");
   });
 
   it("explicit scratch (null) in this tab does not fall back to the seed", () => {
-    localStorage.setItem("auto-trader.b.capital.activeLayoutId", JSON.stringify("L1"));
+    localStorage.setItem("chartkar.b.capital.activeLayoutId", JSON.stringify("L1"));
     P.saveActiveLayoutId(null);
     expect(P.loadActiveLayoutId()).toBeNull();
     // The device seed follows too (null clears it, matching prior removeLocal behavior).
-    expect(localStorage.getItem("auto-trader.b.capital.activeLayoutId")).toBeNull();
+    expect(localStorage.getItem("chartkar.b.capital.activeLayoutId")).toBeNull();
   });
 
   it("session selections are per broker (key includes the broker root)", () => {
@@ -389,7 +389,7 @@ In `frontend/src/lib/persist.test.ts`:
 describe("layout-body migration (v1 single-chart → cell-based)", () => {
   it("wraps a pre-cells tab into one primary cell, preserving symbol/period", () => {
     localStorage.setItem(
-      "auto-trader.b.capital.layout.L1",
+      "chartkar.b.capital.layout.L1",
       JSON.stringify({ tabs: [{ id: "t1", symbol: SYMBOL, period: PERIOD }], activeTabId: "t1" }),
     );
     const ws = P.loadLayout("L1");
@@ -406,11 +406,11 @@ describe("layout-body migration (v1 single-chart → cell-based)", () => {
 
   it("a drawing saved under the pre-cells key is readable via the migrated cell's scope", () => {
     localStorage.setItem(
-      "auto-trader.tab.t1.drawings.US100",
+      "chartkar.tab.t1.drawings.US100",
       JSON.stringify([{ name: "trend", points: [{ value: 1 }] }]),
     );
     localStorage.setItem(
-      "auto-trader.b.capital.layout.L1",
+      "chartkar.b.capital.layout.L1",
       JSON.stringify({ tabs: [{ id: "t1", symbol: SYMBOL, period: PERIOD }], activeTabId: "t1" }),
     );
     const t = P.loadLayout("L1")!.tabs[0];
@@ -430,7 +430,7 @@ describe("layout-body migration (v1 single-chart → cell-based)", () => {
       },
     ];
     localStorage.setItem(
-      "auto-trader.b.capital.layout.L1",
+      "chartkar.b.capital.layout.L1",
       JSON.stringify({ tabs: cellBased, activeTabId: "t9" }),
     );
     expect(P.loadLayout("L1")!.tabs).toEqual(cellBased);
@@ -450,8 +450,8 @@ describe("layout-body migration (v1 single-chart → cell-based)", () => {
     expect(P.loadScratch()!.tabs.map((t) => t.id)).toEqual(["ig1"]);
     P.setPersistBroker("capital");
     expect(P.loadScratch()!.tabs.map((t) => t.id)).toEqual(["cap1"]);
-    expect(localStorage.getItem("auto-trader.b.capital.scratch")).not.toBeNull();
-    expect(localStorage.getItem("auto-trader.b.ig-demo.scratch")).not.toBeNull();
+    expect(localStorage.getItem("chartkar.b.capital.scratch")).not.toBeNull();
+    expect(localStorage.getItem("chartkar.b.ig-demo.scratch")).not.toBeNull();
   });
 ```
 
@@ -460,15 +460,15 @@ describe("layout-body migration (v1 single-chart → cell-based)", () => {
 ```ts
 describe("pruneLegacyTabsKeys", () => {
   it("removes stale per-broker .tabs keys and nothing else", () => {
-    localStorage.setItem("auto-trader.b.capital.tabs", "[]");
-    localStorage.setItem("auto-trader.b.ig-demo.tabs", "[]");
-    localStorage.setItem("auto-trader.b.capital.scratch", "{}");
-    localStorage.setItem("auto-trader.b.capital.layout.tabs", "{}"); // a layout ID that happens to be "tabs"
+    localStorage.setItem("chartkar.b.capital.tabs", "[]");
+    localStorage.setItem("chartkar.b.ig-demo.tabs", "[]");
+    localStorage.setItem("chartkar.b.capital.scratch", "{}");
+    localStorage.setItem("chartkar.b.capital.layout.tabs", "{}"); // a layout ID that happens to be "tabs"
     P.pruneLegacyTabsKeys();
-    expect(localStorage.getItem("auto-trader.b.capital.tabs")).toBeNull();
-    expect(localStorage.getItem("auto-trader.b.ig-demo.tabs")).toBeNull();
-    expect(localStorage.getItem("auto-trader.b.capital.scratch")).not.toBeNull();
-    expect(localStorage.getItem("auto-trader.b.capital.layout.tabs")).not.toBeNull();
+    expect(localStorage.getItem("chartkar.b.capital.tabs")).toBeNull();
+    expect(localStorage.getItem("chartkar.b.ig-demo.tabs")).toBeNull();
+    expect(localStorage.getItem("chartkar.b.capital.scratch")).not.toBeNull();
+    expect(localStorage.getItem("chartkar.b.capital.layout.tabs")).not.toBeNull();
   });
 });
 ```
@@ -496,10 +496,10 @@ export function pruneLegacyTabsKeys(): void {
   const doomed: string[] = [];
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    // Exactly `auto-trader.b.<broker>.tabs` — broker ids never contain dots, so
+    // Exactly `chartkar.b.<broker>.tabs` — broker ids never contain dots, so
     // require no further dot after the broker segment (a layout named "tabs"
     // lives under `...layout.tabs` and must survive).
-    if (k && /^auto-trader\.b\.[^.]+\.tabs$/.test(k)) doomed.push(k);
+    if (k && /^chartkar\.b\.[^.]+\.tabs$/.test(k)) doomed.push(k);
   }
   for (const k of doomed) removeKeyEverywhere(k);
 }

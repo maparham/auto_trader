@@ -22,7 +22,7 @@
 ### Task 1: Idle tracking on `MT5Broker`
 
 **Files:**
-- Modify: `backend/auto_trader/brokers/mt5.py` (add `import os`; module constant; `__init__` ~line 320-348; `resume()` ~line 429-444; `_bounded()` success path ~line 520-522; new method after `resume()`)
+- Modify: `backend/chartkar/brokers/mt5.py` (add `import os`; module constant; `__init__` ~line 320-348; `resume()` ~line 429-444; `_bounded()` success path ~line 520-522; new method after `resume()`)
 - Test: `backend/tests/test_mt5_idle_undeploy.py` (create)
 
 **Interfaces:**
@@ -40,7 +40,7 @@ Create `backend/tests/test_mt5_idle_undeploy.py`:
 time, clamps at 0, and resets when a genuine RPC touches _last_use."""
 import time
 
-from auto_trader.brokers.mt5 import MT5Broker
+from chartkar.brokers.mt5 import MT5Broker
 
 
 def _broker(idle_timeout: int = 1800) -> MT5Broker:
@@ -145,7 +145,7 @@ Expected: PASS (4 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/brokers/mt5.py backend/tests/test_mt5_idle_undeploy.py
+git add backend/chartkar/brokers/mt5.py backend/tests/test_mt5_idle_undeploy.py
 git commit -m "feat(mt5): track idle time, seconds_until_idle_undeploy()
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>
@@ -157,7 +157,7 @@ Claude-Session: https://claude.ai/code/session_014LEVKstoHTENJVKQmU9uCB"
 ### Task 2: `GET /api/mt5/deploy-state` returns `idle_seconds_remaining`
 
 **Files:**
-- Modify: `backend/auto_trader/api/routers/mt5.py:33-35` (the GET handler)
+- Modify: `backend/chartkar/api/routers/mt5.py:33-35` (the GET handler)
 - Test: `backend/tests/test_api_mt5_deploy.py` (add cases)
 
 **Interfaces:**
@@ -236,7 +236,7 @@ Expected: PASS (all cases, including the pre-existing deploy/undeploy/502 ones).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/routers/mt5.py backend/tests/test_api_mt5_deploy.py
+git add backend/chartkar/api/routers/mt5.py backend/tests/test_api_mt5_deploy.py
 git commit -m "feat(api): deploy-state returns idle_seconds_remaining
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>
@@ -248,8 +248,8 @@ Claude-Session: https://claude.ai/code/session_014LEVKstoHTENJVKQmU9uCB"
 ### Task 3: Idle-undeploy watchdog (loop + lifespan wiring)
 
 **Files:**
-- Modify: `backend/auto_trader/api/deps.py` (add interval constant near line 136 and two functions near `_run_paper_triggers` at line 144)
-- Modify: `backend/auto_trader/api/app.py:69-85` (spawn + cancel the watchdog in lifespan)
+- Modify: `backend/chartkar/api/deps.py` (add interval constant near line 136 and two functions near `_run_paper_triggers` at line 144)
+- Modify: `backend/chartkar/api/app.py:69-85` (spawn + cancel the watchdog in lifespan)
 - Test: `backend/tests/test_mt5_idle_watchdog.py` (create)
 
 **Interfaces:**
@@ -269,7 +269,7 @@ the account is off or still within its idle window."""
 import asyncio
 from unittest.mock import AsyncMock
 
-from auto_trader.api import deps
+from chartkar.api import deps
 
 
 def _broker(state: str, remaining: int):
@@ -306,7 +306,7 @@ def test_tick_swallows_errors():
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `cd backend && python -m pytest tests/test_mt5_idle_watchdog.py -v`
-Expected: FAIL — `AttributeError: module 'auto_trader.api.deps' has no attribute '_mt5_idle_tick'`.
+Expected: FAIL — `AttributeError: module 'chartkar.api.deps' has no attribute '_mt5_idle_tick'`.
 
 - [ ] **Step 3: Write minimal implementation**
 
@@ -384,13 +384,13 @@ Ensure `HTTPException` is imported in `app.py` (add `from fastapi import FastAPI
 
 - [ ] **Step 6: Verify the app still boots + full backend suite**
 
-Run: `cd backend && python -c "from auto_trader.api.app import app" && python -m pytest tests/test_mt5_idle_watchdog.py tests/test_api_mt5_deploy.py tests/test_mt5_idle_undeploy.py -v`
+Run: `cd backend && python -c "from chartkar.api.app import app" && python -m pytest tests/test_mt5_idle_watchdog.py tests/test_api_mt5_deploy.py tests/test_mt5_idle_undeploy.py -v`
 Expected: import succeeds (no NameError for `HTTPException`); all listed tests PASS.
 
 - [ ] **Step 7: Commit**
 
 ```bash
-git add backend/auto_trader/api/deps.py backend/auto_trader/api/app.py backend/tests/test_mt5_idle_watchdog.py
+git add backend/chartkar/api/deps.py backend/chartkar/api/app.py backend/tests/test_mt5_idle_watchdog.py
 git commit -m "feat(mt5): idle watchdog auto-undeploys unused MetaApi account
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>

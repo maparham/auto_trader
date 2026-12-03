@@ -6,9 +6,9 @@ from datetime import datetime, timezone
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.registry import SERIES_INDICATORS
-from auto_trader.indicators.spike import (
+from chartkar.core.models import Candle
+from chartkar.indicators.registry import SERIES_INDICATORS
+from chartkar.indicators.spike import (
     SPIKE_OUTPUTS,
     SpikeConfig,
     parse_spike_config,

@@ -10,7 +10,7 @@
 
 ## Global Constraints
 
-- **Series key contract must stay in lockstep** across `frontend/src/lib/backtestConfig.ts` (`seriesName`) and `backend/auto_trader/strategy/rule.py` (`series_name`). Both must produce byte-identical keys for the same operand.
+- **Series key contract must stay in lockstep** across `frontend/src/lib/backtestConfig.ts` (`seriesName`) and `backend/chartkar/strategy/rule.py` (`series_name`). Both must produce byte-identical keys for the same operand.
 - **Anchor unit is milliseconds** (epoch), matching the chart's `calcParams[0]` convention exactly.
 - **No legacy/compat code.** An operand with no anchor is the genuine "unplaced" state (all-null series), not a fallback. Do not add migration paths.
 - **Unplaced AVWAP semantics match the chart byte-for-byte:** `anchor <= 0` → all-null series (no line); otherwise accumulate from the first bar at/after the anchor.
@@ -20,8 +20,8 @@
 ### Task 1: Backend — `Operand.anchor`, keyed `series_name`, DTO round-trip
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/rule.py` (Operand dataclass lines 17-27; `series_name` lines 43-50)
-- Modify: `backend/auto_trader/api/app.py` (`OperandDTO` lines 303-323)
+- Modify: `backend/chartkar/strategy/rule.py` (Operand dataclass lines 17-27; `series_name` lines 43-50)
+- Modify: `backend/chartkar/api/app.py` (`OperandDTO` lines 303-323)
 - Test: `backend/tests/test_rule_strategy.py` (`_ind` helper lines 19-20; `test_series_name_contract` lines 35-41)
 - Test: `backend/tests/test_api_backtest.py` (add one test)
 
@@ -107,7 +107,7 @@ Expected: FAIL — `test_series_name_contract` asserts `AVWAP_0` but code return
 
 - [ ] **Step 3: Implement `anchor` + keyed `series_name`**
 
-In `backend/auto_trader/strategy/rule.py`, add `anchor` to the `Operand` dataclass (after `value`, lines 17-27):
+In `backend/chartkar/strategy/rule.py`, add `anchor` to the `Operand` dataclass (after `value`, lines 17-27):
 
 ```python
 @dataclass(frozen=True, slots=True)
@@ -141,7 +141,7 @@ def series_name(op: Operand) -> str | None:
     return f"{op.indicator}_{op.length}"
 ```
 
-In `backend/auto_trader/api/app.py`, add `anchor` to `OperandDTO` (after `value`, line 307) and thread it through `to_operand` (lines 320-323):
+In `backend/chartkar/api/app.py`, add `anchor` to `OperandDTO` (after `value`, line 307) and thread it through `to_operand` (lines 320-323):
 
 ```python
 class OperandDTO(BaseModel):
@@ -169,7 +169,7 @@ Expected: PASS (all, including the three touched/added tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/rule.py backend/auto_trader/api/app.py backend/tests/test_rule_strategy.py backend/tests/test_api_backtest.py
+git add backend/chartkar/strategy/rule.py backend/chartkar/api/app.py backend/tests/test_rule_strategy.py backend/tests/test_api_backtest.py
 git commit -m "feat(backtest): key AVWAP series by anchor on the backend"
 ```
 

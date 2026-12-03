@@ -6,7 +6,7 @@
 // its own; customOverlays.ts only wires figures to it.
 //
 // The score is deliberately THE SAME metric the server-side pattern search
-// ranks by (backend/auto_trader/core/pattern_scan.py): flatten a window of bars
+// ranks by (backend/chartkar/core/pattern_scan.py): flatten a window of bars
 // bar-major into o,h,l,c,o,h,l,c… , z-normalize with ONE mean and ONE sd over
 // all 4M values, and take the RMS difference per component. 0 is an identical
 // shape, 2 an exact inversion. Price level and volatility drop out by

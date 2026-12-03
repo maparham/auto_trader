@@ -2,7 +2,7 @@
 // 2026-09-07-mobile-companion-design.md). Pure half + a window-reading wrapper
 // so main.tsx stays declarative and the logic is unit-testable.
 
-const STORE_KEY = "auto-trader.mobileBoot";
+const STORE_KEY = "chartkar.mobileBoot";
 
 export function decideMobileBoot(
   search: string,

@@ -22,7 +22,7 @@
 ### Task 1: Replay helper `_breakeven_stop` + per-trade stamp
 
 **Files:**
-- Modify: `backend/auto_trader/engine/whatif.py`
+- Modify: `backend/chartkar/engine/whatif.py`
 - Test: `backend/tests/test_whatif_enrich.py`
 
 **Interfaces:**
@@ -136,7 +136,7 @@ Expected: FAIL. Either `KeyError: 'breakeven_stop'` (key not stamped) or `TypeEr
 
 - [ ] **Step 3: Implement the helper and stamp**
 
-In `backend/auto_trader/engine/whatif.py`, add the constant near the other curve constants (after `TARGET_CURVE_RS`):
+In `backend/chartkar/engine/whatif.py`, add the constant near the other curve constants (after `TARGET_CURVE_RS`):
 
 ```python
 BE_TRIGGER_RS = [0.5, 1.0, 1.5, 2.0, 3.0]
@@ -206,7 +206,7 @@ Expected: all PASS.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/engine/whatif.py backend/tests/test_whatif_enrich.py
+git add backend/chartkar/engine/whatif.py backend/tests/test_whatif_enrich.py
 git commit -m "feat(whatif): per-trade breakeven-stop arm/fire replay stamp"
 ```
 
@@ -215,7 +215,7 @@ git commit -m "feat(whatif): per-trade breakeven-stop arm/fire replay stamp"
 ### Task 2: Aggregate `breakeven_curve` in `compute_whatif`
 
 **Files:**
-- Modify: `backend/auto_trader/engine/whatif.py`
+- Modify: `backend/chartkar/engine/whatif.py`
 - Test: `backend/tests/test_whatif_aggregate.py`
 
 **Interfaces:**
@@ -336,7 +336,7 @@ Expected: all PASS (the amended `test_all_none_when_nothing_enriched` now includ
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/engine/whatif.py backend/tests/test_whatif_aggregate.py
+git add backend/chartkar/engine/whatif.py backend/tests/test_whatif_aggregate.py
 git commit -m "feat(whatif): aggregate breakeven_curve section"
 ```
 

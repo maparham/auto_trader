@@ -59,7 +59,7 @@ operand becomes AVWAP (see section 4), so in practice an AVWAP operand always ha
 one; an absent anchor is the genuine "unplaced" state (all-null series), the same
 as the chart's `anchorTs <= 0`.
 
-**Backend** (`auto_trader/api/app.py` `OperandDTO`, `auto_trader/strategy/rule.py`
+**Backend** (`chartkar/api/app.py` `OperandDTO`, `chartkar/strategy/rule.py`
 `Operand`): add `anchor: int | None = None`; thread it through
 `OperandDTO.to_operand()`.
 
@@ -161,6 +161,6 @@ AVWAP-specific branch in `OperandPicker` — rendered when
 - `frontend/src/lib/backtestConfig.ts` — `Operand` type, `seriesName`
 - `frontend/src/lib/backtestSeries.ts` — `computeOne` AVWAP case
 - `frontend/src/BacktestSettingsModal.tsx` — `OperandPicker` anchor input + default
-- `backend/auto_trader/api/app.py` — `OperandDTO.anchor` + `to_operand`
-- `backend/auto_trader/strategy/rule.py` — `Operand.anchor`, `series_name`
+- `backend/chartkar/api/app.py` — `OperandDTO.anchor` + `to_operand`
+- `backend/chartkar/strategy/rule.py` — `Operand.anchor`, `series_name`
 - tests as above

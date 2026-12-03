@@ -23,12 +23,12 @@
 
 ## File Structure
 
-- Create: `backend/auto_trader/brokers/dukascopy.py` — `DukascopyBroker`, `_INSTRUMENTS`/`_INTERVALS` maps, mapping helpers, `register()`.
+- Create: `backend/chartkar/brokers/dukascopy.py` — `DukascopyBroker`, `_INSTRUMENTS`/`_INTERVALS` maps, mapping helpers, `register()`.
 - Create: `backend/scripts/dukascopy_import.py` — bulk prefill CLI.
 - Create: `backend/tests/test_dukascopy_broker.py` — broker unit tests (mapping, candle build, mid, catalogue).
 - Create: `backend/tests/test_dukascopy_import.py` — CLI test against a fake broker + temp cache.
 - Modify: `backend/pyproject.toml` — add `dukascopy-python` dependency.
-- Modify: `backend/auto_trader/brokers/registry.py:90-119` — register `dukascopy` in `build_registry()`.
+- Modify: `backend/chartkar/brokers/registry.py:90-119` — register `dukascopy` in `build_registry()`.
 - Modify: `frontend/src/lib/trading.ts:91-98` — add `dukascopy` label.
 - Modify: `frontend/src/lib/trading.test.ts` — assert the new label.
 
@@ -40,11 +40,11 @@ Adds the dependency and creates `dukascopy.py` with verified instrument/interval
 
 **Files:**
 - Modify: `backend/pyproject.toml`
-- Create: `backend/auto_trader/brokers/dukascopy.py`
+- Create: `backend/chartkar/brokers/dukascopy.py`
 - Test: `backend/tests/test_dukascopy_broker.py`
 
 **Interfaces:**
-- Consumes: `auto_trader.core.models.Resolution`, `Candle`; `auto_trader.brokers.base.MarketDataBroker`.
+- Consumes: `chartkar.core.models.Resolution`, `Candle`; `chartkar.brokers.base.MarketDataBroker`.
 - Produces:
   - `_instrument_for(epic: str) -> str` — returns the `dukascopy_python.instruments` constant value; raises `ValueError` on unknown epic.
   - `_interval_for(resolution: Resolution) -> str` — returns the `dukascopy_python` interval constant value; raises `ValueError` on unsupported resolution.
@@ -101,12 +101,12 @@ import pytest
 import dukascopy_python
 import dukascopy_python.instruments as dinstr
 
-from auto_trader.brokers.dukascopy import (
+from chartkar.brokers.dukascopy import (
     _instrument_for,
     _interval_for,
     _offer_side_for,
 )
-from auto_trader.core.models import Resolution
+from chartkar.core.models import Resolution
 
 
 def test_instrument_for_known_epic():
@@ -135,11 +135,11 @@ def test_offer_side_bid_ask_mid():
 - [ ] **Step 4: Run the test to verify it fails**
 
 Run: `cd backend && uv run pytest tests/test_dukascopy_broker.py -v`
-Expected: FAIL with `ModuleNotFoundError: auto_trader.brokers.dukascopy` (module not created yet).
+Expected: FAIL with `ModuleNotFoundError: chartkar.brokers.dukascopy` (module not created yet).
 
 - [ ] **Step 5: Create the module with maps and helpers**
 
-Create `backend/auto_trader/brokers/dukascopy.py`. Use the ACTUAL constant names recorded in Step 2 for any that differ from the convention below:
+Create `backend/chartkar/brokers/dukascopy.py`. Use the ACTUAL constant names recorded in Step 2 for any that differ from the convention below:
 
 ```python
 """Dukascopy Bank historical candles as a read-only data broker.
@@ -169,8 +169,8 @@ from datetime import datetime, timezone
 import dukascopy_python
 import dukascopy_python.instruments as dinstr
 
-from auto_trader.brokers.base import MarketDataBroker
-from auto_trader.core.models import Candle, Resolution
+from chartkar.brokers.base import MarketDataBroker
+from chartkar.core.models import Candle, Resolution
 
 
 @dataclass(frozen=True)
@@ -247,7 +247,7 @@ Expected: PASS (5 tests).
 - [ ] **Step 7: Commit**
 
 ```bash
-cd backend && git add pyproject.toml uv.lock auto_trader/brokers/dukascopy.py tests/test_dukascopy_broker.py
+cd backend && git add pyproject.toml uv.lock chartkar/brokers/dukascopy.py tests/test_dukascopy_broker.py
 git commit -m "feat(dukascopy): add dependency + epic/interval/side maps
 
 $(printf 'Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01Nt1oG1HY6ZnfLnFfrMwPoU')"
@@ -260,7 +260,7 @@ $(printf 'Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>\n
 Adds the core candle fetch: map inputs, run `fetch()` in a thread, convert the DataFrame to ascending UTC `Candle`s, and synthesize `mid` by averaging bid and ask.
 
 **Files:**
-- Modify: `backend/auto_trader/brokers/dukascopy.py`
+- Modify: `backend/chartkar/brokers/dukascopy.py`
 - Test: `backend/tests/test_dukascopy_broker.py`
 
 **Interfaces:**
@@ -278,7 +278,7 @@ from datetime import datetime, timezone
 
 import pandas as pd
 
-from auto_trader.brokers.dukascopy import DukascopyBroker
+from chartkar.brokers.dukascopy import DukascopyBroker
 
 
 def _fake_df(rows):
@@ -375,7 +375,7 @@ Expected: FAIL with `AttributeError`/`TypeError` (no `DukascopyBroker.get_candle
 
 - [ ] **Step 3: Implement `get_candles` and `_df_to_candles`**
 
-Append to `backend/auto_trader/brokers/dukascopy.py`:
+Append to `backend/chartkar/brokers/dukascopy.py`:
 
 ```python
 def _df_to_candles(df) -> list[Candle]:
@@ -452,7 +452,7 @@ Expected: PASS (all tests, including Task 1's).
 - [ ] **Step 5: Commit**
 
 ```bash
-cd backend && git add auto_trader/brokers/dukascopy.py tests/test_dukascopy_broker.py
+cd backend && git add chartkar/brokers/dukascopy.py tests/test_dukascopy_broker.py
 git commit -m "feat(dukascopy): get_candles with mid = avg(bid, ask)
 
 $(printf 'Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01Nt1oG1HY6ZnfLnFfrMwPoU')"
@@ -465,7 +465,7 @@ $(printf 'Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>\n
 Fills in the remaining `MarketDataBroker` methods so charts and the symbol-search modal work: recent-candle tailing, a null quote, and the catalogue driven by `_INSTRUMENTS`.
 
 **Files:**
-- Modify: `backend/auto_trader/brokers/dukascopy.py`
+- Modify: `backend/chartkar/brokers/dukascopy.py`
 - Test: `backend/tests/test_dukascopy_broker.py`
 
 **Interfaces:**
@@ -522,7 +522,7 @@ Expected: FAIL (`AttributeError` on `get_recent_candles` etc.).
 
 - [ ] **Step 3: Implement the methods**
 
-Append inside the `DukascopyBroker` class in `backend/auto_trader/brokers/dukascopy.py`:
+Append inside the `DukascopyBroker` class in `backend/chartkar/brokers/dukascopy.py`:
 
 ```python
     async def get_recent_candles(
@@ -587,7 +587,7 @@ Expected: PASS (all).
 - [ ] **Step 5: Commit**
 
 ```bash
-cd backend && git add auto_trader/brokers/dukascopy.py tests/test_dukascopy_broker.py
+cd backend && git add chartkar/brokers/dukascopy.py tests/test_dukascopy_broker.py
 git commit -m "feat(dukascopy): recent candles, null quote, catalogue surface
 
 $(printf 'Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01Nt1oG1HY6ZnfLnFfrMwPoU')"
@@ -600,8 +600,8 @@ $(printf 'Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>\n
 Wires `dukascopy` into `build_registry()` so it appears in the data-source selector and routes through the existing candle path. No credentials, so it registers unconditionally.
 
 **Files:**
-- Modify: `backend/auto_trader/brokers/dukascopy.py`
-- Modify: `backend/auto_trader/brokers/registry.py`
+- Modify: `backend/chartkar/brokers/dukascopy.py`
+- Modify: `backend/chartkar/brokers/registry.py`
 - Test: `backend/tests/test_dukascopy_broker.py`
 
 **Interfaces:**
@@ -614,7 +614,7 @@ Append to `backend/tests/test_dukascopy_broker.py`:
 
 ```python
 def test_build_registry_includes_dukascopy():
-    from auto_trader.brokers.registry import build_registry
+    from chartkar.brokers.registry import build_registry
 
     registry = build_registry()
     assert "dukascopy" in registry.data
@@ -628,7 +628,7 @@ Expected: FAIL (`assert "dukascopy" in {...}` is False).
 
 - [ ] **Step 3: Add `register()` to the broker module**
 
-Append to `backend/auto_trader/brokers/dukascopy.py`:
+Append to `backend/chartkar/brokers/dukascopy.py`:
 
 ```python
 def register(registry) -> DukascopyBroker:
@@ -642,12 +642,12 @@ def register(registry) -> DukascopyBroker:
 
 - [ ] **Step 4: Wire it into `build_registry()`**
 
-In `backend/auto_trader/brokers/registry.py`, in `build_registry()`:
+In `backend/chartkar/brokers/registry.py`, in `build_registry()`:
 
-Change the import line (currently `from auto_trader.brokers import capital, ig, mt5`) to:
+Change the import line (currently `from chartkar.brokers import capital, ig, mt5`) to:
 
 ```python
-    from auto_trader.brokers import capital, dukascopy, ig, mt5
+    from chartkar.brokers import capital, dukascopy, ig, mt5
 ```
 
 Then, immediately after `registry = BrokerRegistry()` and before `capital.register(registry)`, add:
@@ -667,7 +667,7 @@ Expected: PASS (all).
 - [ ] **Step 6: Commit**
 
 ```bash
-cd backend && git add auto_trader/brokers/dukascopy.py auto_trader/brokers/registry.py tests/test_dukascopy_broker.py
+cd backend && git add chartkar/brokers/dukascopy.py chartkar/brokers/registry.py tests/test_dukascopy_broker.py
 git commit -m "feat(dukascopy): register as an always-on data broker
 
 $(printf 'Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01Nt1oG1HY6ZnfLnFfrMwPoU')"
@@ -702,8 +702,8 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, timezone
 
-from auto_trader.core.candle_cache import CandleCache
-from auto_trader.core.models import Candle, Resolution
+from chartkar.core.candle_cache import CandleCache
+from chartkar.core.models import Candle, Resolution
 from scripts.dukascopy_import import prefill
 
 
@@ -784,9 +784,9 @@ import asyncio
 import logging
 from datetime import datetime, timezone
 
-from auto_trader.brokers.dukascopy import DukascopyBroker
-from auto_trader.core.candle_cache import CANDLE_CACHE, CandleCache
-from auto_trader.core.models import Resolution
+from chartkar.brokers.dukascopy import DukascopyBroker
+from chartkar.core.candle_cache import CANDLE_CACHE, CandleCache
+from chartkar.core.models import Resolution
 
 log = logging.getLogger("dukascopy_import")
 
@@ -930,9 +930,9 @@ Run (from `backend/`):
 
 ```bash
 uv run python -c "import asyncio; from datetime import datetime, timezone, timedelta; \
-from auto_trader.brokers.dukascopy import DukascopyBroker; \
+from chartkar.brokers.dukascopy import DukascopyBroker; \
 b=DukascopyBroker(); end=datetime(2020,1,3,tzinfo=timezone.utc); start=end-timedelta(days=1); \
-bars=asyncio.run(b.get_candles('EURUSD', __import__('auto_trader.core.models', fromlist=['Resolution']).Resolution.MINUTE, start, end, 'mid')); \
+bars=asyncio.run(b.get_candles('EURUSD', __import__('chartkar.core.models', fromlist=['Resolution']).Resolution.MINUTE, start, end, 'mid')); \
 print('bars:', len(bars), 'first:', bars[0] if bars else None, 'last:', bars[-1] if bars else None)"
 ```
 

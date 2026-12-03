@@ -2,8 +2,8 @@
 import pytest
 from concurrent.futures import ProcessPoolExecutor
 
-from auto_trader.api import sweep_worker
-from auto_trader.strategy import loader
+from chartkar.api import sweep_worker
+from chartkar.strategy import loader
 
 from test_api_backtest_coded import base_request, make_candles
 

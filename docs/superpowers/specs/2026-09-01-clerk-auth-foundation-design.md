@@ -5,7 +5,7 @@ Status: approved design, pending implementation plan
 
 ## Context and goal
 
-auto_trader is becoming a hosted, multi-user app. The full transformation is
+chartkar is becoming a hosted, multi-user app. The full transformation is
 decomposed into four sub-projects:
 
 1. **Auth foundation (this spec)** — every request carries a verified user
@@ -28,7 +28,7 @@ Decisions already made with the user:
 - Approach: auth middleware in the existing `guard.py` style, PyJWT + JWKS
   verification, no Clerk backend SDK.
 
-## 1. Backend: `auto_trader/api/auth.py`
+## 1. Backend: `chartkar/api/auth.py`
 
 A sibling of `guard.py`, following its conventions (env read at request
 time, one HTTP middleware, no-op locally).

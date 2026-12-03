@@ -3,7 +3,7 @@ pool with the tiny coded fixture (fast: 30 candles, 4 combos)."""
 import time
 import pytest
 
-from auto_trader.api.sweep_jobs import SweepJobManager
+from chartkar.api.sweep_jobs import SweepJobManager
 from test_api_backtest_coded import base_request, make_candles
 from test_sweep_worker import STRAT, COMBOS  # reuse fixture strategy + combos
 

@@ -26,7 +26,7 @@ describe("persist scoping", () => {
     // A different epic in the same scope is separate.
     expect(P.loadDrawings("tab.A", "BTC")).toEqual([]);
     // Key shape is byte-identical to the pre-cells layout for a primary scope.
-    expect(localStorage.getItem("auto-trader.tab.A.drawings.US100")).not.toBeNull();
+    expect(localStorage.getItem("chartkar.tab.A.drawings.US100")).not.toBeNull();
   });
 
   // (Alerts used to be asserted here too; they are BACKEND state now — no
@@ -66,7 +66,7 @@ describe("persist scoping", () => {
 describe("layout-body migration (v1 single-chart → cell-based)", () => {
   it("wraps a pre-cells tab into one primary cell, preserving symbol/period", () => {
     localStorage.setItem(
-      "auto-trader.b.capital.layout.L1",
+      "chartkar.b.capital.layout.L1",
       JSON.stringify({ tabs: [{ id: "t1", symbol: SYMBOL, period: PERIOD }], activeTabId: "t1" }),
     );
     const ws = P.loadLayout("L1");
@@ -83,11 +83,11 @@ describe("layout-body migration (v1 single-chart → cell-based)", () => {
 
   it("a drawing saved under the pre-cells key is readable via the migrated cell's scope", () => {
     localStorage.setItem(
-      "auto-trader.tab.t1.drawings.US100",
+      "chartkar.tab.t1.drawings.US100",
       JSON.stringify([{ name: "trend", points: [{ value: 1 }] }]),
     );
     localStorage.setItem(
-      "auto-trader.b.capital.layout.L1",
+      "chartkar.b.capital.layout.L1",
       JSON.stringify({ tabs: [{ id: "t1", symbol: SYMBOL, period: PERIOD }], activeTabId: "t1" }),
     );
     const t = P.loadLayout("L1")!.tabs[0];
@@ -107,7 +107,7 @@ describe("layout-body migration (v1 single-chart → cell-based)", () => {
       },
     ];
     localStorage.setItem(
-      "auto-trader.b.capital.layout.L1",
+      "chartkar.b.capital.layout.L1",
       JSON.stringify({ tabs: cellBased, activeTabId: "t9" }),
     );
     expect(P.loadLayout("L1")!.tabs).toEqual(cellBased);
@@ -116,25 +116,25 @@ describe("layout-body migration (v1 single-chart → cell-based)", () => {
 
 describe("pruneLegacyTabsKeys", () => {
   it("removes stale per-broker .tabs keys and nothing else", () => {
-    localStorage.setItem("auto-trader.b.capital.tabs", "[]");
-    localStorage.setItem("auto-trader.b.ig-demo.tabs", "[]");
-    localStorage.setItem("auto-trader.b.capital.scratch", "{}");
-    localStorage.setItem("auto-trader.b.capital.layout.tabs", "{}"); // a layout ID that happens to be "tabs"
+    localStorage.setItem("chartkar.b.capital.tabs", "[]");
+    localStorage.setItem("chartkar.b.ig-demo.tabs", "[]");
+    localStorage.setItem("chartkar.b.capital.scratch", "{}");
+    localStorage.setItem("chartkar.b.capital.layout.tabs", "{}"); // a layout ID that happens to be "tabs"
     P.pruneLegacyTabsKeys();
-    expect(localStorage.getItem("auto-trader.b.capital.tabs")).toBeNull();
-    expect(localStorage.getItem("auto-trader.b.ig-demo.tabs")).toBeNull();
-    expect(localStorage.getItem("auto-trader.b.capital.scratch")).not.toBeNull();
-    expect(localStorage.getItem("auto-trader.b.capital.layout.tabs")).not.toBeNull();
+    expect(localStorage.getItem("chartkar.b.capital.tabs")).toBeNull();
+    expect(localStorage.getItem("chartkar.b.ig-demo.tabs")).toBeNull();
+    expect(localStorage.getItem("chartkar.b.capital.scratch")).not.toBeNull();
+    expect(localStorage.getItem("chartkar.b.capital.layout.tabs")).not.toBeNull();
   });
 
   it("isLegacyTabsKey matches only the retired per-broker tabs root", () => {
     // Shared by the prune AND seedBackendFromLocal's skip — an empty-backend
     // first run must not PUT a key the prune is about to DELETE (race).
-    expect(P.isLegacyTabsKey("auto-trader.b.capital.tabs")).toBe(true);
-    expect(P.isLegacyTabsKey("auto-trader.b.capital-live.tabs")).toBe(true);
-    expect(P.isLegacyTabsKey("auto-trader.b.capital.layout.tabs")).toBe(false);
-    expect(P.isLegacyTabsKey("auto-trader.b.capital.scratch")).toBe(false);
-    expect(P.isLegacyTabsKey("auto-trader.tabs")).toBe(false);
+    expect(P.isLegacyTabsKey("chartkar.b.capital.tabs")).toBe(true);
+    expect(P.isLegacyTabsKey("chartkar.b.capital-live.tabs")).toBe(true);
+    expect(P.isLegacyTabsKey("chartkar.b.capital.layout.tabs")).toBe(false);
+    expect(P.isLegacyTabsKey("chartkar.b.capital.scratch")).toBe(false);
+    expect(P.isLegacyTabsKey("chartkar.tabs")).toBe(false);
   });
 });
 
@@ -145,7 +145,7 @@ describe("per-indicator presets (global, keyed by type)", () => {
     expect(P.loadIndicatorDefault("EMA")).toEqual(cfg);
     // Keyed by type, not scope; another type sees nothing.
     expect(P.loadIndicatorDefault("RSI")).toBeNull();
-    expect(localStorage.getItem("auto-trader.indicatorDefault.EMA")).not.toBeNull();
+    expect(localStorage.getItem("chartkar.indicatorDefault.EMA")).not.toBeNull();
     P.clearIndicatorDefault("EMA");
     expect(P.loadIndicatorDefault("EMA")).toBeNull();
   });
@@ -169,7 +169,7 @@ describe("per-drawing defaults + templates (global, keyed by overlay name)", () 
     expect(P.loadDrawingDefault("segment")).toEqual(cfg);
     // A different overlay name has its own (absent) default.
     expect(P.loadDrawingDefault("rayLine")).toBeNull();
-    expect(localStorage.getItem("auto-trader.drawingDefault.segment")).not.toBeNull();
+    expect(localStorage.getItem("chartkar.drawingDefault.segment")).not.toBeNull();
     P.clearDrawingDefault("segment");
     expect(P.loadDrawingDefault("segment")).toBeNull();
   });
@@ -228,7 +228,7 @@ describe("per-symbol templates", () => {
     // Global, not scope-prefixed: another symbol sees nothing.
     expect(P.loadSymbolTemplate("BTC")).toBeNull();
     // Key shape.
-    expect(localStorage.getItem("auto-trader.b.capital.template.US100")).not.toBeNull();
+    expect(localStorage.getItem("chartkar.b.capital.template.US100")).not.toBeNull();
     P.deleteSymbolTemplate("US100");
     expect(P.loadSymbolTemplate("US100")).toBeNull();
   });
@@ -367,7 +367,7 @@ describe("cloneWorkspace — scope isolation (the Save-as correctness rule)", ()
     const leaked: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && k.startsWith(`auto-trader.${primaryScope}.`) && k.includes(".cell.c2"))
+      if (k && k.startsWith(`chartkar.${primaryScope}.`) && k.includes(".cell.c2"))
         leaked.push(k);
     }
     expect(leaked).toEqual([]);
@@ -375,7 +375,7 @@ describe("cloneWorkspace — scope isolation (the Save-as correctness rule)", ()
     const primaryDrawingKeys: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && k.startsWith(`auto-trader.${primaryScope}.drawings.`)) primaryDrawingKeys.push(k);
+      if (k && k.startsWith(`chartkar.${primaryScope}.drawings.`)) primaryDrawingKeys.push(k);
     }
     expect(primaryDrawingKeys).toHaveLength(1);
   });
@@ -397,8 +397,8 @@ describe("per-broker workspace isolation", () => {
     expect(P.loadScratch()!.tabs.map((t) => t.id)).toEqual(["ig1"]);
     P.setPersistBroker("capital");
     expect(P.loadScratch()!.tabs.map((t) => t.id)).toEqual(["cap1"]);
-    expect(localStorage.getItem("auto-trader.b.capital.scratch")).not.toBeNull();
-    expect(localStorage.getItem("auto-trader.b.ig-demo.scratch")).not.toBeNull();
+    expect(localStorage.getItem("chartkar.b.capital.scratch")).not.toBeNull();
+    expect(localStorage.getItem("chartkar.b.ig-demo.scratch")).not.toBeNull();
   });
 
   it("recent symbols and templates are isolated per broker", () => {
@@ -422,25 +422,25 @@ describe("per-broker workspace isolation", () => {
 
   it("pruneLegacyGlobalWorkspace removes old global roots once, preserving prefs + per-broker keys", () => {
     // Old GLOBAL workspace (pre per-broker) + a global preference + a per-broker key.
-    localStorage.setItem("auto-trader.tabs", JSON.stringify([{ id: "t1", symbol: SYMBOL, period: PERIOD }]));
-    localStorage.setItem("auto-trader.layout.L1", JSON.stringify({ tabs: [], activeTabId: "" }));
-    localStorage.setItem("auto-trader.alerts.US100", JSON.stringify([{ id: "x", level: 1, condition: "crossing" }]));
-    localStorage.setItem("auto-trader.template.US100", JSON.stringify({ epic: "US100" }));
-    localStorage.setItem("auto-trader.settings", JSON.stringify({ theme: "dark" })); // global pref
-    localStorage.setItem("auto-trader.indicatorDefault.EMA", JSON.stringify({ calcParams: [9] })); // global pref
-    localStorage.setItem("auto-trader.b.capital.tabs", JSON.stringify([{ id: "c1" }])); // new per-broker key
+    localStorage.setItem("chartkar.tabs", JSON.stringify([{ id: "t1", symbol: SYMBOL, period: PERIOD }]));
+    localStorage.setItem("chartkar.layout.L1", JSON.stringify({ tabs: [], activeTabId: "" }));
+    localStorage.setItem("chartkar.alerts.US100", JSON.stringify([{ id: "x", level: 1, condition: "crossing" }]));
+    localStorage.setItem("chartkar.template.US100", JSON.stringify({ epic: "US100" }));
+    localStorage.setItem("chartkar.settings", JSON.stringify({ theme: "dark" })); // global pref
+    localStorage.setItem("chartkar.indicatorDefault.EMA", JSON.stringify({ calcParams: [9] })); // global pref
+    localStorage.setItem("chartkar.b.capital.tabs", JSON.stringify([{ id: "c1" }])); // new per-broker key
 
     expect(P.pruneLegacyGlobalWorkspace()).toBe(true);
     // Old global roots gone.
-    expect(localStorage.getItem("auto-trader.tabs")).toBeNull();
-    expect(localStorage.getItem("auto-trader.layout.L1")).toBeNull();
-    expect(localStorage.getItem("auto-trader.alerts.US100")).toBeNull();
-    expect(localStorage.getItem("auto-trader.template.US100")).toBeNull();
+    expect(localStorage.getItem("chartkar.tabs")).toBeNull();
+    expect(localStorage.getItem("chartkar.layout.L1")).toBeNull();
+    expect(localStorage.getItem("chartkar.alerts.US100")).toBeNull();
+    expect(localStorage.getItem("chartkar.template.US100")).toBeNull();
     // Global preferences preserved.
-    expect(localStorage.getItem("auto-trader.settings")).not.toBeNull();
-    expect(localStorage.getItem("auto-trader.indicatorDefault.EMA")).not.toBeNull();
+    expect(localStorage.getItem("chartkar.settings")).not.toBeNull();
+    expect(localStorage.getItem("chartkar.indicatorDefault.EMA")).not.toBeNull();
     // Per-broker key preserved.
-    expect(localStorage.getItem("auto-trader.b.capital.tabs")).not.toBeNull();
+    expect(localStorage.getItem("chartkar.b.capital.tabs")).not.toBeNull();
     // Idempotent: a second run is a sentinel-gated no-op.
     expect(P.pruneLegacyGlobalWorkspace()).toBe(false);
   });
@@ -496,9 +496,9 @@ describe("cell sizes + detach support", () => {
   });
 
   it("copyScopeContent is exported and copies scope keys", () => {
-    localStorage.setItem("auto-trader.tab.src.drawings.EPIC", "[1]");
+    localStorage.setItem("chartkar.tab.src.drawings.EPIC", "[1]");
     P.copyScopeContent("tab.src", "tab.dst");
-    expect(localStorage.getItem("auto-trader.tab.dst.drawings.EPIC")).toBe("[1]");
+    expect(localStorage.getItem("chartkar.tab.dst.drawings.EPIC")).toBe("[1]");
   });
 });
 
@@ -739,14 +739,14 @@ describe("backtest result persistence", () => {
     expect(P.loadBacktestResult("tab.B", "US100")).toBeNull();
     // Another epic in the same cell is separate.
     expect(P.loadBacktestResult("tab.A", "BTC")).toBeNull();
-    expect(localStorage.getItem("auto-trader.tab.A.backtest.US100")).not.toBeNull();
+    expect(localStorage.getItem("chartkar.tab.A.backtest.US100")).not.toBeNull();
   });
 
   it("clearBacktestResult removes the stored key", () => {
     P.saveBacktestResult("tab.A", "US100", mkResult("HOUR"));
     P.clearBacktestResult("tab.A", "US100");
     expect(P.loadBacktestResult("tab.A", "US100")).toBeNull();
-    expect(localStorage.getItem("auto-trader.tab.A.backtest.US100")).toBeNull();
+    expect(localStorage.getItem("chartkar.tab.A.backtest.US100")).toBeNull();
   });
 });
 
@@ -758,16 +758,16 @@ describe("per-browser-tab active layout (session-first with device seed)", () =>
   afterEach(() => P.setPersistBroker("capital"));
 
   it("a fresh tab seeds from the localStorage last-used value", () => {
-    localStorage.setItem("auto-trader.b.capital.activeLayoutId", JSON.stringify("L1"));
+    localStorage.setItem("chartkar.b.capital.activeLayoutId", JSON.stringify("L1"));
     expect(P.loadActiveLayoutId()).toBe("L1");
   });
 
   it("saving writes both layers and the session value wins afterwards", () => {
     P.saveActiveLayoutId("L2");
-    expect(sessionStorage.getItem("auto-trader.b.capital.activeLayoutId")).toBe('"L2"');
-    expect(localStorage.getItem("auto-trader.b.capital.activeLayoutId")).toBe('"L2"');
+    expect(sessionStorage.getItem("chartkar.b.capital.activeLayoutId")).toBe('"L2"');
+    expect(localStorage.getItem("chartkar.b.capital.activeLayoutId")).toBe('"L2"');
     // A sibling tab moving the device seed does not move THIS tab.
-    localStorage.setItem("auto-trader.b.capital.activeLayoutId", JSON.stringify("L9"));
+    localStorage.setItem("chartkar.b.capital.activeLayoutId", JSON.stringify("L9"));
     expect(P.loadActiveLayoutId()).toBe("L2");
   });
 
@@ -777,10 +777,10 @@ describe("per-browser-tab active layout (session-first with device seed)", () =>
     expect(P.loadActiveLayoutId()).toBeNull();
     expect(P.hasExplicitScratchSelection()).toBe(true);
     // The device seed follows too (null clears it, matching prior removeLocal behavior).
-    expect(localStorage.getItem("auto-trader.b.capital.activeLayoutId")).toBeNull();
+    expect(localStorage.getItem("chartkar.b.capital.activeLayoutId")).toBeNull();
     // A sibling tab re-writing the device seed afterwards must NOT drag this
     // tab off its explicit scratch choice — the session null shields the seed.
-    localStorage.setItem("auto-trader.b.capital.activeLayoutId", JSON.stringify("L1"));
+    localStorage.setItem("chartkar.b.capital.activeLayoutId", JSON.stringify("L1"));
     expect(P.loadActiveLayoutId()).toBeNull();
   });
 
@@ -789,19 +789,19 @@ describe("per-browser-tab active layout (session-first with device seed)", () =>
     // scratch; that must NOT stamp the explicit-scratch tombstone, or the tab
     // would stop following the device seed (e.g. after a sibling's Save-as).
     P.saveActiveLayoutId(null);
-    expect(sessionStorage.getItem("auto-trader.b.capital.activeLayoutId")).toBeNull();
+    expect(sessionStorage.getItem("chartkar.b.capital.activeLayoutId")).toBeNull();
     expect(P.hasExplicitScratchSelection()).toBe(false);
-    localStorage.setItem("auto-trader.b.capital.activeLayoutId", JSON.stringify("L2"));
+    localStorage.setItem("chartkar.b.capital.activeLayoutId", JSON.stringify("L2"));
     expect(P.loadActiveLayoutId()).toBe("L2"); // still follows the seed
   });
 
   it("a corrupt session entry is dropped so the tab self-heals to the seed", () => {
-    sessionStorage.setItem("auto-trader.b.capital.activeLayoutId", "{not json");
-    localStorage.setItem("auto-trader.b.capital.activeLayoutId", JSON.stringify("L1"));
+    sessionStorage.setItem("chartkar.b.capital.activeLayoutId", "{not json");
+    localStorage.setItem("chartkar.b.capital.activeLayoutId", JSON.stringify("L1"));
     expect(P.hasExplicitScratchSelection()).toBe(false);
     expect(P.loadActiveLayoutId()).toBe("L1");
     // The corrupt entry was removed, not left to re-fail on every load.
-    expect(sessionStorage.getItem("auto-trader.b.capital.activeLayoutId")).toBeNull();
+    expect(sessionStorage.getItem("chartkar.b.capital.activeLayoutId")).toBeNull();
   });
 
   it("session selections are per broker (key includes the broker root)", () => {
@@ -852,7 +852,7 @@ describe("indicator instance list", () => {
   });
 
   it("migrates the legacy string[] shape without an inset flag", () => {
-    localStorage.setItem("auto-trader.tab.A.indicators", JSON.stringify(["EMA", "RSI"]));
+    localStorage.setItem("chartkar.tab.A.indicators", JSON.stringify(["EMA", "RSI"]));
     expect(P.loadIndicators("tab.A")).toEqual([
       { id: "EMA", type: "EMA" },
       { id: "RSI", type: "RSI" },
@@ -863,14 +863,14 @@ describe("indicator instance list", () => {
     P.saveIndicators("tab.A", [{ id: "MACD", type: "MACD" }]);
     const [only] = P.loadIndicators("tab.A");
     expect(Object.prototype.hasOwnProperty.call(only, "inset")).toBe(false);
-    expect(localStorage.getItem("auto-trader.tab.A.indicators")).toBe(
+    expect(localStorage.getItem("chartkar.tab.A.indicators")).toBe(
       JSON.stringify([{ id: "MACD", type: "MACD" }]),
     );
   });
 
   it("drops a stale inset:false rather than carrying a dead key forward", () => {
     localStorage.setItem(
-      "auto-trader.tab.A.indicators",
+      "chartkar.tab.A.indicators",
       JSON.stringify([{ id: "RSI", type: "RSI", inset: false }]),
     );
     expect(P.loadIndicators("tab.A")).toEqual([{ id: "RSI", type: "RSI" }]);

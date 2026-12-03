@@ -4,14 +4,14 @@ from pathlib import Path
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.alert_specs import ALERT_SPECS, EVENT
-from auto_trader.indicators.candle_patterns import CANDLE_PATTERN_DEFS
-from auto_trader.indicators.candle_patterns_pane import (
+from chartkar.core.models import Candle
+from chartkar.indicators.alert_specs import ALERT_SPECS, EVENT
+from chartkar.indicators.candle_patterns import CANDLE_PATTERN_DEFS
+from chartkar.indicators.candle_patterns_pane import (
     CANDLE_PATTERNS_WARMUP, PATTERN_LABELS, PATTERN_TOGGLES,
 )
-from auto_trader.indicators.registry import SERIES_INDICATORS
-from auto_trader.strategy.expr.warmup import PATTERN_WARMUP
+from chartkar.indicators.registry import SERIES_INDICATORS
+from chartkar.strategy.expr.warmup import PATTERN_WARMUP
 
 FIXTURES = Path(__file__).parent / "fixtures"
 PANE = json.loads((FIXTURES / "indicator_parity" / "candle_patterns_pane.json").read_text())

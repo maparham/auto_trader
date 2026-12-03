@@ -17,12 +17,12 @@ import { PREFIX, save, removeKeyEverywhere } from "./core";
 
 // One-time cleanup for the per-broker isolation rollout. The workspace USED to be
 // GLOBAL (one shared set of tabs/layouts/scratch/recent/templates/alerts). It's now
-// ISOLATED PER BROKER (`auto-trader.b.<broker>.*`), and the rollout is a FRESH START
+// ISOLATED PER BROKER (`chartkar.b.<broker>.*`), and the rollout is a FRESH START
 // (no carry-over — each broker begins blank), so the old global ROOT keys are
 // abandoned. Remove them ONCE so they don't linger as dead weight in localStorage and
 // the backend. PRESERVED: global PREFERENCES (settings, indicator defaults/presets/
-// favourites, triggered history) and every new `auto-trader.b.*` key. NOT pruned: the
-// old per-cell `auto-trader.tab.*` scope content — a boot-time prune could race a
+// favourites, triggered history) and every new `chartkar.b.*` key. NOT pruned: the
+// old per-cell `chartkar.tab.*` scope content — a boot-time prune could race a
 // freshly-mounted cell's mount-save of an identically-shaped key; the orphans are
 // harmless (never referenced, new tabs mint new ids) and match today's tab-scope GC.
 // Gated by a sentinel → runs exactly once; call AFTER hydrateFromBackend so the
@@ -44,8 +44,8 @@ export function pruneLegacyGlobalWorkspace(): boolean {
     `${PREFIX}.autosave`,
     `${PREFIX}.recentSymbols`,
   ]);
-  // Old GLOBAL per-id / per-epic roots. (New forms live under `auto-trader.b.*`, which
-  // none of these prefixes match — `auto-trader.layout.` ≠ `auto-trader.b.<broker>.layout.`.)
+  // Old GLOBAL per-id / per-epic roots. (New forms live under `chartkar.b.*`, which
+  // none of these prefixes match — `chartkar.layout.` ≠ `chartkar.b.<broker>.layout.`.)
   const prefixes = [`${PREFIX}.layout.`, `${PREFIX}.template.`, `${PREFIX}.alerts.`];
   const doomed: string[] = [];
   for (let i = 0; i < localStorage.length; i++) {

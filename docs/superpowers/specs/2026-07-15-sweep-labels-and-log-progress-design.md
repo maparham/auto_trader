@@ -100,7 +100,7 @@ already tracks both for the in-app progress bar). The backend reads them
 for logging only; combos semantics, chunk size, retry, and `SweepResponse`
 are untouched.
 
-Backend (`backtest_sweep` in `auto_trader/api/routers/backtest.py`),
+Backend (`backtest_sweep` in `chartkar/api/routers/backtest.py`),
 via the router's existing `logger`:
 
 - Chunk start, INFO:

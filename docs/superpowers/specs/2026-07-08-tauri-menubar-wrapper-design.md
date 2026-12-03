@@ -1,4 +1,4 @@
-# Tauri menu-bar wrapper for the auto_trader UI
+# Tauri menu-bar wrapper for the chartkar UI
 
 **Date:** 2026-07-08
 **Status:** Shipped 2026-09-11 (plan: `docs/superpowers/plans/2026-09-10-tauri-menubar-shell.md`)

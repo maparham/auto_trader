@@ -1,7 +1,7 @@
 # MT5 RPC connect: single-flight off the lock
 
 Date: 2026-08-03
-Scope: `backend/auto_trader/brokers/mt5.py` — the RPC `_ensure()` path only.
+Scope: `backend/chartkar/brokers/mt5.py` — the RPC `_ensure()` path only.
 Streaming `_ensure_stream()` and `deploy_state()`'s own `reload()` are explicitly
 out of scope (deferred hardening).
 

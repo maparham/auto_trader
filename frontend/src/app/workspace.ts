@@ -26,7 +26,7 @@ export const DEFAULT_PERIOD: Period =
 
 // Which chart tab is active is remembered PER BROWSER TAB (sessionStorage, so it
 // survives a reload but isn't shared with sibling tabs) — see the activeId state.
-export const ACTIVE_TAB_SESSION_KEY = "auto-trader.activeTabId";
+export const ACTIVE_TAB_SESSION_KEY = "chartkar.activeTabId";
 
 // The same memory, per broker: a broker switch swaps the whole workspace, so the
 // single key above always points at the outgoing broker's tab. Switching back

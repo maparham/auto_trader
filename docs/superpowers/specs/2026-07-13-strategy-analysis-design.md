@@ -34,7 +34,7 @@ While a position is open, the backtest engine tracks:
 - **MFE** (max favorable excursion): best price in the position's favor over
   the same span.
 
-Stored on `Trade` (backend/auto_trader/core/models.py) as new fields:
+Stored on `Trade` (backend/chartkar/core/models.py) as new fields:
 
 - `mae: float | None`, `mfe: float | None` — raw price distance from entry
   (always ≥ 0).

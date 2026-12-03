@@ -9,7 +9,7 @@ import time
 
 from fastapi.testclient import TestClient
 
-from auto_trader.api.app import app
+from chartkar.api.app import app
 
 client = TestClient(app)
 

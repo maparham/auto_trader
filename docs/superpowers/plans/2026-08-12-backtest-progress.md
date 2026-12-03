@@ -25,7 +25,7 @@
 ### Task 1: `on_progress` callback in `BacktestEngine.run`
 
 **Files:**
-- Modify: `backend/auto_trader/engine/backtest.py` (`run`, line ~130)
+- Modify: `backend/chartkar/engine/backtest.py` (`run`, line ~130)
 - Test: `backend/tests/test_backtest_progress.py` (create)
 
 **Interfaces:**
@@ -40,9 +40,9 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle
-from auto_trader.engine.backtest import BacktestEngine
-from auto_trader.strategy.base import Strategy
+from chartkar.core.models import Candle
+from chartkar.engine.backtest import BacktestEngine
+from chartkar.strategy.base import Strategy
 
 
 class _Noop(Strategy):
@@ -80,7 +80,7 @@ def test_on_progress_none_is_default_and_harmless():
     assert result is not None
 ```
 
-Note for the implementer: check `Candle`'s actual constructor in `auto_trader/core/models.py` first (field names/required fields, e.g. whether `time` is int or datetime) and adjust `_candles` to match — copy the construction style from an existing test such as `backend/tests/test_backtest.py`. Same for `BacktestEngine(...)` minimal kwargs and the no-op strategy base (`Strategy.on_bar` signature): mirror the simplest existing engine test.
+Note for the implementer: check `Candle`'s actual constructor in `chartkar/core/models.py` first (field names/required fields, e.g. whether `time` is int or datetime) and adjust `_candles` to match — copy the construction style from an existing test such as `backend/tests/test_backtest.py`. Same for `BacktestEngine(...)` minimal kwargs and the no-op strategy base (`Strategy.on_bar` signature): mirror the simplest existing engine test.
 
 - [ ] **Step 2: Run test to verify it fails**
 
@@ -125,7 +125,7 @@ Expected: new tests PASS; `test_backtest.py` still green (no behavior change wit
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/engine/backtest.py backend/tests/test_backtest_progress.py
+git add backend/chartkar/engine/backtest.py backend/tests/test_backtest_progress.py
 git commit -m "feat(engine): optional on_progress callback in BacktestEngine.run"
 ```
 
@@ -134,7 +134,7 @@ git commit -m "feat(engine): optional on_progress callback in BacktestEngine.run
 ### Task 2: Active-backfill registry in `candle_cache`
 
 **Files:**
-- Modify: `backend/auto_trader/core/candle_cache.py` (module level + `window()`, lines ~374–424)
+- Modify: `backend/chartkar/core/candle_cache.py` (module level + `window()`, lines ~374–424)
 - Test: `backend/tests/test_candle_cache.py` (append)
 
 **Interfaces:**
@@ -148,12 +148,12 @@ Append to `backend/tests/test_candle_cache.py` (reuse its existing fixtures/help
 
 ```python
 def test_active_backfills_empty_when_idle(tmp_path):
-    from auto_trader.core import candle_cache as cc
+    from chartkar.core import candle_cache as cc
     assert cc.active_backfills() == []
 
 
 def test_window_multi_chunk_publishes_and_clears_progress(tmp_path):
-    from auto_trader.core import candle_cache as cc
+    from chartkar.core import candle_cache as cc
 
     cache = _make_cache(tmp_path)  # use this file's existing constructor helper
     seen: list[list[dict]] = []
@@ -177,7 +177,7 @@ def test_window_multi_chunk_publishes_and_clears_progress(tmp_path):
 
 
 def test_window_failed_fetch_clears_progress(tmp_path):
-    from auto_trader.core import candle_cache as cc
+    from chartkar.core import candle_cache as cc
 
     cache = _make_cache(tmp_path)
 
@@ -193,7 +193,7 @@ def test_window_failed_fetch_clears_progress(tmp_path):
 
 
 def test_active_backfills_drops_stale_entries(tmp_path):
-    from auto_trader.core import candle_cache as cc
+    from chartkar.core import candle_cache as cc
     cc._ACTIVE_BACKFILLS["stale-key"] = {
         "label": "x", "done_chunks": 1, "total_chunks": 5, "bars": 10,
         "elapsed_s": 1.0, "eta_s": 4.0, "at": "", "updated_at": 100.0,
@@ -263,7 +263,7 @@ Expected: all PASS (existing window tests unaffected — single-chunk walks neve
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/candle_cache.py backend/tests/test_candle_cache.py
+git add backend/chartkar/core/candle_cache.py backend/tests/test_candle_cache.py
 git commit -m "feat(cache): publish in-flight multi-chunk backfill progress"
 ```
 
@@ -272,8 +272,8 @@ git commit -m "feat(cache): publish in-flight multi-chunk backfill progress"
 ### Task 3: `GET /api/candle-cache/backfill/active` endpoint
 
 **Files:**
-- Modify: `backend/auto_trader/api/schemas.py` (near `CandleCacheStatsDTO`, line ~33)
-- Modify: `backend/auto_trader/api/routers/charts.py` (near the stats routes, line ~92)
+- Modify: `backend/chartkar/api/schemas.py` (near `CandleCacheStatsDTO`, line ~33)
+- Modify: `backend/chartkar/api/routers/charts.py` (near the stats routes, line ~92)
 - Test: `backend/tests/test_api_backfill_progress.py` (create)
 
 **Interfaces:**
@@ -292,8 +292,8 @@ from __future__ import annotations
 
 import asyncio
 
-from auto_trader.api.routers import charts
-from auto_trader.core import candle_cache as cc
+from chartkar.api.routers import charts
+from chartkar.core import candle_cache as cc
 
 
 def test_active_backfills_endpoint_maps_registry_entries():
@@ -338,7 +338,7 @@ class BackfillProgressDTO(BaseModel):
     at: str
 ```
 
-`charts.py` (import `BackfillProgressDTO` alongside the existing DTO imports; the module already imports `CANDLE_CACHE` — add `from auto_trader.core.candle_cache import active_backfills` or call via the module to match existing import style):
+`charts.py` (import `BackfillProgressDTO` alongside the existing DTO imports; the module already imports `CANDLE_CACHE` — add `from chartkar.core.candle_cache import active_backfills` or call via the module to match existing import style):
 
 ```python
 @router.get("/api/candle-cache/backfill/active", response_model=list[BackfillProgressDTO])
@@ -364,7 +364,7 @@ Expected: PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/schemas.py backend/auto_trader/api/routers/charts.py backend/tests/test_api_backfill_progress.py
+git add backend/chartkar/api/schemas.py backend/chartkar/api/routers/charts.py backend/tests/test_api_backfill_progress.py
 git commit -m "feat(api): expose active candle-cache backfills for progress UI"
 ```
 
@@ -373,11 +373,11 @@ git commit -m "feat(api): expose active candle-cache backfills for progress UI"
 ### Task 4: Simulation progress registry (`core/progress.py`)
 
 **Files:**
-- Create: `backend/auto_trader/core/progress.py`
+- Create: `backend/chartkar/core/progress.py`
 - Test: `backend/tests/test_progress_registry.py` (create)
 
 **Interfaces:**
-- Produces (all module functions in `auto_trader.core.progress`):
+- Produces (all module functions in `chartkar.core.progress`):
   - `set_progress(progress_id: str, *, stage: str, done: int = 0, total: int = 0, now: float | None = None) -> None` — upsert; also refreshes `updated_at`.
   - `update_progress(progress_id: str, done: int, total: int, now: float | None = None) -> None` — update counts only, keep current stage; no-op if the id is unknown.
   - `get_progress(progress_id: str, now: float | None = None) -> dict | None` — `{"stage": str, "done": int, "total": int}` or `None` when unknown/stale (>60 s).
@@ -390,7 +390,7 @@ git commit -m "feat(api): expose active candle-cache backfills for progress UI"
 
 from __future__ import annotations
 
-from auto_trader.core import progress as pr
+from chartkar.core import progress as pr
 
 
 def test_set_get_clear_roundtrip():
@@ -420,7 +420,7 @@ def test_stale_entries_read_as_none():
 - [ ] **Step 2: Run tests to verify they fail**
 
 Run: `cd backend && python -m pytest tests/test_progress_registry.py -v`
-Expected: FAIL with `ModuleNotFoundError: No module named 'auto_trader.core.progress'`
+Expected: FAIL with `ModuleNotFoundError: No module named 'chartkar.core.progress'`
 
 - [ ] **Step 3: Implement**
 
@@ -481,7 +481,7 @@ Expected: PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/progress.py backend/tests/test_progress_registry.py
+git add backend/chartkar/core/progress.py backend/tests/test_progress_registry.py
 git commit -m "feat(core): in-memory progress registry for single backtest runs"
 ```
 
@@ -490,9 +490,9 @@ git commit -m "feat(core): in-memory progress registry for single backtest runs"
 ### Task 5: Wire progress into `POST /api/backtest` + progress endpoint
 
 **Files:**
-- Modify: `backend/auto_trader/api/schemas.py` (`BacktestRequest`, line ~276; `ExprBacktestRequest`, line ~695)
-- Modify: `backend/auto_trader/api/sweep_apply.py` (`run_coded_sync`, line ~192)
-- Modify: `backend/auto_trader/api/routers/backtest.py` (`_run_coded` line ~84, `backtest` handler line ~143, cost-sensitivity loop line ~229, new GET route)
+- Modify: `backend/chartkar/api/schemas.py` (`BacktestRequest`, line ~276; `ExprBacktestRequest`, line ~695)
+- Modify: `backend/chartkar/api/sweep_apply.py` (`run_coded_sync`, line ~192)
+- Modify: `backend/chartkar/api/routers/backtest.py` (`_run_coded` line ~84, `backtest` handler line ~143, cost-sensitivity loop line ~229, new GET route)
 - Test: `backend/tests/test_api_backtest_progress.py` (create)
 
 **Interfaces:**
@@ -521,8 +521,8 @@ import asyncio
 import pytest
 from fastapi import HTTPException
 
-from auto_trader.api.routers import backtest as bt
-from auto_trader.core import progress as pr
+from chartkar.api.routers import backtest as bt
+from chartkar.core import progress as pr
 
 
 def test_progress_route_reads_registry_and_404s_when_absent():
@@ -612,7 +612,7 @@ async def _run_coded(
 (`import asyncio` if the module doesn't already.) In the `backtest` handler, around the main `_run_coded` call (line ~167):
 
 ```python
-    from auto_trader.core import progress as pr  # top-of-file import, matching style
+    from chartkar.core import progress as pr  # top-of-file import, matching style
 
     on_progress = None
     if req.progressId:
@@ -657,7 +657,7 @@ Expected: all PASS (to_thread + default-None kwargs are behavior-preserving).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/schemas.py backend/auto_trader/api/sweep_apply.py backend/auto_trader/api/routers/backtest.py backend/tests/test_api_backtest_progress.py
+git add backend/chartkar/api/schemas.py backend/chartkar/api/sweep_apply.py backend/chartkar/api/routers/backtest.py backend/tests/test_api_backtest_progress.py
 git commit -m "feat(api): simulate-phase progress reporting on POST /api/backtest"
 ```
 
@@ -666,7 +666,7 @@ git commit -m "feat(api): simulate-phase progress reporting on POST /api/backtes
 ### Task 6: Wire progress into `POST /api/expr/backtest`
 
 **Files:**
-- Modify: `backend/auto_trader/api/routers/expr.py` (handler line ~216, `engine.run` line ~282)
+- Modify: `backend/chartkar/api/routers/expr.py` (handler line ~216, `engine.run` line ~282)
 - Test: `backend/tests/test_api_expr.py` (append)
 
 **Interfaces:**
@@ -679,7 +679,7 @@ Append to `test_api_expr.py`, reusing its existing minimal `ExprBacktestRequest`
 
 ```python
 def test_expr_backtest_with_progress_id_updates_then_clears(monkeypatch):
-    from auto_trader.core import progress as pr
+    from chartkar.core import progress as pr
 
     req = _minimal_expr_request()          # reuse this file's existing helper/pattern
     req = req.model_copy(update={"progressId": "expr-prog"})
@@ -706,7 +706,7 @@ Expected: FAIL — no registry updates (`snapshots` empty), since the handler ig
 In `expr.py`'s `expr_backtest`, replace `result = engine.run(candles)` (line ~282):
 
 ```python
-    from auto_trader.core import progress as pr  # top-of-file import
+    from chartkar.core import progress as pr  # top-of-file import
 
     on_progress = None
     if req.progressId:
@@ -732,7 +732,7 @@ Expected: all PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/routers/expr.py backend/tests/test_api_expr.py
+git add backend/chartkar/api/routers/expr.py backend/tests/test_api_expr.py
 git commit -m "feat(api): simulate-phase progress on POST /api/expr/backtest"
 ```
 

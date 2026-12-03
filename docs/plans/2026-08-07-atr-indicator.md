@@ -515,13 +515,13 @@ git commit -m "feat(expr): ATR pane instances in the editor's instance list + wa
 ### Task 5: Backend smoothing port + parity golden
 
 **Files:**
-- Modify: `backend/auto_trader/indicators/core.py`
+- Modify: `backend/chartkar/indicators/core.py`
 - Modify: `frontend/src/lib/indicatorParityGolden.test.ts`
 - Modify: `backend/tests/test_indicator_parity.py`
 - Regenerate: `backend/tests/fixtures/indicator_golden.json`
 
 **Interfaces:**
-- Produces (from `auto_trader.indicators.core`, used by Task 6):
+- Produces (from `chartkar.indicators.core`, used by Task 6):
   - `true_range_series(candles: Sequence[Candle]) -> list[float]`
   - `smooth_series(values: Sequence[float | None], type_: str, length: int, vol: Sequence[float] | None = None) -> list[float | None]`
   - `atr_smoothed_series(candles: Sequence[Candle], length: int, smoothing: str) -> list[float | None]` — `"rma"`/unknown delegates to `atr_series` unchanged.
@@ -568,7 +568,7 @@ def test_atr(golden):
 Run: `cd backend && uv run pytest tests/test_indicator_parity.py -q`
 Expected: FAIL — `atr_smoothed_series` does not exist.
 
-- [ ] **Step 4: Implement in `backend/auto_trader/indicators/core.py`**
+- [ ] **Step 4: Implement in `backend/chartkar/indicators/core.py`**
 
 Extract the TR loop from `atr_series` (identical operations — `atr_series` then calls it), and port `smoothing.ts` op-for-op:
 
@@ -672,7 +672,7 @@ Expected: PASS (including the untouched `ATR_14` row — proof the refactor didn
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/indicators/core.py backend/tests/test_indicator_parity.py backend/tests/fixtures/indicator_golden.json frontend/src/lib/indicatorParityGolden.test.ts
+git add backend/chartkar/indicators/core.py backend/tests/test_indicator_parity.py backend/tests/fixtures/indicator_golden.json frontend/src/lib/indicatorParityGolden.test.ts
 git commit -m "feat(indicators): backend smoothing-aware ATR, parity-locked to the TS"
 ```
 
@@ -681,8 +681,8 @@ git commit -m "feat(indicators): backend smoothing-aware ATR, parity-locked to t
 ### Task 6: Backend ATR series-indicator registration
 
 **Files:**
-- Create: `backend/auto_trader/indicators/atr.py`
-- Modify: `backend/auto_trader/indicators/registry.py`
+- Create: `backend/chartkar/indicators/atr.py`
+- Modify: `backend/chartkar/indicators/registry.py`
 - Test: `backend/tests/test_atr_indicator.py`
 
 **Interfaces:**
@@ -692,11 +692,11 @@ git commit -m "feat(indicators): backend smoothing-aware ATR, parity-locked to t
 - [ ] **Step 1: Write the failing tests** (`backend/tests/test_atr_indicator.py`)
 
 ```python
-from auto_trader.indicators.atr import (
+from chartkar.indicators.atr import (
     AtrConfig, atr_outputs, atr_warmup, parse_atr_config, atr_pane_series,
 )
-from auto_trader.indicators.core import atr_series, atr_smoothed_series
-from auto_trader.indicators.registry import SERIES_INDICATORS, resolve_instances
+from chartkar.indicators.core import atr_series, atr_smoothed_series
+from chartkar.indicators.registry import SERIES_INDICATORS, resolve_instances
 from tests.test_indicator_parity import golden, golden_raw  # candles fixture reuse
 
 
@@ -743,9 +743,9 @@ def test_registered_and_resolvable():
 - [ ] **Step 2: Run to verify failure**
 
 Run: `cd backend && uv run pytest tests/test_atr_indicator.py -q`
-Expected: FAIL — `auto_trader.indicators.atr` does not exist.
+Expected: FAIL — `chartkar.indicators.atr` does not exist.
 
-- [ ] **Step 3: Create `backend/auto_trader/indicators/atr.py`**
+- [ ] **Step 3: Create `backend/chartkar/indicators/atr.py`**
 
 ```python
 """ATR pane instances (`ATR#id.<length>`). Mirrors the frontend pane:
@@ -758,8 +758,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.core import atr_series, atr_smoothed_series
+from chartkar.core.models import Candle
+from chartkar.indicators.core import atr_series, atr_smoothed_series
 
 SMOOTHINGS = ("rma", "sma", "ema", "wma")
 
@@ -809,10 +809,10 @@ def atr_warmup(cfg: AtrConfig, output: str) -> int:
     return cfg.length if output == str(cfg.length) else 0
 ```
 
-- [ ] **Step 4: Register** in `backend/auto_trader/indicators/registry.py`
+- [ ] **Step 4: Register** in `backend/chartkar/indicators/registry.py`
 
 ```python
-from auto_trader.indicators import atr as _atr
+from chartkar.indicators import atr as _atr
 ```
 
 and in `SERIES_INDICATORS`:
@@ -835,7 +835,7 @@ Expected: PASS.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/indicators/atr.py backend/auto_trader/indicators/registry.py backend/tests/test_atr_indicator.py
+git add backend/chartkar/indicators/atr.py backend/chartkar/indicators/registry.py backend/tests/test_atr_indicator.py
 git commit -m "feat(expr): ATR pane instance refs — registry entry + config parsing"
 ```
 

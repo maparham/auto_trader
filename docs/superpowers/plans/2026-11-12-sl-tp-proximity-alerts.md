@@ -41,7 +41,7 @@
 ### Task 1: Position-alert kind (pure logic)
 
 **Files:**
-- Create: `backend/auto_trader/core/position_alert_kind.py`
+- Create: `backend/chartkar/core/position_alert_kind.py`
 - Test: `backend/tests/test_position_alert_kind.py`
 
 **Interfaces:**
@@ -82,9 +82,9 @@ Write these as real pytest functions with the exact values above.
 ### Task 2: Engine seams and trailing-stop flag
 
 **Files:**
-- Modify: `backend/auto_trader/core/alert_engine.py` (`feeds_needed`, `on_tick`, `start` row filter)
-- Modify: `backend/auto_trader/core/models.py` (`Position.trailing_stop: bool = False`)
-- Modify: `backend/auto_trader/brokers/capital.py`, `backend/auto_trader/brokers/ig.py` (fill `trailing_stop` from the positions payload: Capital `position.trailingStop`; IG a non-null `trailingStopDistance`), `backend/auto_trader/api/schemas.py` (`PositionDTO.trailing_stop: bool = False`) and its mapping in `api/routers/trading.py`.
+- Modify: `backend/chartkar/core/alert_engine.py` (`feeds_needed`, `on_tick`, `start` row filter)
+- Modify: `backend/chartkar/core/models.py` (`Position.trailing_stop: bool = False`)
+- Modify: `backend/chartkar/brokers/capital.py`, `backend/chartkar/brokers/ig.py` (fill `trailing_stop` from the positions payload: Capital `position.trailingStop`; IG a non-null `trailingStopDistance`), `backend/chartkar/api/schemas.py` (`PositionDTO.trailing_stop: bool = False`) and its mapping in `api/routers/trading.py`.
 - Test: `backend/tests/test_alert_engine_feeds.py` (append), `backend/tests/test_position_trailing.py`
 
 **Interfaces:**
@@ -103,8 +103,8 @@ Write these as real pytest functions with the exact values above.
 ### Task 3: POSITION_WATCH evaluator
 
 **Files:**
-- Create: `backend/auto_trader/core/position_watch.py`
-- Modify: `backend/auto_trader/api/app.py` (configure + start/stop beside `ACCOUNT_MONITOR`)
+- Create: `backend/chartkar/core/position_watch.py`
+- Modify: `backend/chartkar/api/app.py` (configure + start/stop beside `ACCOUNT_MONITOR`)
 - Test: `backend/tests/test_position_watch.py`
 
 **Interfaces:**
@@ -129,7 +129,7 @@ Write these as real pytest functions with the exact values above.
 ### Task 4: `/api/alerts` support
 
 **Files:**
-- Modify: `backend/auto_trader/api/routers/alerts.py`
+- Modify: `backend/chartkar/api/routers/alerts.py`
 - Test: `backend/tests/test_position_alerts_api.py`
 
 **Interfaces:**
@@ -145,7 +145,7 @@ Write these as real pytest functions with the exact values above.
 ### Task 5: Telegram message, Remove button and confirm
 
 **Files:**
-- Modify: `backend/auto_trader/core/telegram_notify.py`, `backend/auto_trader/api/alert_hooks.py`, `backend/auto_trader/api/auth.py`
+- Modify: `backend/chartkar/core/telegram_notify.py`, `backend/chartkar/api/alert_hooks.py`, `backend/chartkar/api/auth.py`
 - Test: `backend/tests/test_telegram_position_remove.py`
 
 **Interfaces:**
@@ -166,7 +166,7 @@ Write these as real pytest functions with the exact values above.
 ### Task 6: Push payload
 
 **Files:**
-- Modify: `backend/auto_trader/core/push_notify.py` (pass `account`, `side`), `frontend/public/alert-sw.js` (a `position` branch: title `epic`, body `headline`; click behaviour unchanged)
+- Modify: `backend/chartkar/core/push_notify.py` (pass `account`, `side`), `frontend/public/alert-sw.js` (a `position` branch: title `epic`, body `headline`; click behaviour unchanged)
 - Test: `backend/tests/test_push_notify.py` (append `test_position_payload_carries_headline`)
 
 - [ ] **Step 1: Test** → **Step 2: FAIL** → **Step 3: Implement** → **Step 4: PASS** → **Step 5: Commit** `feat(alerts): push for position alerts`

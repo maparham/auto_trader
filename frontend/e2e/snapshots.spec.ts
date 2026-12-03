@@ -123,7 +123,7 @@ test("snapshot: save, restore into new tab with state + marker + range", async (
   // pendingRange is consumed once ChartCore positions the window on it. ---
   await page.waitForFunction(() => {
     const metaKey = Object.keys(localStorage).find((k) =>
-      /^auto-trader\.tab\.[^.]+\.snapshotMeta$/.test(k),
+      /^chartkar\.tab\.[^.]+\.snapshotMeta$/.test(k),
     );
     if (!metaKey) return false;
     const meta = JSON.parse(localStorage.getItem(metaKey)!);
@@ -151,7 +151,7 @@ test("snapshot: save, restore into new tab with state + marker + range", async (
   await expect(page.locator(".tmpl-menu button", { hasText: "Template" })).toBeVisible();
   await expect(page.locator(".toolbar button.sym")).toBeEnabled();
   await page.waitForFunction(
-    () => !Object.keys(localStorage).some((k) => /^auto-trader\.tab\.[^.]+\.snapshotMeta$/.test(k)),
+    () => !Object.keys(localStorage).some((k) => /^chartkar\.tab\.[^.]+\.snapshotMeta$/.test(k)),
   );
 
   // --- 9. Controls also behave on the original (never-snapshot) tab. ---

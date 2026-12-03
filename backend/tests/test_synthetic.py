@@ -2,8 +2,8 @@ from datetime import datetime, timezone
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.core.synthetic import SyntheticError, combine, symbols, parse
+from chartkar.core.models import Candle
+from chartkar.core.synthetic import SyntheticError, combine, symbols, parse
 
 
 def _c(ts: int, o: float, h: float, l: float, cl: float) -> Candle:

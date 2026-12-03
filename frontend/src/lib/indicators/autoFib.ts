@@ -9,7 +9,7 @@
 // bars [0..i] alone. Per-bar outputs are the rule operands: high, low, dir and
 // one price per enabled level (autoFibOutputs).
 //
-// Ported operation-for-operation to backend/auto_trader/indicators/auto_fib.py;
+// Ported operation-for-operation to backend/chartkar/indicators/auto_fib.py;
 // keep the arithmetic order identical (see core.py's parity contract).
 import type { Indicator, IndicatorDrawParams, IndicatorTemplate, KLineData } from "klinecharts";
 import { fibLevelSegments, type FibConfig } from "../fibConfig";

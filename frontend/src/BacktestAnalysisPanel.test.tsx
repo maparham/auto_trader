@@ -321,7 +321,7 @@ describe("BacktestAnalysisPanel", () => {
 
     it("ignores unknown slugs in the stored array; unlisted sections stay expanded", () => {
       localStorage.setItem(
-        "auto-trader.backtestAnalysisCollapsed",
+        "chartkar.backtestAnalysisCollapsed",
         JSON.stringify(["bogus-slug", "exit-reasons"]),
       );
       render(<BacktestAnalysisPanel analysis={analysis} />);

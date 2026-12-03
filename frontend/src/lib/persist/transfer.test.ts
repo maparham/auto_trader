@@ -59,7 +59,7 @@ describe("exportLayout", () => {
   it("captures the workspace body and every cell scope's content", () => {
     seedLayout("L1", "Alpha");
     const data = exportLayout("L1")!;
-    expect(data.format).toBe("auto-trader.layout");
+    expect(data.format).toBe("chartkar.layout");
     expect(data.version).toBe(1);
     expect(data.name).toBe("Alpha");
     expect(data.workspace.tabs).toHaveLength(1);

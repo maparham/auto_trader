@@ -1,7 +1,7 @@
 import pytest
 
-from auto_trader.strategy.expr.errors import BAD_CROSS_MSG, ExprError
-from auto_trader.strategy.expr.lexer import tokenize
+from chartkar.strategy.expr.errors import BAD_CROSS_MSG, ExprError
+from chartkar.strategy.expr.lexer import tokenize
 
 
 def _types(src):

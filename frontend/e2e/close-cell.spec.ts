@@ -16,10 +16,10 @@ test("close button removes a cell and downgrades the layout", async ({ page }) =
 
   // Active tab state (cell ids + layout kind) from persisted storage. No named
   // layout is active here, so the app runs on the broker-scoped SCRATCH workspace
-  // (`auto-trader.b.<broker>.scratch`) that seedSingleChartDefault seeds.
+  // (`chartkar.b.<broker>.scratch`) that seedSingleChartDefault seeds.
   const tabState = () =>
     page.evaluate(() => {
-      const k = Object.keys(localStorage).find((key) => /^auto-trader\.b\.[^.]+\.scratch$/.test(key));
+      const k = Object.keys(localStorage).find((key) => /^chartkar\.b\.[^.]+\.scratch$/.test(key));
       const ws = k ? JSON.parse(localStorage.getItem(k) || "null") : null;
       const tabs = ws?.tabs ?? [];
       const active = ws?.activeTabId || tabs[0]?.id || "";

@@ -1,3 +1,4 @@
+import './lib/legacyStorageKeys.ts'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ClerkProvider, SignedIn, SignedOut } from '@clerk/clerk-react'

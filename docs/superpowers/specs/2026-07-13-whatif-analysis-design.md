@@ -20,15 +20,15 @@ trades flip, and what each rule or level costs, trade by trade.
 
 The strategy-analysis feature this extends is live. Key facts:
 
-- Engine: `backend/auto_trader/engine/backtest.py`. `Trade` (in
-  `backend/auto_trader/core/models.py`) already carries `mae`, `mfe`, `mae_r`,
+- Engine: `backend/chartkar/engine/backtest.py`. `Trade` (in
+  `backend/chartkar/core/models.py`) already carries `mae`, `mfe`, `mae_r`,
   `mfe_r` (R-multiples vs `stop_initial`) and `context: dict | None`.
-- Post-run enrichment pattern to copy: `backend/auto_trader/engine/context_features.py`
+- Post-run enrichment pattern to copy: `backend/chartkar/engine/context_features.py`
   (`enrich_trades(trades, candles)` mutates a dict field on `Trade`).
-- Aggregates pattern to copy: `backend/auto_trader/engine/analysis.py`
+- Aggregates pattern to copy: `backend/chartkar/engine/analysis.py`
   (`compute_analysis(trade_dicts)` is pure over TradeDTO-shaped dicts so the
   same code serves the live response and run-store recompute).
-- API wiring: `backend/auto_trader/api/routers/backtest.py` calls enrichment,
+- API wiring: `backend/chartkar/api/routers/backtest.py` calls enrichment,
   builds `TradeDTO`s (`api/schemas.py`), computes `analysis`, persists runs via
   `RUN_STORE` (`core/run_store.py`; stores trades_json, NOT candles).
   `GET /api/backtest/runs/{id}` recomputes analysis from stored trade dicts.
@@ -83,7 +83,7 @@ change**, per-trade what-if data rides inside `trades_json`, and
 Sweep child runs skip all of this (they already skip enrichment/persistence;
 keep it that way for cost).
 
-### New module: `backend/auto_trader/engine/whatif.py`
+### New module: `backend/chartkar/engine/whatif.py`
 
 Two layers:
 

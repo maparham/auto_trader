@@ -332,10 +332,10 @@ hardcoded.
 
 **Backend**
 
-- `backend/auto_trader/indicators/trendlines.py` — `parse_trendlines_config`,
+- `backend/chartkar/indicators/trendlines.py` — `parse_trendlines_config`,
   `trendlines_outputs`, `trendlines_series`, `trendlines_warmup`, ported
   operation-for-operation per `core.py`.
-- `backend/auto_trader/indicators/registry.py` — one `IndicatorSeriesSpec`
+- `backend/chartkar/indicators/registry.py` — one `IndicatorSeriesSpec`
   entry.
 
 ## Testing

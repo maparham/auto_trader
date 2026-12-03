@@ -12,7 +12,7 @@ as an empty gap. The pinned daily line then comes out straight.
 It is display-only. The candle list is never changed, so indicators, rules,
 backtests and alerts compute exactly as before.
 
-Proven by the spike on `spike/gap-slots` (worktree `../auto_trader-gaps`):
+Proven by the spike on `spike/gap-slots` (worktree `../chartkar-gaps`):
 `docs/superpowers/spike/` there holds the klinecharts diff and screenshots.
 
 ## Goals

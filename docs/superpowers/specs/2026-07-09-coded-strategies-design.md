@@ -50,7 +50,7 @@ component in this design, not a line item.
 
 ## Components
 
-### A. Python indicator layer — `backend/auto_trader/indicators/`
+### A. Python indicator layer — `backend/chartkar/indicators/`
 
 Ports the indicator formulas from the frontend
 (`frontend/src/lib/customIndicators.ts`, `indicators.ts`, `atr.ts`, `mtf.ts`)

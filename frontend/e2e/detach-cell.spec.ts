@@ -32,12 +32,12 @@ test("detach handle moves the cell into a new in-app tab with its drawings", asy
     page.locator(".chart-cell").nth(i).locator("canvas").first();
 
   // No named layout is active in these specs (fresh scratch workspace, per-broker
-  // namespaced key `auto-trader.b.<broker>.scratch`) — read the current tab's cells
+  // namespaced key `chartkar.b.<broker>.scratch`) — read the current tab's cells
   // from there rather than the legacy (now-pruned) `activeLayoutId`/`layout.<id>`
   // keys split-layout.spec.ts's older helper reads.
   const readActiveScratchTab = () =>
     page.evaluate(() => {
-      const k = Object.keys(localStorage).find((key) => /^auto-trader\.b\.[^.]+\.scratch$/.test(key));
+      const k = Object.keys(localStorage).find((key) => /^chartkar\.b\.[^.]+\.scratch$/.test(key));
       const ws = k ? JSON.parse(localStorage.getItem(k) || "null") : null;
       const tabs = ws?.tabs ?? [];
       const active = ws?.activeTabId || tabs[0]?.id || "";
@@ -80,7 +80,7 @@ test("detach handle moves the cell into a new in-app tab with its drawings", asy
   // one drawing key remains, the one under the new tab's primary scope.
   const dstCount = await page.evaluate(() => {
     const tabsRaw = Object.keys(localStorage).filter((k) =>
-      /^auto-trader\.tab\..+\.drawings\./.test(k));
+      /^chartkar\.tab\..+\.drawings\./.test(k));
     return tabsRaw.length;
   });
   expect(dstCount).toBe(1); // the moved copy only — source scope purged
@@ -171,7 +171,7 @@ test("detaching the primary cell keeps the survivors' scope intact", async ({ pa
   const drawingKeys = () =>
     page.evaluate(
       () =>
-        Object.keys(localStorage).filter((k) => /^auto-trader\.tab\..+\.drawings\./.test(k))
+        Object.keys(localStorage).filter((k) => /^chartkar\.tab\..+\.drawings\./.test(k))
           .length,
     );
   await expect.poll(drawingKeys).toBe(1);

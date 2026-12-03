@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle, Side, Signal
-from auto_trader.engine.backtest import BacktestEngine
-from auto_trader.engine.scaling import ScalingConfig, SpacingSpec
-from auto_trader.strategy.base import Context, Strategy
+from chartkar.core.models import Candle, Side, Signal
+from chartkar.engine.backtest import BacktestEngine
+from chartkar.engine.scaling import ScalingConfig, SpacingSpec
+from chartkar.strategy.base import Context, Strategy
 
 
 def _c(t0, i, o, h, l, c):
@@ -81,7 +81,7 @@ class OpenTwo(Strategy):
 
 
 def test_stop_enforced_on_every_stacked_position():
-    from auto_trader.engine.risk import RiskConfig, StopSpec, TargetSpec
+    from chartkar.engine.risk import RiskConfig, StopSpec, TargetSpec
 
     t0 = datetime(2024, 1, 1, tzinfo=timezone.utc)
     # Signals on bars 0 and 1 fill at bar1 open=100 (stop 98) and bar2

@@ -4,7 +4,7 @@
 
 **Goal:** Add infix cross operators `a x> b` (crosses above) and `a x< b` (crosses below) to the rule DSL, equivalent to `crossAbove(a, b)` / `crossBelow(a, b)`, allowed once per comparison chain.
 
-**Architecture:** Both surface forms produce the identical `Cross` AST node, so lone-cross evaluation/warmup/closeness are untouched. The only semantic addition is a `Cross` appearing inside `Chain.parts` (at most one per row). The backend Python pipeline (`backend/auto_trader/strategy/expr/`) is the source of truth; the frontend TypeScript port (`frontend/src/lib/expr/parser.ts`) mirrors it token-for-token and both are pinned by the shared parity corpus `frontend/src/lib/expr/corpus.json`.
+**Architecture:** Both surface forms produce the identical `Cross` AST node, so lone-cross evaluation/warmup/closeness are untouched. The only semantic addition is a `Cross` appearing inside `Chain.parts` (at most one per row). The backend Python pipeline (`backend/chartkar/strategy/expr/`) is the source of truth; the frontend TypeScript port (`frontend/src/lib/expr/parser.ts`) mirrors it token-for-token and both are pinned by the shared parity corpus `frontend/src/lib/expr/corpus.json`.
 
 **Tech Stack:** Python 3.12 dataclass AST + pytest (repo venv: `.venv/bin/pytest`, run from `backend/`); TypeScript + vitest (`cd frontend && npm run test:unit`); CodeMirror 6 editor surfaces.
 
@@ -24,7 +24,7 @@
 ### Task 1: Backend lexer — `XGT`/`XLT` tokens
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/lexer.py:47-53` (the identifier branch)
+- Modify: `backend/chartkar/strategy/expr/lexer.py:47-53` (the identifier branch)
 - Test: `backend/tests/test_expr_lexer_cross.py` (create)
 
 **Interfaces:**
@@ -35,7 +35,7 @@
 Create `backend/tests/test_expr_lexer_cross.py`:
 
 ```python
-from auto_trader.strategy.expr.lexer import tokenize
+from chartkar.strategy.expr.lexer import tokenize
 
 
 def _types(src):
@@ -86,7 +86,7 @@ Expected: FAIL — `test_x_gt_lexes_as_single_token` gets `NAME`/`GT` where `XGT
 
 - [ ] **Step 3: Implement**
 
-In `backend/auto_trader/strategy/expr/lexer.py`, replace the identifier branch:
+In `backend/chartkar/strategy/expr/lexer.py`, replace the identifier branch:
 
 ```python
         if c.isalpha() or c == "_":
@@ -113,7 +113,7 @@ Expected: new file PASS; `test_expr_parser.py` still PASS (no existing expressio
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/lexer.py backend/tests/test_expr_lexer_cross.py
+git add backend/chartkar/strategy/expr/lexer.py backend/tests/test_expr_lexer_cross.py
 git commit -m "feat(expr): lex x> and x< as infix cross tokens"
 ```
 
@@ -122,8 +122,8 @@ git commit -m "feat(expr): lex x> and x< as infix cross tokens"
 ### Task 2: Backend parser + nodes — infix crosses in rows and count conditions
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/nodes.py:94-98` (`Chain`), append accessor at end
-- Modify: `backend/auto_trader/strategy/expr/parser.py` (`expect`, `parse_row`, `parse_condition`, `parse_primary`)
+- Modify: `backend/chartkar/strategy/expr/nodes.py:94-98` (`Chain`), append accessor at end
+- Modify: `backend/chartkar/strategy/expr/parser.py` (`expect`, `parse_row`, `parse_condition`, `parse_primary`)
 - Test: `backend/tests/test_expr_parser_infix_cross.py` (create)
 
 **Interfaces:**
@@ -141,9 +141,9 @@ Create `backend/tests/test_expr_parser_infix_cross.py`:
 ```python
 import pytest
 
-from auto_trader.strategy.expr import nodes as N
-from auto_trader.strategy.expr.errors import ExprError
-from auto_trader.strategy.expr.parser import parse
+from chartkar.strategy.expr import nodes as N
+from chartkar.strategy.expr.errors import ExprError
+from chartkar.strategy.expr.parser import parse
 
 
 def test_lone_infix_cross_above_is_bare_cross_node():
@@ -238,7 +238,7 @@ Expected: FAIL — `expected_operator` raised where crosses should parse; `part_
 
 - [ ] **Step 3: Implement nodes.py**
 
-In `backend/auto_trader/strategy/expr/nodes.py`, change `Chain`:
+In `backend/chartkar/strategy/expr/nodes.py`, change `Chain`:
 
 ```python
 @dataclass(frozen=True, slots=True)
@@ -262,7 +262,7 @@ def part_operands(part: "Compare | Cross") -> "tuple[Node, Node]":
 
 - [ ] **Step 4: Implement parser.py**
 
-Add near the top of `backend/auto_trader/strategy/expr/parser.py` (module level, after imports):
+Add near the top of `backend/chartkar/strategy/expr/parser.py` (module level, after imports):
 
 ```python
 _CMP_SYM = {"GT": ">", "LT": "<", "GE": ">=", "LE": "<="}
@@ -353,7 +353,7 @@ Expected: all PASS (existing corpus has no `x` expressions; `expected_operator` 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/nodes.py backend/auto_trader/strategy/expr/parser.py backend/tests/test_expr_parser_infix_cross.py
+git add backend/chartkar/strategy/expr/nodes.py backend/chartkar/strategy/expr/parser.py backend/tests/test_expr_parser_infix_cross.py
 git commit -m "feat(expr): parse infix cross operators x> / x< (one per row)"
 ```
 
@@ -362,9 +362,9 @@ git commit -m "feat(expr): parse infix cross operators x> / x< (one per row)"
 ### Task 3: Backend consumers — Cross parts inside Chain (validate, literals, evaluate)
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/validate.py:10-14` (Chain branch)
-- Modify: `backend/auto_trader/strategy/expr/literals.py` (Chain branch of `literals`, new `_collect_part_side`)
-- Modify: `backend/auto_trader/strategy/expr/evaluate.py:389-390` (Chain evaluate) and `:448-457` (`compile_row` Chain dedup)
+- Modify: `backend/chartkar/strategy/expr/validate.py:10-14` (Chain branch)
+- Modify: `backend/chartkar/strategy/expr/literals.py` (Chain branch of `literals`, new `_collect_part_side`)
+- Modify: `backend/chartkar/strategy/expr/evaluate.py:389-390` (Chain evaluate) and `:448-457` (`compile_row` Chain dedup)
 - Test: `backend/tests/test_expr_infix_cross_semantics.py` (create)
 
 **Interfaces:**
@@ -378,13 +378,13 @@ Create `backend/tests/test_expr_infix_cross_semantics.py`:
 ```python
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle
-from auto_trader.strategy.expr.closeness import Norm, row_closeness
-from auto_trader.strategy.expr.evaluate import compile_row
-from auto_trader.strategy.expr.literals import literals
-from auto_trader.strategy.expr.parser import parse
-from auto_trader.strategy.expr.validate import validate
-from auto_trader.strategy.expr.warmup import warmup_bars
+from chartkar.core.models import Candle
+from chartkar.strategy.expr.closeness import Norm, row_closeness
+from chartkar.strategy.expr.evaluate import compile_row
+from chartkar.strategy.expr.literals import literals
+from chartkar.strategy.expr.parser import parse
+from chartkar.strategy.expr.validate import validate
+from chartkar.strategy.expr.warmup import warmup_bars
 
 
 def _candles(closes, resolution_s=3600):
@@ -541,7 +541,7 @@ Expected: all PASS.
 - [ ] **Step 7: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/validate.py backend/auto_trader/strategy/expr/literals.py backend/auto_trader/strategy/expr/evaluate.py backend/tests/test_expr_infix_cross_semantics.py
+git add backend/chartkar/strategy/expr/validate.py backend/chartkar/strategy/expr/literals.py backend/chartkar/strategy/expr/evaluate.py backend/tests/test_expr_infix_cross_semantics.py
 git commit -m "feat(expr): evaluate, validate, and label Cross parts inside chains"
 ```
 

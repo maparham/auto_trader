@@ -27,7 +27,7 @@ installMemStorage();
 // Seeded BEFORE any of the modules under test are imported: the sweepTarget read
 // is deferred by exactly one microtask, so it lands during the first import
 // below and there is no later window in which to set this up.
-localStorage.setItem("auto-trader.sweepTarget", JSON.stringify("remote"));
+localStorage.setItem("chartkar.sweepTarget", JSON.stringify("remote"));
 
 describe("persist/core -> signals module-init order", () => {
   it("evaluates cleanly with persist/core imported FIRST, and seeds off storage", async () => {

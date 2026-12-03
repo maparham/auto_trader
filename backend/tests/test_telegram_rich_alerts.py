@@ -11,10 +11,10 @@ import httpx
 import pytest
 import respx
 
-from auto_trader.core.alert_engine import AlertEngine
-from auto_trader.core.alert_store import AlertStore
-from auto_trader.core.models import Candle
-from auto_trader.core.telegram_notify import TELEGRAM, AlertHooks
+from chartkar.core.alert_engine import AlertEngine
+from chartkar.core.alert_store import AlertStore
+from chartkar.core.models import Candle
+from chartkar.core.telegram_notify import TELEGRAM, AlertHooks
 
 TOKEN = "123:ABC-token"
 _T0 = datetime(2026, 9, 1, 12, 0, tzinfo=timezone.utc)
@@ -198,7 +198,7 @@ async def test_live_snapshot_preferred(monkeypatch, store):
         return b"LIVE-PNG"
 
     monkeypatch.setattr(
-        "auto_trader.core.chart_snapshot.render_live_chart", fake_live
+        "chartkar.core.chart_snapshot.render_live_chart", fake_live
     )
     png = await TELEGRAM._render_snapshot("u1", _payload())
     assert png == b"LIVE-PNG"
@@ -213,7 +213,7 @@ async def test_falls_back_to_matplotlib_when_live_none(monkeypatch, store):
         return None
 
     monkeypatch.setattr(
-        "auto_trader.core.chart_snapshot.render_live_chart", fake_live
+        "chartkar.core.chart_snapshot.render_live_chart", fake_live
     )
     png = await TELEGRAM._render_snapshot("u1", _payload())
     assert png is not None and png != b"LIVE-PNG"  # matplotlib image bytes
@@ -228,7 +228,7 @@ async def test_live_snapshot_used_without_hooks(monkeypatch, store):
         return b"LIVE-PNG"
 
     monkeypatch.setattr(
-        "auto_trader.core.chart_snapshot.render_live_chart", fake_live
+        "chartkar.core.chart_snapshot.render_live_chart", fake_live
     )
     png = await TELEGRAM._render_snapshot("u1", _payload())
     assert png == b"LIVE-PNG"
@@ -243,7 +243,7 @@ async def test_live_snapshot_raise_falls_back_to_matplotlib(monkeypatch, store):
         raise RuntimeError("boom")
 
     monkeypatch.setattr(
-        "auto_trader.core.chart_snapshot.render_live_chart", fake_live
+        "chartkar.core.chart_snapshot.render_live_chart", fake_live
     )
     png = await TELEGRAM._render_snapshot("u1", _payload())
     assert png is not None and png != b"LIVE-PNG"
@@ -414,7 +414,7 @@ def _multipart_field(request: httpx.Request, name: str) -> str:
 
 
 def test_headline_price_and_indicator_forms():
-    from auto_trader.core.telegram_notify import _headline
+    from chartkar.core.telegram_notify import _headline
 
     base = {"epic": "US100", "condition": "crossing_up", "level": 21400.0, "price": 21430.0}
     assert _headline(base, 1) == "US100 crossed up 21400.0"

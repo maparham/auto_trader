@@ -3,8 +3,8 @@ and best favorable price while open, raw and as R-multiples of the initial stop.
 
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle, Side, Signal
-from auto_trader.engine.backtest import BacktestEngine
+from chartkar.core.models import Candle, Side, Signal
+from chartkar.engine.backtest import BacktestEngine
 
 
 def _mk_candles(bars):

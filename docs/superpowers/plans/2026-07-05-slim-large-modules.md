@@ -124,7 +124,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Split the ten oversized modules in `auto_trader` into focused files with one responsibility each, changing zero behavior.
+**Goal:** Split the ten oversized modules in `chartkar` into focused files with one responsibility each, changing zero behavior.
 
 **Architecture:** Every split follows a seam that already exists (a registry loop, a per-indicator tab, a domain-grouped route list, two parallel broker classes). For heavily-imported `lib/` modules we keep the original file as a **barrel re-export** so no call site changes. For components we move in-file sub-components into their own files and let the parent import them. Backend routes become `APIRouter` modules; the two broker adapters get a shared session base so neither imports the other.
 
@@ -358,16 +358,16 @@ git commit -m "refactor(indicators): one file per indicator behind BASE_TEMPLATE
 **Rationale:** ~28 routes group cleanly by domain with near-zero cross-talk. The one coupling is the `_registry` module global (used 16×).
 
 **Files:**
-- Create: `backend/auto_trader/api/deps.py`
-- Create: `backend/auto_trader/api/schemas.py`
-- Create: `backend/auto_trader/api/routers/__init__.py`
-- Create: `backend/auto_trader/api/routers/markets.py`
-- Create: `backend/auto_trader/api/routers/trading.py`
-- Create: `backend/auto_trader/api/routers/state.py`
-- Create: `backend/auto_trader/api/routers/charts.py`
-- Create: `backend/auto_trader/api/routers/backtest.py`
-- Create: `backend/auto_trader/api/routers/stream.py`
-- Modify: `backend/auto_trader/api/app.py` (thin assembler)
+- Create: `backend/chartkar/api/deps.py`
+- Create: `backend/chartkar/api/schemas.py`
+- Create: `backend/chartkar/api/routers/__init__.py`
+- Create: `backend/chartkar/api/routers/markets.py`
+- Create: `backend/chartkar/api/routers/trading.py`
+- Create: `backend/chartkar/api/routers/state.py`
+- Create: `backend/chartkar/api/routers/charts.py`
+- Create: `backend/chartkar/api/routers/backtest.py`
+- Create: `backend/chartkar/api/routers/stream.py`
+- Modify: `backend/chartkar/api/app.py` (thin assembler)
 
 **Interfaces:**
 - Consumes: nothing.
@@ -432,7 +432,7 @@ Expected: same pass count as Task 0. The API tests hit real paths — if a route
 - [ ] **Step 12: Commit**
 
 ```bash
-git add backend/auto_trader/api/
+git add backend/chartkar/api/
 git commit -m "refactor(api): split monolithic app.py into domain routers + deps + schemas"
 ```
 
@@ -608,12 +608,12 @@ git commit -m "refactor(indicator-settings): extract MA/AVWAP panels; shell now 
 **Rationale:** `ig.py` imports 7 helpers from `capital.py` today. Extract neutral modules so neither broker depends on the other, and collapse near-verbatim auth into a base class. This is dedup, not just splitting — verify heavily against `test_capital.py`, `test_ig.py`, `test_capital_exec.py`.
 
 **Files:**
-- Create: `backend/auto_trader/brokers/_market_hours.py`
-- Create: `backend/auto_trader/brokers/_prices.py`
-- Create: `backend/auto_trader/brokers/_session.py`
-- Create: `backend/auto_trader/brokers/_ig_dealing.py`
-- Modify: `backend/auto_trader/brokers/capital.py`
-- Modify: `backend/auto_trader/brokers/ig.py`
+- Create: `backend/chartkar/brokers/_market_hours.py`
+- Create: `backend/chartkar/brokers/_prices.py`
+- Create: `backend/chartkar/brokers/_session.py`
+- Create: `backend/chartkar/brokers/_ig_dealing.py`
+- Modify: `backend/chartkar/brokers/capital.py`
+- Modify: `backend/chartkar/brokers/ig.py`
 
 **Interfaces:**
 - Consumes: existing `AsyncConfirmExecutionBroker` from `_dealing.py`.
@@ -640,7 +640,7 @@ Expected: PASS. (`capital_stream.py` imports from capital — confirm its import
 - [ ] **Step 5: Commit the neutral-helper extraction**
 
 ```bash
-git add backend/auto_trader/brokers/_market_hours.py backend/auto_trader/brokers/_prices.py backend/auto_trader/brokers/capital.py backend/auto_trader/brokers/ig.py
+git add backend/chartkar/brokers/_market_hours.py backend/chartkar/brokers/_prices.py backend/chartkar/brokers/capital.py backend/chartkar/brokers/ig.py
 git commit -m "refactor(brokers): move shared helpers to neutral modules; ig no longer imports capital"
 ```
 
@@ -674,7 +674,7 @@ Expected: PASS.
 - [ ] **Step 11: Commit the session base**
 
 ```bash
-git add backend/auto_trader/brokers/_session.py backend/auto_trader/brokers/capital.py backend/auto_trader/brokers/ig.py
+git add backend/chartkar/brokers/_session.py backend/chartkar/brokers/capital.py backend/chartkar/brokers/ig.py
 git commit -m "refactor(brokers): shared SessionAuthBroker base collapses duplicated auth"
 ```
 
@@ -688,7 +688,7 @@ Run: `cd backend && .venv/bin/pytest -q`
 Expected: same pass count as Task 0.
 
 ```bash
-git add backend/auto_trader/brokers/_ig_dealing.py backend/auto_trader/brokers/ig.py
+git add backend/chartkar/brokers/_ig_dealing.py backend/chartkar/brokers/ig.py
 git commit -m "refactor(brokers): extract IG marketable-limit dealing helpers"
 ```
 

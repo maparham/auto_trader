@@ -312,8 +312,8 @@ computes its operand list per instance).
 
 **Backend**
 
-- `auto_trader/indicators/trendlines.py`: rewrite in lockstep.
-- `auto_trader/indicators/registry.py`: unchanged entry (outputs already
+- `chartkar/indicators/trendlines.py`: rewrite in lockstep.
+- `chartkar/indicators/registry.py`: unchanged entry (outputs already
   config-driven).
 
 ## Testing

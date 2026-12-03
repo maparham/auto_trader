@@ -24,13 +24,13 @@
 
 ## Interface Cheat-Sheet (existing code you build on)
 
-- `auto_trader/core/pattern_shape.py`: `_zigzag_pivots(z: np.ndarray, rev_frac: float) -> list[tuple[float, float, int]]` — zigzag over any 1-D path; returns `(fractional_position, level, +1 high / -1 low)` for interior confirmed pivots; threshold is `rev_frac * (z.max() - z.min())`. Also `multires_distance(query_close, window_close) -> float` and `envelope_divergence_distance(query_close, window_close) -> float` (both take 1-D or (n,1) float arrays, z-normalize internally, raise nothing on normal input).
-- `auto_trader/core/pattern_series.py`: `PATTERN_SERIES.get(broker, epic, resolution, side) -> Series | None` (async); `Series` has `.ohlc` (n,4 centred float64), `.ts` (n int64 unix-seconds), `.offset` (float to add back to prices), `.bars`, `.oldest_ts`, `.newest_ts`; `PATTERN_SERIES.is_cached(...)`.
-- `auto_trader/api/routers/patterns.py`: `_search_mode(matcher, series, query, *, query_span, top_k, forward_bars) -> tuple[list[Match], int]` — one similarity pipeline run; `MATCHERS["shape"]` from `pattern_matchers`. `Match` has `.start`, `.length`, `.distance`, `.forward_len`.
-- `auto_trader/api/deps.py`: `resolve_broker(request, broker_id) -> str`, `current_user(request) -> str`.
-- `auto_trader/api/app.py` line ~218: routers registered in a tuple of modules — add the new module there.
-- `auto_trader/config.py`: settings has one `*_db_path` per store (e.g. `alerts_db_path: str = "alerts.db"`).
-- `auto_trader/core/alert_store.py`: the store idiom to copy — module docstring style, `_SCHEMA` string, fresh sqlite3 connection per op, async wrappers via `asyncio.to_thread`, JSON columns parsed at the read boundary.
+- `chartkar/core/pattern_shape.py`: `_zigzag_pivots(z: np.ndarray, rev_frac: float) -> list[tuple[float, float, int]]` — zigzag over any 1-D path; returns `(fractional_position, level, +1 high / -1 low)` for interior confirmed pivots; threshold is `rev_frac * (z.max() - z.min())`. Also `multires_distance(query_close, window_close) -> float` and `envelope_divergence_distance(query_close, window_close) -> float` (both take 1-D or (n,1) float arrays, z-normalize internally, raise nothing on normal input).
+- `chartkar/core/pattern_series.py`: `PATTERN_SERIES.get(broker, epic, resolution, side) -> Series | None` (async); `Series` has `.ohlc` (n,4 centred float64), `.ts` (n int64 unix-seconds), `.offset` (float to add back to prices), `.bars`, `.oldest_ts`, `.newest_ts`; `PATTERN_SERIES.is_cached(...)`.
+- `chartkar/api/routers/patterns.py`: `_search_mode(matcher, series, query, *, query_span, top_k, forward_bars) -> tuple[list[Match], int]` — one similarity pipeline run; `MATCHERS["shape"]` from `pattern_matchers`. `Match` has `.start`, `.length`, `.distance`, `.forward_len`.
+- `chartkar/api/deps.py`: `resolve_broker(request, broker_id) -> str`, `current_user(request) -> str`.
+- `chartkar/api/app.py` line ~218: routers registered in a tuple of modules — add the new module there.
+- `chartkar/config.py`: settings has one `*_db_path` per store (e.g. `alerts_db_path: str = "alerts.db"`).
+- `chartkar/core/alert_store.py`: the store idiom to copy — module docstring style, `_SCHEMA` string, fresh sqlite3 connection per op, async wrappers via `asyncio.to_thread`, JSON columns parsed at the read boundary.
 - Frontend `lib/patternPanelStore.ts`: module-level store, `subscribePatternPanel`, `getPatternPanelState`, `setPatternSeriesProvider(fn)` (returns unregister), `runPatternSearch(args)`, `dismissPatternPanel()`, `resetPatternPanel()` (test hook). `MatchSource = {cellId, tabId?, epic, resolution, label}`-shaped (see `lib/patternSearch.ts`).
 - Frontend `lib/patternTargets.ts`: `getPatternTarget(cellId)`, `listPatternTargets()` (targets have `.epic`, `.resolution`, `.cellId`, `.showMatch(m)`, `.clearMatchBands()`, `.clearSelectionBand()`), `setPendingPatternJump(cellId, m)`, `takePendingPatternJump(cellId)`.
 - Frontend `Toolbar.tsx` ~810–830: the Patterns button currently sets `controller.patternRangeMode.set("search"); controller.patternRangeArmed.set(...)`. `controller` is the active chart's controller with signal objects (`.value`, `.set(v)`, `.subscribe(cb)`), plus `patternSearchAvailable`.
@@ -40,7 +40,7 @@
 ### Task 1: k×ATR pivot pass (`pattern_presets.py` is born)
 
 **Files:**
-- Create: `backend/auto_trader/core/pattern_presets.py`
+- Create: `backend/chartkar/core/pattern_presets.py`
 - Create: `backend/tests/test_pattern_presets_pivots.py`
 
 **Interfaces:**
@@ -55,7 +55,7 @@ absolute k*ATR reversal threshold, built on pattern_shape's engine."""
 import numpy as np
 import pytest
 
-from auto_trader.core.pattern_presets import Pivot, atr, series_pivots
+from chartkar.core.pattern_presets import Pivot, atr, series_pivots
 
 
 def bars_from_close(c):
@@ -115,12 +115,12 @@ class TestSeriesPivots:
 - [ ] **Step 2: Run to verify failure**
 
 Run: `cd backend && .venv/bin/python -m pytest tests/test_pattern_presets_pivots.py -q`
-Expected: FAIL with `ModuleNotFoundError: No module named 'auto_trader.core.pattern_presets'`
+Expected: FAIL with `ModuleNotFoundError: No module named 'chartkar.core.pattern_presets'`
 
 - [ ] **Step 3: Implement**
 
 ```python
-# backend/auto_trader/core/pattern_presets.py
+# backend/chartkar/core/pattern_presets.py
 """Preset chart-pattern detection: classic formations (head & shoulders,
 double tops/bottoms, broadening formations, triangles and wedges) found by a
 grammar over zigzag pivots, then ranked by the similarity machinery against
@@ -137,7 +137,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from auto_trader.core.pattern_shape import _zigzag_pivots
+from chartkar.core.pattern_shape import _zigzag_pivots
 
 
 @dataclass(frozen=True)
@@ -181,8 +181,8 @@ Expected: PASS (8 tests). Also run `.venv/bin/python -m pytest tests/test_patter
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/projects/auto_trader
-git add backend/auto_trader/core/pattern_presets.py backend/tests/test_pattern_presets_pivots.py
+cd /Users/mahmoudparham/projects/chartkar
+git add backend/chartkar/core/pattern_presets.py backend/tests/test_pattern_presets_pivots.py
 git commit -m "feat(patterns): k*ATR pivot pass for preset pattern detection"
 ```
 
@@ -191,7 +191,7 @@ git commit -m "feat(patterns): k*ATR pivot pass for preset pattern detection"
 ### Task 2: Envelope-family grammar (broadening, triangles, wedges)
 
 **Files:**
-- Modify: `backend/auto_trader/core/pattern_presets.py`
+- Modify: `backend/chartkar/core/pattern_presets.py`
 - Create: `backend/tests/test_pattern_presets_envelope.py`
 
 **Interfaces:**
@@ -210,7 +210,7 @@ Slopes are in ATR per bar (`slope / a`). `fit_tol`, `min_height`, `break_tol` ar
 classified by slope signs into broadening/triangle/wedge variants."""
 import numpy as np
 
-from auto_trader.core.pattern_presets import Instance, atr, find_envelope, series_pivots
+from chartkar.core.pattern_presets import Instance, atr, find_envelope, series_pivots
 
 P = {"min_pivots": 5, "max_pivots": 12, "fit_tol": 1.2, "flat_slope": 0.04,
      "min_slope_gap": 0.06, "min_height": 3.0, "break_tol": 0.5, "partial_frac": 0.25}
@@ -445,7 +445,7 @@ Expected: PASS. If a classification test fails, print the pivots and fitted slop
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/pattern_presets.py backend/tests/test_pattern_presets_envelope.py
+git add backend/chartkar/core/pattern_presets.py backend/tests/test_pattern_presets_envelope.py
 git commit -m "feat(patterns): envelope grammar - broadening, triangles, wedges"
 ```
 
@@ -454,7 +454,7 @@ git commit -m "feat(patterns): envelope grammar - broadening, triangles, wedges"
 ### Task 3: Head & Shoulders grammar
 
 **Files:**
-- Modify: `backend/auto_trader/core/pattern_presets.py`
+- Modify: `backend/chartkar/core/pattern_presets.py`
 - Create: `backend/tests/test_pattern_presets_hns.py`
 
 **Interfaces:**
@@ -471,7 +471,7 @@ git commit -m "feat(patterns): envelope grammar - broadening, triangles, wedges"
 shoulders, shoulders level-ish, neckline near-horizontal."""
 import numpy as np
 
-from auto_trader.core.pattern_presets import atr, find_hns, series_pivots
+from chartkar.core.pattern_presets import atr, find_hns, series_pivots
 
 P = {"shoulder_tol": 0.35, "head_prominence": 0.25, "neck_tilt": 0.4,
      "break_tol": 0.5, "min_height": 3.0}
@@ -595,7 +595,7 @@ Expected: PASS. Same rule as Task 2 on failures: adjust knot geometry, not param
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/pattern_presets.py backend/tests/test_pattern_presets_hns.py
+git add backend/chartkar/core/pattern_presets.py backend/tests/test_pattern_presets_hns.py
 git commit -m "feat(patterns): head-and-shoulders grammar"
 ```
 
@@ -604,7 +604,7 @@ git commit -m "feat(patterns): head-and-shoulders grammar"
 ### Task 4: Double top / bottom grammar
 
 **Files:**
-- Modify: `backend/auto_trader/core/pattern_presets.py`
+- Modify: `backend/chartkar/core/pattern_presets.py`
 - Create: `backend/tests/test_pattern_presets_double.py`
 
 **Interfaces:**
@@ -619,7 +619,7 @@ git commit -m "feat(patterns): head-and-shoulders grammar"
 """The double top/bottom grammar: twin extremes around one valley/peak."""
 import numpy as np
 
-from auto_trader.core.pattern_presets import atr, find_double, series_pivots
+from chartkar.core.pattern_presets import atr, find_double, series_pivots
 
 P = {"peak_tol": 0.15, "min_height": 3.0, "break_tol": 0.5}
 
@@ -721,7 +721,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/pattern_presets.py backend/tests/test_pattern_presets_double.py
+git add backend/chartkar/core/pattern_presets.py backend/tests/test_pattern_presets_double.py
 git commit -m "feat(patterns): double top/bottom grammar"
 ```
 
@@ -730,7 +730,7 @@ git commit -m "feat(patterns): double top/bottom grammar"
 ### Task 5: Param schemas, archetype ranking, stats, `scan_series`
 
 **Files:**
-- Modify: `backend/auto_trader/core/pattern_presets.py`
+- Modify: `backend/chartkar/core/pattern_presets.py`
 - Create: `backend/tests/test_pattern_presets_scan.py`
 
 **Interfaces:**
@@ -750,7 +750,7 @@ git commit -m "feat(patterns): double top/bottom grammar"
 import numpy as np
 import pytest
 
-from auto_trader.core.pattern_presets import (
+from chartkar.core.pattern_presets import (
     FAMILIES, PARAM_SCHEMAS, STATS, resolve_params, scan_series,
 )
 
@@ -1054,7 +1054,7 @@ Expected: PASS. Note `envelope_divergence_distance` needs ≥16 bars and ≥2 pi
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/pattern_presets.py backend/tests/test_pattern_presets_scan.py
+git add backend/chartkar/core/pattern_presets.py backend/tests/test_pattern_presets_scan.py
 git commit -m "feat(patterns): preset param schemas, archetype ranking, scan_series"
 ```
 
@@ -1077,7 +1077,7 @@ a long random walk. The grammar must find what was planted and stay quiet on
 a planted lookalike (parallel channel) and on the raw walk itself."""
 import numpy as np
 
-from auto_trader.core.pattern_presets import resolve_params, scan_series
+from chartkar.core.pattern_presets import resolve_params, scan_series
 
 
 def bars_from_close(c, rng):
@@ -1153,8 +1153,8 @@ git commit -m "test(patterns): planted integration case for preset detection"
 ### Task 7: User-preset store (sqlite)
 
 **Files:**
-- Create: `backend/auto_trader/core/pattern_preset_store.py`
-- Modify: `backend/auto_trader/config.py` (one line: add `patterns_db_path: str = "patterns.db"` next to `alerts_db_path`)
+- Create: `backend/chartkar/core/pattern_preset_store.py`
+- Modify: `backend/chartkar/config.py` (one line: add `patterns_db_path: str = "patterns.db"` next to `alerts_db_path`)
 - Create: `backend/tests/test_pattern_preset_store.py`
 
 **Interfaces:**
@@ -1167,7 +1167,7 @@ git commit -m "test(patterns): planted integration case for preset detection"
 """User pattern presets: saved selections, one sqlite home per user."""
 import pytest
 
-from auto_trader.core.pattern_preset_store import PatternPresetStore
+from chartkar.core.pattern_preset_store import PatternPresetStore
 
 BARS = [{"ts": 1000 + i * 60, "o": 1.0, "h": 2.0, "l": 0.5, "c": 1.5} for i in range(20)]
 
@@ -1210,7 +1210,7 @@ Expected: FAIL with ModuleNotFoundError. (If `pytest.mark.asyncio` errors instea
 - [ ] **Step 3: Implement**
 
 ```python
-# backend/auto_trader/core/pattern_preset_store.py
+# backend/chartkar/core/pattern_preset_store.py
 """User pattern presets: chart selections saved as named query patterns, so
 the preset scan can search for them server-side with no browser open.
 
@@ -1226,7 +1226,7 @@ import sqlite3
 import time
 import uuid
 
-from auto_trader.config import settings
+from chartkar.config import settings
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS presets (
@@ -1326,7 +1326,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/pattern_preset_store.py backend/auto_trader/config.py backend/tests/test_pattern_preset_store.py
+git add backend/chartkar/core/pattern_preset_store.py backend/chartkar/config.py backend/tests/test_pattern_preset_store.py
 git commit -m "feat(patterns): sqlite store for user pattern presets"
 ```
 
@@ -1335,9 +1335,9 @@ git commit -m "feat(patterns): sqlite store for user pattern presets"
 ### Task 8: API — scan endpoint, families manifest, preset CRUD
 
 **Files:**
-- Modify: `backend/auto_trader/api/schemas.py` (append after `PatternSearchResponse`)
-- Create: `backend/auto_trader/api/routers/pattern_presets.py`
-- Modify: `backend/auto_trader/api/app.py` (add `pattern_presets` to the router-module tuple ~line 218 and its import)
+- Modify: `backend/chartkar/api/schemas.py` (append after `PatternSearchResponse`)
+- Create: `backend/chartkar/api/routers/pattern_presets.py`
+- Modify: `backend/chartkar/api/app.py` (add `pattern_presets` to the router-module tuple ~line 218 and its import)
 - Create: `backend/tests/test_api_pattern_presets.py`
 
 **Interfaces:**
@@ -1359,9 +1359,9 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from auto_trader.api.app import app
-from auto_trader.core import pattern_preset_store
-from auto_trader.core.pattern_series import PATTERN_SERIES, Series
+from chartkar.api.app import app
+from chartkar.core import pattern_preset_store
+from chartkar.core.pattern_series import PATTERN_SERIES, Series
 
 client = TestClient(app)
 
@@ -1567,12 +1567,12 @@ import time
 import numpy as np
 from fastapi import APIRouter, HTTPException, Request
 
-from auto_trader.core.pattern_matchers import MATCHERS
-from auto_trader.core.pattern_presets import (
+from chartkar.core.pattern_matchers import MATCHERS
+from chartkar.core.pattern_presets import (
     FAMILIES, PARAM_SCHEMAS, Hit, resolve_params, scan_series,
 )
-from auto_trader.core.pattern_preset_store import PRESET_STORE
-from auto_trader.core.pattern_series import PATTERN_SERIES
+from chartkar.core.pattern_preset_store import PRESET_STORE
+from chartkar.core.pattern_series import PATTERN_SERIES
 
 from .. import deps
 from ..schemas import (
@@ -1738,7 +1738,7 @@ Expected: PASS, including the pre-existing patterns API tests (import of `_bars`
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/schemas.py backend/auto_trader/api/routers/pattern_presets.py backend/auto_trader/api/app.py backend/tests/test_api_pattern_presets.py
+git add backend/chartkar/api/schemas.py backend/chartkar/api/routers/pattern_presets.py backend/chartkar/api/app.py backend/tests/test_api_pattern_presets.py
 git commit -m "feat(patterns): /api/patterns/scan, families manifest, preset CRUD"
 ```
 

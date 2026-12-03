@@ -28,7 +28,7 @@
 //   bull_top / bull_bottom — edges of the nearest live bullish gap below the close
 //   bear_top / bear_bottom — edges of the nearest live bearish gap above the close
 //
-// Ported operation-for-operation to backend/auto_trader/indicators/fvg.py; keep
+// Ported operation-for-operation to backend/chartkar/indicators/fvg.py; keep
 // the arithmetic order identical (see core.py's parity contract).
 import {
   type Indicator,

@@ -101,7 +101,7 @@ export function encodeRuleClipboard(
 ): string {
   const cloned = rules.map(cloneRule);
   const indicators = collectPortableInstances(cloned.map((r) => r.expr ?? ""), live, appearance);
-  return JSON.stringify({ __autoTraderRules: 1, rules: cloned, indicators }, null, 2);
+  return JSON.stringify({ __chartkarRules: 1, rules: cloned, indicators }, null, 2);
 }
 
 /** Parse clipboard text back into a payload, or null when it isn't ours.
@@ -115,8 +115,8 @@ export function decodeRuleClipboard(text: string): RuleClipboardPayload | null {
     return null;
   }
   if (typeof parsed !== "object" || parsed === null) return null;
-  const p = parsed as { __autoTraderRules?: unknown; rules?: unknown; indicators?: unknown };
-  if (p.__autoTraderRules !== 1 || !Array.isArray(p.rules)) return null;
+  const p = parsed as { __chartkarRules?: unknown; rules?: unknown; indicators?: unknown };
+  if (p.__chartkarRules !== 1 || !Array.isArray(p.rules)) return null;
   const rules: Rule[] = [];
   for (const r of p.rules) {
     if (typeof r !== "object" || r === null) continue;

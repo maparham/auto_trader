@@ -24,7 +24,7 @@
 ### Task 1: `Chain` node type
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/nodes.py`
+- Modify: `backend/chartkar/strategy/expr/nodes.py`
 - Test: `backend/tests/test_expr_nodes.py` (create)
 
 **Interfaces:**
@@ -35,7 +35,7 @@
 Create `backend/tests/test_expr_nodes.py`:
 
 ```python
-from auto_trader.strategy.expr import nodes as N
+from chartkar.strategy.expr import nodes as N
 
 
 def _cmp(op, a, b):
@@ -103,7 +103,7 @@ Expected: PASS (2 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/nodes.py backend/tests/test_expr_nodes.py
+git add backend/chartkar/strategy/expr/nodes.py backend/tests/test_expr_nodes.py
 git commit -m "feat(expr): Chain node for chained comparisons"
 ```
 
@@ -112,7 +112,7 @@ git commit -m "feat(expr): Chain node for chained comparisons"
 ### Task 2: Evaluate a `Chain` as AND
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/evaluate.py:161-257`
+- Modify: `backend/chartkar/strategy/expr/evaluate.py:161-257`
 - Test: `backend/tests/test_expr_closeness.py` (append) — or a new `test_expr_evaluate_chain.py`
 
 **Interfaces:**
@@ -126,9 +126,9 @@ Create `backend/tests/test_expr_evaluate_chain.py`:
 ```python
 from datetime import datetime, timezone
 
-from auto_trader.core.models import Candle
-from auto_trader.strategy.expr import nodes as N
-from auto_trader.strategy.expr.evaluate import compile_row
+from chartkar.core.models import Candle
+from chartkar.strategy.expr import nodes as N
+from chartkar.strategy.expr.evaluate import compile_row
 
 
 def _c(close, i):
@@ -239,7 +239,7 @@ Expected: PASS (2 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/evaluate.py backend/tests/test_expr_evaluate_chain.py
+git add backend/chartkar/strategy/expr/evaluate.py backend/tests/test_expr_evaluate_chain.py
 git commit -m "feat(expr): evaluate a Chain as AND of its links"
 ```
 
@@ -248,7 +248,7 @@ git commit -m "feat(expr): evaluate a Chain as AND of its links"
 ### Task 3: Closeness (heatmap) for a `Chain`
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/closeness.py:112-145`
+- Modify: `backend/chartkar/strategy/expr/closeness.py:112-145`
 - Test: `backend/tests/test_expr_closeness.py` (append)
 
 **Interfaces:**
@@ -277,7 +277,7 @@ def test_chain_closeness_is_min_of_link_closeness():
             assert out[i] == min(c1[i], c2[i])
 ```
 
-Add `from auto_trader.strategy.expr import nodes as N` to the test file's imports if not already present.
+Add `from chartkar.strategy.expr import nodes as N` to the test file's imports if not already present.
 
 - [ ] **Step 2: Run test to verify it fails**
 
@@ -334,7 +334,7 @@ Expected: PASS (all closeness tests, including the new one and the untouched gro
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/closeness.py backend/tests/test_expr_closeness.py
+git add backend/chartkar/strategy/expr/closeness.py backend/tests/test_expr_closeness.py
 git commit -m "feat(expr): chain closeness = min-fold of link closeness"
 ```
 
@@ -343,8 +343,8 @@ git commit -m "feat(expr): chain closeness = min-fold of link closeness"
 ### Task 4: Validate and warmup for a `Chain`
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/validate.py:8-14,68`
-- Modify: `backend/auto_trader/strategy/expr/warmup.py:7-11`
+- Modify: `backend/chartkar/strategy/expr/validate.py:8-14,68`
+- Modify: `backend/chartkar/strategy/expr/warmup.py:7-11`
 - Test: `backend/tests/test_expr_chain_static.py` (create)
 
 **Interfaces:**
@@ -358,10 +358,10 @@ Create `backend/tests/test_expr_chain_static.py`:
 ```python
 import pytest
 
-from auto_trader.strategy.expr import nodes as N
-from auto_trader.strategy.expr.errors import ExprError
-from auto_trader.strategy.expr.validate import validate
-from auto_trader.strategy.expr.warmup import warmup_bars
+from chartkar.strategy.expr import nodes as N
+from chartkar.strategy.expr.errors import ExprError
+from chartkar.strategy.expr.validate import validate
+from chartkar.strategy.expr.warmup import warmup_bars
 
 
 def _cmp(op, a, b):
@@ -439,7 +439,7 @@ Expected: PASS (3 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/validate.py backend/auto_trader/strategy/expr/warmup.py backend/tests/test_expr_chain_static.py
+git add backend/chartkar/strategy/expr/validate.py backend/chartkar/strategy/expr/warmup.py backend/tests/test_expr_chain_static.py
 git commit -m "feat(expr): validate and warmup a Chain"
 ```
 
@@ -448,7 +448,7 @@ git commit -m "feat(expr): validate and warmup a Chain"
 ### Task 5: Literals and substitution for a `Chain` (sweeps)
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/literals.py:111-164`
+- Modify: `backend/chartkar/strategy/expr/literals.py:111-164`
 - Test: `backend/tests/test_expr_chain_literals.py` (create)
 
 **Interfaces:**
@@ -460,8 +460,8 @@ git commit -m "feat(expr): validate and warmup a Chain"
 Create `backend/tests/test_expr_chain_literals.py`:
 
 ```python
-from auto_trader.strategy.expr import nodes as N
-from auto_trader.strategy.expr.literals import literals, substitute
+from chartkar.strategy.expr import nodes as N
+from chartkar.strategy.expr.literals import literals, substitute
 
 
 def _cmp(op, a, b):
@@ -538,7 +538,7 @@ Expected: PASS (2 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/literals.py backend/tests/test_expr_chain_literals.py
+git add backend/chartkar/strategy/expr/literals.py backend/tests/test_expr_chain_literals.py
 git commit -m "feat(expr): literals and substitution for a Chain"
 ```
 
@@ -547,7 +547,7 @@ git commit -m "feat(expr): literals and substitution for a Chain"
 ### Task 6: Router support (`_referenced_tfs` + series plot)
 
 **Files:**
-- Modify: `backend/auto_trader/api/routers/expr.py:260-262,272-284`
+- Modify: `backend/chartkar/api/routers/expr.py:260-262,272-284`
 - Test: `backend/tests/test_expr_router_chain.py` (create)
 
 **Interfaces:**
@@ -559,8 +559,8 @@ git commit -m "feat(expr): literals and substitution for a Chain"
 Create `backend/tests/test_expr_router_chain.py`:
 
 ```python
-from auto_trader.api.routers.expr import _referenced_tfs
-from auto_trader.strategy.expr import nodes as N
+from chartkar.api.routers.expr import _referenced_tfs
+from chartkar.strategy.expr import nodes as N
 
 
 def _cmp(op, a, b):
@@ -606,7 +606,7 @@ Expected: PASS (1 test).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/routers/expr.py backend/tests/test_expr_router_chain.py
+git add backend/chartkar/api/routers/expr.py backend/tests/test_expr_router_chain.py
 git commit -m "feat(expr): router tf-walk and series-plot for a Chain"
 ```
 
@@ -615,7 +615,7 @@ git commit -m "feat(expr): router tf-walk and series-plot for a Chain"
 ### Task 7: Parser emits `Chain` (backend) + end-to-end regression
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/parser.py:28-47,144-145`
+- Modify: `backend/chartkar/strategy/expr/parser.py:28-47,144-145`
 - Test: `backend/tests/test_expr_parser_chain.py` (create)
 
 **Interfaces:**
@@ -629,10 +629,10 @@ Create `backend/tests/test_expr_parser_chain.py`:
 ```python
 import pytest
 
-from auto_trader.strategy.expr import nodes as N
-from auto_trader.strategy.expr.errors import ExprError
-from auto_trader.strategy.expr.parser import parse
-from auto_trader.strategy.expr.validate import validate
+from chartkar.strategy.expr import nodes as N
+from chartkar.strategy.expr.errors import ExprError
+from chartkar.strategy.expr.parser import parse
+from chartkar.strategy.expr.validate import validate
 
 
 def test_single_comparison_stays_compare():
@@ -712,7 +712,7 @@ Expected: PASS (all expr tests green).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/parser.py backend/tests/test_expr_parser_chain.py
+git add backend/chartkar/strategy/expr/parser.py backend/tests/test_expr_parser_chain.py
 git commit -m "feat(expr): parse chained comparisons into a Chain"
 ```
 

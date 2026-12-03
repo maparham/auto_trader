@@ -40,7 +40,7 @@ Anthropic-compatible gateway, as specified by the owner:
 
 ## Backend
 
-### Settings (`backend/auto_trader/config.py`)
+### Settings (`backend/chartkar/config.py`)
 
 `AssistantSettings(BaseSettings)` with `env_prefix="ASSISTANT_"`, following
 `TelegramSettings`:
@@ -57,7 +57,7 @@ The key file is read once at startup. A missing or unreadable file is not an
 error: the assistant is simply not configured. `configured` is
 `not disabled and api_key is set`.
 
-### Client (`backend/auto_trader/core/assistant_client.py`)
+### Client (`backend/chartkar/core/assistant_client.py`)
 
 A singleton `AssistantClient` modelled on `core/telegram_notify.py`:
 `configure(settings)` builds an `httpx.AsyncClient(base_url, timeout=120)`
@@ -85,7 +85,7 @@ only when configured; `enabled` property; `_scrub(text)` replaces the key with
 `{"ok": False, "status": int, "body": str}`. The key is scrubbed from `body`
 and from any exception message.
 
-### Router (`backend/auto_trader/api/routers/assistant.py`)
+### Router (`backend/chartkar/api/routers/assistant.py`)
 
 Registered in the `app.py` router tuple. Both routes use `deps.current_user`
 and refuse the demo principal (`is_demo_request`) with 403

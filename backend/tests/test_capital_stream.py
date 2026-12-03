@@ -13,9 +13,9 @@ import json
 
 from datetime import datetime, timezone
 
-from auto_trader.brokers import capital_stream
-from auto_trader.brokers.capital_stream import _BarState, _TickBar, stream_candles
-from auto_trader.core.models import Candle, Resolution
+from chartkar.brokers import capital_stream
+from chartkar.brokers.capital_stream import _BarState, _TickBar, stream_candles
+from chartkar.core.models import Candle, Resolution
 
 
 def _ohlc(price_type: str, t: int, o, h, l, c, vol=None) -> dict:

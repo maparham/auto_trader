@@ -39,7 +39,7 @@ A pure module: two flags, an injected browser adapter, and the rules tying them 
   - `function setChromeHidden(on: boolean): Promise<void>`
   - `function setLandscape(on: boolean): Promise<void>`
   - `function initViewMode(): () => void`
-  - `const MOBILE_CHROME_KEY = "auto-trader.mobileChromeHidden"`
+  - `const MOBILE_CHROME_KEY = "chartkar.mobileChromeHidden"`
 
 - [ ] **Step 1: Write the failing test**
 
@@ -238,7 +238,7 @@ export interface ViewMode {
 /** Only the chrome preference persists. A restored `landscape` would claim a
  *  state the device is not in: full screen cannot be re-entered on load
  *  without a user gesture. */
-export const MOBILE_CHROME_KEY = "auto-trader.mobileChromeHidden";
+export const MOBILE_CHROME_KEY = "chartkar.mobileChromeHidden";
 
 export const mobileViewMode = new Signal<ViewMode>({
   chromeHidden: load<boolean>(MOBILE_CHROME_KEY, false),

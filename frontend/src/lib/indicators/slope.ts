@@ -1,6 +1,6 @@
 // Slope of a TV-style EMA/SMA, plotted in its own sub-pane (green up / red down
 // around a zero line). This module is the SOURCE OF TRUTH for the math: the rule
-// path evaluates on the backend, where backend/auto_trader/indicators/slope.py is
+// path evaluates on the backend, where backend/chartkar/indicators/slope.py is
 // an operation-for-operation port of the functions below. The two are held equal
 // by the golden fixture backend/tests/fixtures/slope_golden.json — generated from
 // this file by slopeParityGolden.test.ts and asserted by test_slope_parity.py

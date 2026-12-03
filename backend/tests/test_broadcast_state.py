@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import asyncio
 
-from auto_trader.api import app as app_module
+from chartkar.api import app as app_module
 
 USER = "dev"
 

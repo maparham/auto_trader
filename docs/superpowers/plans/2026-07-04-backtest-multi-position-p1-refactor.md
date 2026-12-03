@@ -6,7 +6,7 @@
 
 **Architecture:** Introduce a `Position` dataclass and move all per-position logic (open/add, reduce, intra-bar stop/target, trailing ratchet, mark-to-market) into per-side helper methods that iterate a `list[Position]`. `RuleStrategy` is untouched, so each side still holds at most one position and every result is identical. Later phases (P2+) change only *how many* positions the engine opens.
 
-**Tech Stack:** Python 3, dataclasses, pytest. Engine file: `backend/auto_trader/engine/backtest.py`.
+**Tech Stack:** Python 3, dataclasses, pytest. Engine file: `backend/chartkar/engine/backtest.py`.
 
 ## Global Constraints
 
@@ -23,7 +23,7 @@
 
 ## File Structure
 
-- Modify `backend/auto_trader/engine/backtest.py` — add `Position`; rewrite `run()` and the per-position helpers. No other file changes.
+- Modify `backend/chartkar/engine/backtest.py` — add `Position`; rewrite `run()` and the per-position helpers. No other file changes.
 - The existing `test_backtest*.py` suites are the regression harness. One new tiny test documents the `Position` dataclass defaults.
 
 The refactor is one interlocking rewrite of `run()`, so it is a single task: the existing suites are its test. A second task adds a focused structural test.
@@ -33,7 +33,7 @@ The refactor is one interlocking rewrite of `run()`, so it is a single task: the
 ### Task 1: Refactor `run()` onto `list[Position]`
 
 **Files:**
-- Modify: `backend/auto_trader/engine/backtest.py` (add `Position`; rewrite `run()` + helpers)
+- Modify: `backend/chartkar/engine/backtest.py` (add `Position`; rewrite `run()` + helpers)
 - Test (regression, unchanged): `backend/tests/test_backtest.py`, `test_backtest_hedging.py`, `test_rule_strategy.py`, `test_backtest_stops.py`, `test_api_backtest.py`
 
 **Interfaces:**
@@ -47,7 +47,7 @@ Expected: PASS (329 passed). Record the number — it must be identical after th
 
 - [ ] **Step 2: Add the `Position` dataclass**
 
-In `backend/auto_trader/engine/backtest.py`, after the `EquityPoint` dataclass (around line 30), add:
+In `backend/chartkar/engine/backtest.py`, after the `EquityPoint` dataclass (around line 30), add:
 
 ```python
 @dataclass(slots=True)
@@ -261,13 +261,13 @@ Expected: PASS with the **same** count as Step 1 (329 passed). If any test fails
 
 - [ ] **Step 6: Lint the changed file**
 
-Run: `cd backend && .venv/bin/ruff check auto_trader/engine/backtest.py` (skip if ruff is not installed in the venv).
+Run: `cd backend && .venv/bin/ruff check chartkar/engine/backtest.py` (skip if ruff is not installed in the venv).
 Expected: clean.
 
 - [ ] **Step 7: Commit**
 
 ```bash
-git add backend/auto_trader/engine/backtest.py
+git add backend/chartkar/engine/backtest.py
 git commit -m "refactor(backtest): store positions as a list[Position] per side
 
 No behaviour change: RuleStrategy is untouched so each side still holds at
@@ -294,7 +294,7 @@ A tiny guard so later phases can rely on the defaults; the behaviour is already 
 # backend/tests/test_position.py
 from datetime import datetime, timezone
 
-from auto_trader.engine.backtest import Position
+from chartkar.engine.backtest import Position
 
 
 def test_position_defaults():

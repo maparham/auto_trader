@@ -71,7 +71,7 @@ describe("indicator instance list", () => {
   });
 
   it("migrates the legacy string[] shape without an inset flag", () => {
-    localStorage.setItem("auto-trader.tab.A.indicators", JSON.stringify(["EMA", "RSI"]));
+    localStorage.setItem("chartkar.tab.A.indicators", JSON.stringify(["EMA", "RSI"]));
     expect(P.loadIndicators("tab.A")).toEqual([
       { id: "EMA", type: "EMA" },
       { id: "RSI", type: "RSI" },
@@ -82,14 +82,14 @@ describe("indicator instance list", () => {
     P.saveIndicators("tab.A", [{ id: "MACD", type: "MACD" }]);
     const [only] = P.loadIndicators("tab.A");
     expect(Object.prototype.hasOwnProperty.call(only, "inset")).toBe(false);
-    expect(localStorage.getItem("auto-trader.tab.A.indicators")).toBe(
+    expect(localStorage.getItem("chartkar.tab.A.indicators")).toBe(
       JSON.stringify([{ id: "MACD", type: "MACD" }]),
     );
   });
 
   it("drops a stale inset:false rather than carrying a dead key forward", () => {
     localStorage.setItem(
-      "auto-trader.tab.A.indicators",
+      "chartkar.tab.A.indicators",
       JSON.stringify([{ id: "RSI", type: "RSI", inset: false }]),
     );
     expect(P.loadIndicators("tab.A")).toEqual([{ id: "RSI", type: "RSI" }]);

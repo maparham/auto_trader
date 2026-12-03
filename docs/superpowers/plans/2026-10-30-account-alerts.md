@@ -37,7 +37,7 @@ Inputs the spec implies but no single section spells out; each has a test pinned
 
 ## File structure
 
-Backend (`backend/auto_trader/`):
+Backend (`backend/chartkar/`):
 - Create `core/account_metrics.py`: `AccountMetrics` dataclass + `account_metrics()` pure function.
 - Create `core/account_alert_kind.py`: `AccountAlertKind` (validate, sig, monitorable), tier math (`evaluate_tiers`, `near_tier`, `hysteresis`), `headline()`, labels.
 - Create `core/account_monitor.py`: `AccountMonitor` + `ACCOUNT_MONITOR` singleton.
@@ -64,7 +64,7 @@ Frontend (`frontend/src/`):
 ### Task 1: Account metrics (pure)
 
 **Files:**
-- Create: `backend/auto_trader/core/account_metrics.py`
+- Create: `backend/chartkar/core/account_metrics.py`
 - Test: `backend/tests/test_account_metrics.py`
 
 **Interfaces:**
@@ -88,8 +88,8 @@ Frontend (`frontend/src/`):
 # backend/tests/test_account_metrics.py
 """account_metrics: the server-side port of lib/accountStats.ts using broker
 figures only (no browser leverage or paper-balance fallbacks)."""
-from auto_trader.core.account_metrics import account_metrics
-from auto_trader.core.models import Position, Side
+from chartkar.core.account_metrics import account_metrics
+from chartkar.core.models import Position, Side
 
 
 def pos(upnl=0.0, margin=None, qty=1.0, side=Side.BUY):
@@ -156,7 +156,7 @@ Expected: ImportError on `account_metrics`.
 - [ ] **Step 3: Implement**
 
 ```python
-# backend/auto_trader/core/account_metrics.py
+# backend/chartkar/core/account_metrics.py
 """Account-wide figures from broker data only: the server-side half of
 frontend/src/lib/accountStats.ts. The browser adds estimates the server has no
 inputs for (working-order margin from the configured leverage, the paper
@@ -167,7 +167,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from auto_trader.core.models import Position
+from chartkar.core.models import Position
 
 METRICS = ("marginLevel", "openPnl", "openPnlPct", "equity", "available", "drawdown")
 
@@ -257,7 +257,7 @@ Expected: 7 passed.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/account_metrics.py backend/tests/test_account_metrics.py
+git add backend/chartkar/core/account_metrics.py backend/tests/test_account_metrics.py
 git commit -m "feat(alerts): account metrics from broker figures"
 ```
 
@@ -266,7 +266,7 @@ git commit -m "feat(alerts): account metrics from broker figures"
 ### Task 2: Account alert kind (validation, sig, tier math, headline)
 
 **Files:**
-- Create: `backend/auto_trader/core/account_alert_kind.py`
+- Create: `backend/chartkar/core/account_alert_kind.py`
 - Test: `backend/tests/test_account_alert_kind.py`
 
 **Interfaces:**
@@ -299,7 +299,7 @@ git commit -m "feat(alerts): account metrics from broker figures"
 # backend/tests/test_account_alert_kind.py
 import pytest
 
-from auto_trader.core.account_alert_kind import (
+from chartkar.core.account_alert_kind import (
     ACCOUNT_KIND, account_label, crossed_now, evaluate_tiers, headline, hysteresis,
     is_monitorable, near_tier,
 )
@@ -424,7 +424,7 @@ Expected: ImportError.
 - [ ] **Step 3: Implement**
 
 ```python
-# backend/auto_trader/core/account_alert_kind.py
+# backend/chartkar/core/account_alert_kind.py
 """The `account` alert kind: validation, duplicate signature and the tier
 state machine. Deliberately NOT registered in `alert_kinds.KINDS`: the price
 engine calls bar_resolution/indicator_key on every kind it holds and an
@@ -571,7 +571,7 @@ Expected: all passed. If `test_headline`'s equity case differs only in `4,980.50
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/account_alert_kind.py backend/tests/test_account_alert_kind.py
+git add backend/chartkar/core/account_alert_kind.py backend/tests/test_account_alert_kind.py
 git commit -m "feat(alerts): account alert kind with tier state machine"
 ```
 
@@ -580,8 +580,8 @@ git commit -m "feat(alerts): account alert kind with tier state machine"
 ### Task 3: Store `delete_meta` and engine skips account rows
 
 **Files:**
-- Modify: `backend/auto_trader/core/alert_store.py` (after `set_meta`, around line 398)
-- Modify: `backend/auto_trader/core/alert_engine.py:199-202`
+- Modify: `backend/chartkar/core/alert_store.py` (after `set_meta`, around line 398)
+- Modify: `backend/chartkar/core/alert_engine.py:199-202`
 - Test: `backend/tests/test_alert_store.py`, `backend/tests/test_alert_engine.py`
 
 **Interfaces:**
@@ -662,7 +662,7 @@ Expected: all passed.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/alert_store.py backend/auto_trader/core/alert_engine.py backend/tests/test_alert_store.py backend/tests/test_alert_engine.py
+git add backend/chartkar/core/alert_store.py backend/chartkar/core/alert_engine.py backend/tests/test_alert_store.py backend/tests/test_alert_engine.py
 git commit -m "feat(alerts): store delete_meta; price engine skips account rows"
 ```
 
@@ -671,7 +671,7 @@ git commit -m "feat(alerts): store delete_meta; price engine skips account rows"
 ### Task 4: AccountMonitor
 
 **Files:**
-- Create: `backend/auto_trader/core/account_monitor.py`
+- Create: `backend/chartkar/core/account_monitor.py`
 - Test: `backend/tests/test_account_monitor.py`
 
 **Interfaces:**
@@ -706,9 +706,9 @@ import json
 
 import pytest
 
-from auto_trader.core.account_monitor import FAST_S, NORMAL_S, AccountMonitor
-from auto_trader.core.alert_store import AlertStore
-from auto_trader.core.models import Position, Side
+from chartkar.core.account_monitor import FAST_S, NORMAL_S, AccountMonitor
+from chartkar.core.alert_store import AlertStore
+from chartkar.core.models import Position, Side
 
 ACCT = "capital-live:live"
 TIERS = [{"level": 150, "label": "warn"}, {"level": 120, "label": "danger"}, {"level": 100, "label": "critical"}]
@@ -1028,7 +1028,7 @@ Expected: ImportError.
 - [ ] **Step 3: Implement**
 
 ```python
-# backend/auto_trader/core/account_monitor.py
+# backend/chartkar/core/account_monitor.py
 """Server-side evaluation of `account` alerts: one poll loop per monitorable
 account with at least one active alert, independent of any browser tab and of
 which account the app has selected. Reads broker figures through the account's
@@ -1045,11 +1045,11 @@ from collections.abc import Awaitable, Callable
 from datetime import date
 from typing import Any
 
-from auto_trader.core.account_alert_kind import (
+from chartkar.core.account_alert_kind import (
     account_label, cash_balance, crossed_now, evaluate_tiers, headline, near_tier, tier_label,
 )
-from auto_trader.core.account_metrics import AccountMetrics, account_metrics
-from auto_trader.core.alert_store import AlertStore
+from chartkar.core.account_metrics import AccountMetrics, account_metrics
+from chartkar.core.alert_store import AlertStore
 
 log = logging.getLogger(__name__)
 
@@ -1397,7 +1397,7 @@ Expected: 14 passed. If `test_restart_keeps_fired_state` is flaky on the 0.05 s 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/account_monitor.py backend/tests/test_account_monitor.py
+git add backend/chartkar/core/account_monitor.py backend/tests/test_account_monitor.py
 git commit -m "feat(alerts): AccountMonitor polls accounts and fires tiered account alerts"
 ```
 
@@ -1406,7 +1406,7 @@ git commit -m "feat(alerts): AccountMonitor polls accounts and fires tiered acco
 ### Task 5: Router: account kind, admin gate, monitor routing, status, metrics endpoint
 
 **Files:**
-- Modify: `backend/auto_trader/api/routers/alerts.py`
+- Modify: `backend/chartkar/api/routers/alerts.py`
 - Test: `backend/tests/test_alerts_api.py`
 
 **Interfaces:**
@@ -1428,13 +1428,13 @@ class _FakeExec:
         return {"balance": 2000.0, "available": 500.0, "deposit": 0, "profitLoss": 0.0, "currency": "EUR"}
 
     async def get_positions(self, epic=None):
-        from auto_trader.core.models import Position, Side
+        from chartkar.core.models import Position, Side
         return [Position(epic="US100", side=Side.BUY, quantity=1, open_level=1, deal_id="d", upnl=0.0, margin=1500.0)]
 
 
 @pytest.fixture
 def account_registry(monkeypatch):
-    from auto_trader.brokers.registry import BrokerRegistry
+    from chartkar.brokers.registry import BrokerRegistry
     reg = BrokerRegistry()
     reg.exec["capital-live:live"] = _FakeExec()
     paper = _FakeExec(); paper.env = "paper"
@@ -1445,7 +1445,7 @@ def account_registry(monkeypatch):
 
 @pytest.fixture
 def admin(monkeypatch, clerk):
-    from auto_trader.api import auth
+    from chartkar.api import auth
     monkeypatch.setenv(auth.ADMIN_USER_IDS_ENV, "root")
     return _auth("root")
 
@@ -1511,8 +1511,8 @@ In `api/routers/alerts.py`:
 Imports:
 
 ```python
-from auto_trader.core.account_alert_kind import ACCOUNT_KIND, is_monitorable
-from auto_trader.core.account_monitor import ACCOUNT_MONITOR
+from chartkar.core.account_alert_kind import ACCOUNT_KIND, is_monitorable
+from chartkar.core.account_monitor import ACCOUNT_MONITOR
 ```
 
 Replace `_decorate`, `_validate_kind`, `_validate_params`, `_check_duplicate`, `_notify`:
@@ -1623,7 +1623,7 @@ Expected: all passed (existing tests included).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/routers/alerts.py backend/tests/test_alerts_api.py
+git add backend/chartkar/api/routers/alerts.py backend/tests/test_alerts_api.py
 git commit -m "feat(alerts): account kind on /api/alerts with admin gate and metrics endpoint"
 ```
 
@@ -1632,9 +1632,9 @@ git commit -m "feat(alerts): account kind on /api/alerts with admin gate and met
 ### Task 6: Lifespan wiring and notifier branches (Telegram, push)
 
 **Files:**
-- Modify: `backend/auto_trader/api/app.py:158-200`
-- Modify: `backend/auto_trader/core/telegram_notify.py:271-315`
-- Modify: `backend/auto_trader/core/push_notify.py:98-120`
+- Modify: `backend/chartkar/api/app.py:158-200`
+- Modify: `backend/chartkar/core/telegram_notify.py:271-315`
+- Modify: `backend/chartkar/core/push_notify.py:98-120`
 - Test: `backend/tests/test_telegram_rich_alerts.py`, `backend/tests/test_account_monitor.py` (none), `backend/tests/test_push_notify.py` if it exists (check with `ls backend/tests | grep push`); otherwise add the push assertion to `test_telegram_rich_alerts.py`'s neighbour file `tests/test_account_notifiers.py` (create it).
 
 **Interfaces:**
@@ -1655,9 +1655,9 @@ import json
 import httpx
 import respx
 
-from auto_trader.core.alert_store import AlertStore
-from auto_trader.core.push_notify import PUSH
-from auto_trader.core.telegram_notify import TELEGRAM
+from chartkar.core.alert_store import AlertStore
+from chartkar.core.push_notify import PUSH
+from chartkar.core.telegram_notify import TELEGRAM
 
 TOKEN = "123:ABC-token"
 
@@ -1778,7 +1778,7 @@ def _account_text(payload: dict) -> str:
 `api/app.py`: after `ALERT_ENGINE.configure(...)` add
 
 ```python
-    from auto_trader.core.account_monitor import ACCOUNT_MONITOR
+    from chartkar.core.account_monitor import ACCOUNT_MONITOR
     ACCOUNT_MONITOR.configure(
         store=ALERT_STORE,
         get_exec=deps.get_exec,
@@ -1802,7 +1802,7 @@ Expected: all passed (the admin-gate tests exercise the lifespan).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/app.py backend/auto_trader/core/telegram_notify.py backend/auto_trader/core/push_notify.py backend/tests/test_account_notifiers.py
+git add backend/chartkar/api/app.py backend/chartkar/core/telegram_notify.py backend/chartkar/core/push_notify.py backend/tests/test_account_notifiers.py
 git commit -m "feat(alerts): start AccountMonitor in lifespan; Telegram and push account branches"
 ```
 

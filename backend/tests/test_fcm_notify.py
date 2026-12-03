@@ -14,9 +14,9 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 
-from auto_trader.api.app import app
-from auto_trader.core.alert_store import AlertStore
-from auto_trader.core.fcm_notify import FCM, fcm_text
+from chartkar.api.app import app
+from chartkar.core.alert_store import AlertStore
+from chartkar.core.fcm_notify import FCM, fcm_text
 from tests import clerk_fake
 
 client = TestClient(app)
@@ -223,7 +223,7 @@ def _auth(sub: str) -> dict:
 
 
 def test_register_and_unregister_endpoints(clerk, store, monkeypatch):
-    from auto_trader.api.routers import alerts as alerts_router
+    from chartkar.api.routers import alerts as alerts_router
     monkeypatch.setattr(alerts_router, "ALERT_STORE", store)
     r = client.post("/api/alerts/fcm/register", json={"token": "tok"}, headers=_auth("user_x"))
     assert r.status_code == 204
@@ -244,7 +244,7 @@ class _FakeRemoval:
         self.removed: list[tuple[str, str]] = []
 
     async def describe(self, user_id: str, token: str):
-        from auto_trader.core.telegram_notify import RemovalRefused
+        from chartkar.core.telegram_notify import RemovalRefused
         if self.refuse:
             raise RemovalRefused("Dealing from alerts is not allowed for this account")
         if token != "good":
@@ -257,7 +257,7 @@ class _FakeRemoval:
 
 
 def test_position_removal_endpoints(clerk, monkeypatch):
-    from auto_trader.api.routers import alerts as alerts_router
+    from chartkar.api.routers import alerts as alerts_router
     fake = _FakeRemoval()
     monkeypatch.setattr(alerts_router, "_position_removal", lambda: fake)
     r = client.get("/api/alerts/position-removal/good", headers=_auth("user_x"))
@@ -272,7 +272,7 @@ def test_position_removal_endpoints(clerk, monkeypatch):
 
 
 def test_position_removal_refused_by_the_dealing_gate(clerk, monkeypatch):
-    from auto_trader.api.routers import alerts as alerts_router
+    from chartkar.api.routers import alerts as alerts_router
     monkeypatch.setattr(alerts_router, "_position_removal", lambda: _FakeRemoval(refuse=True))
     r = client.get("/api/alerts/position-removal/good", headers=_auth("user_x"))
     assert r.status_code == 403

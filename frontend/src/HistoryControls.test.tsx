@@ -10,7 +10,7 @@ import { HistoryManager } from "./lib/history";
 import type { ChartController } from "./lib/chartController";
 
 const SCOPE = "tab.T.cell.c";
-const KEY = `auto-trader.${SCOPE}.drawings.US100`;
+const KEY = `chartkar.${SCOPE}.drawings.US100`;
 
 let history: HistoryManager;
 const ctrl = () => ({ history }) as unknown as ChartController;

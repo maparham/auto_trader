@@ -1,6 +1,6 @@
 // Catalog of indicators, wrappers, crosses, candle fields, and timeframes for
 // the strategy expression editor. Mirrors the backend registry
-// (backend/auto_trader/strategy/expr/registry.py, nodes.py) so completion,
+// (backend/chartkar/strategy/expr/registry.py, nodes.py) so completion,
 // signatures, and highlighting stay in lockstep with what the backend accepts.
 
 // Pattern predicates are DERIVED from the detector's name map rather than

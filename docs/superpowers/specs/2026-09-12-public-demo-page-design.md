@@ -50,7 +50,7 @@ rather than a separate static build or proxy.
 ### Backend: demo principal
 
 - In hosted mode (`CLERK_JWKS_URL` set), unauthenticated requests
-  currently 401 in `backend/auto_trader/api/auth.py`. Change: a request
+  currently 401 in `backend/chartkar/api/auth.py`. Change: a request
   without a bearer token is assigned `user_id="demo"`, `is_demo=True`,
   `is_admin=False`, and is allowed only if it matches a demo allowlist;
   everything else keeps the current 401.

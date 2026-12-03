@@ -81,7 +81,7 @@ only when the debug pivot depths are requested.
 ## What changes in code
 
 TS (`frontend/src/lib/indicators/trendlines.ts`) and Python
-(`backend/auto_trader/indicators/trendlines.py`) together, parity kept.
+(`backend/chartkar/indicators/trendlines.py`) together, parity kept.
 
 - `selectDrawnLines` / `select_levels` path: filter by the stage 2 gate
   (`trendlineGate` plus `poolable`) first, then rank, merge, per-pivot, and

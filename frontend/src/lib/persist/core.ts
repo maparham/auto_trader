@@ -9,6 +9,7 @@ import { CLERK_ENABLED, getAuthToken, hasTokenGetter } from "../authToken";
 import { isDemoMode } from "../demoMode";
 import { isImpersonating, withImpersonation } from "../impersonation";
 import { PREFIX } from "../workspaceKeys";
+import { renameLegacyKey } from "../legacyStorageKeys";
 
 export { PREFIX };
 
@@ -17,7 +18,7 @@ export { PREFIX };
 // Each DATA-BROKER (capital / ig-demo / ig-live) is its own isolated platform
 // instance: its own tabs, named layouts, scratch, recent symbols, templates and
 // alerts. We get that by prefixing every WORKSPACE-ROOT key with the broker id —
-// `auto-trader.b.<broker>.<suffix>`. Switching brokers swaps the whole workspace.
+// `chartkar.b.<broker>.<suffix>`. Switching brokers swaps the whole workspace.
 //
 // What is and isn't broker-scoped:
 //  - ROOTS (this file's tabs/layouts/scratch/recent/template/alerts)  -> per broker
@@ -578,6 +579,14 @@ export async function hydrateFromBackend(): Promise<boolean> {
   if (snapshot === null || typeof snapshot !== "object" || Array.isArray(snapshot)) {
     return false;
   }
+  // Keys stored by a backend from before the rename: read them under the new
+  // names (a key already stored under the new name wins).
+  for (const k of Object.keys(snapshot)) {
+    const renamed = renameLegacyKey(k);
+    if (!renamed) continue;
+    if (!(renamed in snapshot)) snapshot[renamed] = snapshot[k];
+    delete snapshot[k];
+  }
   // Backend reachable and snapshot in hand: from here on, mirror every write up.
   // (Flipped BEFORE the writes below so seedBackendFromLocal's PUTs go through.)
   //
@@ -686,7 +695,7 @@ function seedBackendFromLocal(): void {
   }
 }
 
-// The RETIRED per-broker working-set root (`auto-trader.b.<broker>.tabs`) — the
+// The RETIRED per-broker working-set root (`chartkar.b.<broker>.tabs`) — the
 // working tab set lives in the named layout body / scratch now. workspace.ts's
 // pruneLegacyTabsKeys deletes these on every boot; seedBackendFromLocal above
 // must skip them too, or its fire-and-forget PUT can race the prune's DELETE on
@@ -694,7 +703,7 @@ function seedBackendFromLocal(): void {
 // never contain dots, so requiring no further dot after the broker segment
 // spares a layout body that happens to be named "tabs" (`...layout.tabs`).
 export function isLegacyTabsKey(k: string): boolean {
-  return /^auto-trader\.b\.[^.]+\.tabs$/.test(k);
+  return /^chartkar\.b\.[^.]+\.tabs$/.test(k);
 }
 
 // --- live cross-tab/device updates (WebSocket push) --------------------------

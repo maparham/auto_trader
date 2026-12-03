@@ -200,7 +200,7 @@ keeping `capital:live` as-is — not needed here.)
 User decision: the live feed opens **blank** (no tabs), but its **named-layout
 library** is populated so a saved layout can be applied.
 
-Per-broker workspace keys live under `auto-trader.b.<broker>.*` (`persist.ts:root`).
+Per-broker workspace keys live under `chartkar.b.<broker>.*` (`persist.ts:root`).
 Named-layout keys (`persist.ts:529-534`):
 
 - **Seed into `capital-live`** (so layouts can be applied): `layouts` (the index)

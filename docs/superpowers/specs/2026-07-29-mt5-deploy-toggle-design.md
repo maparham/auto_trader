@@ -9,7 +9,7 @@ the account record survives, billing stops while undeployed, redeploy takes
 ## Problem
 
 Today the backend *auto-deploys* the account: `MT5Broker._ensure()`
-(`backend/auto_trader/brokers/mt5.py:342`) calls `acct.deploy()` whenever the
+(`backend/chartkar/brokers/mt5.py:342`) calls `acct.deploy()` whenever the
 account is not `DEPLOYING`/`DEPLOYED`. Any background poll (positions strip,
 broker list, chart data) that touches MT5 would silently re-deploy an account
 the user just turned off — and billing resumes. `aclose()` also deliberately
@@ -58,7 +58,7 @@ via the existing `guarded(...)` error path with a clear
 
 ### Backend: router
 
-New endpoints in a new `backend/auto_trader/api/routers/mt5.py` (auto-mounted
+New endpoints in a new `backend/chartkar/api/routers/mt5.py` (auto-mounted
 like the others), mirroring the compute-host trio in `compute.py`:
 
 - `GET  /api/mt5/deploy-state` → `{"state": "on"|"turning-on"|"off"|"turning-off"|"unconfigured", "detail": str|null}`

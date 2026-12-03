@@ -57,7 +57,7 @@ describe("refuseClipboardCopy", () => {
 // also import the gate.
 describe("every clipboard-envelope writer is gated", () => {
   const SRC = new URL("..", import.meta.url).pathname;
-  const ENVELOPE = /__autoTrader(Drawing|Indicator)\b/;
+  const ENVELOPE = /__chartkar(Drawing|Indicator)\b/;
 
   // Import lines stripped first: the identifier appearing in an import proves
   // nothing (the first version of this scan passed against a Toolbar whose CALL

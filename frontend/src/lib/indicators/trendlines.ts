@@ -27,7 +27,7 @@
 // and the parity golden is what holds that.
 //
 // Ported operation-for-operation to
-// backend/auto_trader/indicators/trendlines.py; keep the arithmetic order
+// backend/chartkar/indicators/trendlines.py; keep the arithmetic order
 // identical (see core.py's parity contract).
 
 import type {

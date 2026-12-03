@@ -1,5 +1,5 @@
 """Backend plateau scoring mirrors frontend lib/sweepPlateau.ts semantics."""
-from auto_trader.engine.plateau import with_plateau
+from chartkar.engine.plateau import with_plateau
 
 AXES = [{"kind": "range", "targets": ["param:fast"]}]
 

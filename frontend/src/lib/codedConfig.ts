@@ -26,7 +26,7 @@ export type CodedSetName = "backtest" | "live";
 // the cross-tab overlay stomp: two panels editing configs for DIFFERENT files
 // would race on the shared key and last-write-wins would drop one edit.
 const KEY = (set: CodedSetName, filename: string) =>
-  `auto-trader.codedCfg.${set}.${filename}`;
+  `chartkar.codedCfg.${set}.${filename}`;
 
 const emptyGroup = (): RuleGroup => ({ combine: "AND", rules: [] });
 

@@ -29,11 +29,11 @@ rows to a group, per the 2026-08-04 count/predicates design.)
 **All detection logic lives in the indicator modules. The backtest/expr layer
 holds no pattern math** — it calls an interface only. This is the convention
 `evaluate.py` already follows for EMA/RSI/ATR/AVWAP (`evaluate.py:9-12` imports
-from `auto_trader.indicators.core` and `.mtf`).
+from `chartkar.indicators.core` and `.mtf`).
 
 ### Backend interface
 
-New `auto_trader/indicators/candle_patterns.py`, beside `core.py` and `mtf.py`.
+New `chartkar/indicators/candle_patterns.py`, beside `core.py` and `mtf.py`.
 Its entire public surface:
 
 ```python

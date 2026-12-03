@@ -15,11 +15,11 @@ import time
 import pytest
 from fastapi import HTTPException
 
-from auto_trader.api import app as app_module
-from auto_trader.api import deps
-from auto_trader.brokers.base import MarketDataBroker
-from auto_trader.brokers.registry import BrokerRegistry
-from auto_trader.core.broker_health import BrokerHealth
+from chartkar.api import app as app_module
+from chartkar.api import deps
+from chartkar.brokers.base import MarketDataBroker
+from chartkar.brokers.registry import BrokerRegistry
+from chartkar.core.broker_health import BrokerHealth
 
 
 class _StubBroker(MarketDataBroker):
@@ -45,7 +45,7 @@ def _install(monkeypatch, *, call_timeout: float, fail_threshold: int) -> None:
     reg = BrokerRegistry()
     reg.add_data("slow", _StubBroker(delay=10.0))  # "down" broker: hangs
     reg.add_data("fast", _StubBroker(delay=0.0))  # healthy broker
-    # _registry/BROKER_HEALTH moved to auto_trader.api.deps in the app split; the
+    # _registry/BROKER_HEALTH moved to chartkar.api.deps in the app split; the
     # market route's get_data()/guarded() read them from there, so patch deps.
     monkeypatch.setattr(deps, "_registry", reg)
     monkeypatch.setattr(

@@ -1,7 +1,7 @@
 """Sweep archive endpoints: roundtrip, summaries, cap, delete."""
 from fastapi.testclient import TestClient
 
-from auto_trader.api.app import app
+from chartkar.api.app import app
 
 client = TestClient(app)
 
@@ -18,8 +18,8 @@ def rec(name="s1", net=100.0):
 
 
 def test_roundtrip_and_summary(tmp_path, monkeypatch):
-    import auto_trader.api.routers.backtest as bt
-    from auto_trader.core.sweep_store import SweepStore
+    import chartkar.api.routers.backtest as bt
+    from chartkar.core.sweep_store import SweepStore
     monkeypatch.setattr(bt, "SWEEP_STORE", SweepStore(str(tmp_path / "s.db")))
 
     rid = client.post("/api/backtest/sweeps", json=rec()).json()["id"]
@@ -38,8 +38,8 @@ def test_roundtrip_and_summary(tmp_path, monkeypatch):
 def test_corrupt_row_is_skipped_not_500(tmp_path, monkeypatch):
     import sqlite3
 
-    import auto_trader.api.routers.backtest as bt
-    from auto_trader.core.sweep_store import SweepStore
+    import chartkar.api.routers.backtest as bt
+    from chartkar.core.sweep_store import SweepStore
 
     db = str(tmp_path / "s.db")
     monkeypatch.setattr(bt, "SWEEP_STORE", SweepStore(db))
@@ -59,8 +59,8 @@ def test_corrupt_row_is_skipped_not_500(tmp_path, monkeypatch):
 
 
 def test_negative_limit_is_clamped(tmp_path, monkeypatch):
-    import auto_trader.api.routers.backtest as bt
-    from auto_trader.core.sweep_store import SweepStore
+    import chartkar.api.routers.backtest as bt
+    from chartkar.core.sweep_store import SweepStore
 
     monkeypatch.setattr(bt, "SWEEP_STORE", SweepStore(str(tmp_path / "s.db"), cap=2))
     for i in range(3):
@@ -73,8 +73,8 @@ def test_negative_limit_is_clamped(tmp_path, monkeypatch):
 
 
 def test_cap_prunes_oldest(tmp_path, monkeypatch):
-    import auto_trader.api.routers.backtest as bt
-    from auto_trader.core.sweep_store import SweepStore
+    import chartkar.api.routers.backtest as bt
+    from chartkar.core.sweep_store import SweepStore
     monkeypatch.setattr(bt, "SWEEP_STORE", SweepStore(str(tmp_path / "s.db"), cap=2))
     ids = [client.post("/api/backtest/sweeps", json=rec(name=f"s{i}")).json()["id"]
            for i in range(3)]

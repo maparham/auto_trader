@@ -8,9 +8,9 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from auto_trader.api.app import app
-from auto_trader.core.pattern_series import PatternSeriesCache
-import auto_trader.api.routers.patterns as patterns_router
+from chartkar.api.app import app
+from chartkar.core.pattern_series import PatternSeriesCache
+import chartkar.api.routers.patterns as patterns_router
 
 
 MOTIF = [
@@ -574,8 +574,8 @@ def test_a_derived_resolution_searches_the_folded_base_series(tmp_path, monkeypa
 
     # The query IS the newest months as the chart would show them: fold the
     # same days and take the last 8 buckets.
-    from auto_trader.core.candle_aggregate import DERIVED
-    from auto_trader.core.pattern_series import fold_arrays
+    from chartkar.core.candle_aggregate import DERIVED
+    from chartkar.core.pattern_series import fold_arrays
 
     arr = np.asarray(rows, dtype=np.float64)
     fts, fohlc = fold_arrays(arr[:, 0].astype(np.int64), arr[:, 1:5], DERIVED["MONTH"])
@@ -638,8 +638,8 @@ def test_a_gap_straddling_window_is_still_rejected_on_a_coarser_series(tmp_path,
 def test_fold_arrays_matches_bucket_open_for_custom_kinds():
     import numpy as np
 
-    from auto_trader.core.candle_aggregate import bucket_open, rule_for
-    from auto_trader.core.pattern_series import fold_arrays
+    from chartkar.core.candle_aggregate import bucket_open, rule_for
+    from chartkar.core.pattern_series import fold_arrays
 
     # 1m bars across two midnights, and daily bars across two years.
     minute_ts = np.arange(1_751_760_000 - 3600, 1_751_760_000 + 86400 + 3600, 60, dtype=np.int64)

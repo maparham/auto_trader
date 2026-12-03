@@ -23,11 +23,11 @@
 ### Task 1: Hosted-mode lockdown of the remote-compute proxy
 
 **Files:**
-- Modify: `backend/auto_trader/api/routers/compute.py` (imports, `compute_status`, `forward`)
+- Modify: `backend/chartkar/api/routers/compute.py` (imports, `compute_status`, `forward`)
 - Create: `backend/tests/test_api_compute_hosted.py`
 
 **Interfaces:**
-- Consumes: `auto_trader.api.auth.auth_enabled()` (exists), `tests/clerk_fake.py` (`install(monkeypatch)`, `make_token(sub=...)`).
+- Consumes: `chartkar.api.auth.auth_enabled()` (exists), `tests/clerk_fake.py` (`install(monkeypatch)`, `make_token(sub=...)`).
 - Produces: hosted behavior later smoke-tested in Task 4's script edits; no code interfaces for other tasks.
 
 - [ ] **Step 1: Write the failing tests**
@@ -43,7 +43,7 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from auto_trader.api.app import app
+from chartkar.api.app import app
 from tests import clerk_fake
 
 
@@ -96,7 +96,7 @@ Expected: first two tests FAIL (403 missing / status True); dev-mode test PASSES
 
 - [ ] **Step 3: Implement**
 
-In `backend/auto_trader/api/routers/compute.py`:
+In `backend/chartkar/api/routers/compute.py`:
 
 ```python
 from ..auth import auth_enabled
@@ -139,7 +139,7 @@ Expected: PASS.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/api/routers/compute.py backend/tests/test_api_compute_hosted.py
+git add backend/chartkar/api/routers/compute.py backend/tests/test_api_compute_hosted.py
 git commit -m "feat(hosted): refuse remote-compute proxying when auth is enabled"
 ```
 
@@ -148,18 +148,18 @@ git commit -m "feat(hosted): refuse remote-compute proxying when auth is enabled
 ### Task 2: JWKS verification off the event loop + WS-token log redaction
 
 **Files:**
-- Modify: `backend/auto_trader/api/auth.py` (middleware + `verify_ws`)
-- Modify: `backend/auto_trader/api/app.py` (`_configure_logging`)
+- Modify: `backend/chartkar/api/auth.py` (middleware + `verify_ws`)
+- Modify: `backend/chartkar/api/app.py` (`_configure_logging`)
 - Create: `backend/tests/test_log_redaction.py`
 - Test (existing, must stay green): `backend/tests/test_api_auth.py`, `backend/tests/test_api_auth_ws.py`
 
 **Interfaces:**
 - Consumes: `verify_token` (unchanged signature `(token: str) -> str`).
-- Produces: `auto_trader.api.app._TokenRedactionFilter` (class, `filter(record) -> bool`), unit-tested directly.
+- Produces: `chartkar.api.app._TokenRedactionFilter` (class, `filter(record) -> bool`), unit-tested directly.
 
 - [ ] **Step 1: Move verification to a thread**
 
-In `backend/auto_trader/api/auth.py`, add `import asyncio` to the imports. In the `_auth` middleware replace:
+In `backend/chartkar/api/auth.py`, add `import asyncio` to the imports. In the `_auth` middleware replace:
 
 ```python
         try:
@@ -197,7 +197,7 @@ from __future__ import annotations
 
 import logging
 
-from auto_trader.api.app import _TokenRedactionFilter
+from chartkar.api.app import _TokenRedactionFilter
 
 
 def _record(args) -> logging.LogRecord:
@@ -235,7 +235,7 @@ Expected: FAIL with ImportError (`_TokenRedactionFilter` not defined).
 
 - [ ] **Step 5: Implement the filter**
 
-In `backend/auto_trader/api/app.py`, above `_configure_logging`:
+In `backend/chartkar/api/app.py`, above `_configure_logging`:
 
 ```python
 _TOKEN_RE = re.compile(r"(token=)[^&\s\"']+")
@@ -278,7 +278,7 @@ Expected: PASS.
 - [ ] **Step 7: Commit**
 
 ```bash
-git add backend/auto_trader/api/auth.py backend/auto_trader/api/app.py backend/tests/test_log_redaction.py
+git add backend/chartkar/api/auth.py backend/chartkar/api/app.py backend/tests/test_log_redaction.py
 git commit -m "feat(hosted): JWKS verification off the event loop; redact WS tokens from access logs"
 ```
 
@@ -293,7 +293,7 @@ git commit -m "feat(hosted): JWKS verification off the event loop; redact WS tok
 
 **Interfaces:**
 - Consumes: `useUser()` from `@clerk/clerk-react` (inside `<SignedIn>`, `user` is non-null once `isLoaded`).
-- Produces: `AccountGate` (default export, `{ children: ReactNode }`); the localStorage key `auto-trader.lastUserId` (raw string, not JSON — new key, no existing reader).
+- Produces: `AccountGate` (default export, `{ children: ReactNode }`); the localStorage key `chartkar.lastUserId` (raw string, not JSON — new key, no existing reader).
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -304,7 +304,7 @@ Create `frontend/src/components/AccountGate.test.tsx`:
 //
 // On a shared browser, user B signing in after user A must not inherit A's
 // device-local state (activeLayoutId/scratch/autosave survive the hosted
-// hydrate by design). The gate wipes ALL auto-trader.* keys when the Clerk
+// hydrate by design). The gate wipes ALL chartkar.* keys when the Clerk
 // user id differs from the one stamped on this browser — before children
 // (and the persist hydrate they trigger) ever mount.
 import { afterEach, expect, it, vi } from "vitest";
@@ -323,35 +323,35 @@ afterEach(() => {
 });
 
 const seed = () => {
-  localStorage.setItem("auto-trader.b.capital.layouts", "[1]");
-  localStorage.setItem("auto-trader.b.capital.activeLayoutId", '"x"'); // device-local
+  localStorage.setItem("chartkar.b.capital.layouts", "[1]");
+  localStorage.setItem("chartkar.b.capital.activeLayoutId", '"x"'); // device-local
   localStorage.setItem("unrelated.key", "1");
 };
 
 it("same user: renders children, keys intact", () => {
   seed();
-  localStorage.setItem("auto-trader.lastUserId", "user_a");
+  localStorage.setItem("chartkar.lastUserId", "user_a");
   render(<AccountGate><div data-testid="app" /></AccountGate>);
   expect(screen.getByTestId("app")).toBeDefined();
-  expect(localStorage.getItem("auto-trader.b.capital.activeLayoutId")).toBe('"x"');
+  expect(localStorage.getItem("chartkar.b.capital.activeLayoutId")).toBe('"x"');
 });
 
-it("different user: wipes every auto-trader.* key (device-local included) and stamps the new id", () => {
+it("different user: wipes every chartkar.* key (device-local included) and stamps the new id", () => {
   seed();
-  localStorage.setItem("auto-trader.lastUserId", "user_b");
+  localStorage.setItem("chartkar.lastUserId", "user_b");
   render(<AccountGate><div data-testid="app" /></AccountGate>);
   expect(screen.getByTestId("app")).toBeDefined();
-  expect(localStorage.getItem("auto-trader.b.capital.layouts")).toBeNull();
-  expect(localStorage.getItem("auto-trader.b.capital.activeLayoutId")).toBeNull();
+  expect(localStorage.getItem("chartkar.b.capital.layouts")).toBeNull();
+  expect(localStorage.getItem("chartkar.b.capital.activeLayoutId")).toBeNull();
   expect(localStorage.getItem("unrelated.key")).toBe("1");
-  expect(localStorage.getItem("auto-trader.lastUserId")).toBe("user_a");
+  expect(localStorage.getItem("chartkar.lastUserId")).toBe("user_a");
 });
 
 it("first sign-in on this browser (no stamp): wipes and stamps", () => {
   seed();
   render(<AccountGate><div data-testid="app" /></AccountGate>);
-  expect(localStorage.getItem("auto-trader.b.capital.layouts")).toBeNull();
-  expect(localStorage.getItem("auto-trader.lastUserId")).toBe("user_a");
+  expect(localStorage.getItem("chartkar.b.capital.layouts")).toBeNull();
+  expect(localStorage.getItem("chartkar.lastUserId")).toBe("user_a");
 });
 ```
 
@@ -443,12 +443,12 @@ CLERK_PK="pk_live_Y2xlcmsudHJhZGVyLnJhaGthci5wcm8k"
 echo "==> preflight: box env must be hosted-mode (Clerk vars present)"
 "${SSH[@]}" "$HOST" '
   set -e
-  grep -q "^CLERK_JWKS_URL=" /etc/auto-trader/demo.env
-  grep -q "^CLERK_AUTHORIZED_PARTIES=" /etc/auto-trader/demo.env
-' || { echo "FAIL: /etc/auto-trader/demo.env is missing CLERK_JWKS_URL / CLERK_AUTHORIZED_PARTIES — add them first (see docs/superpowers/specs/2026-09-02-hosted-deployment-design.md §5)" >&2; exit 1; }
+  grep -q "^CLERK_JWKS_URL=" /etc/chartkar/demo.env
+  grep -q "^CLERK_AUTHORIZED_PARTIES=" /etc/chartkar/demo.env
+' || { echo "FAIL: /etc/chartkar/demo.env is missing CLERK_JWKS_URL / CLERK_AUTHORIZED_PARTIES — add them first (see docs/superpowers/specs/2026-09-02-hosted-deployment-design.md §5)" >&2; exit 1; }
 echo "==> preflight: no broker credentials on the box"
-if "${SSH[@]}" "$HOST" 'grep -Eiq "capital|^IG_|mt5" /etc/auto-trader/demo.env'; then
-  echo "FAIL: broker credentials found in /etc/auto-trader/demo.env" >&2; exit 1
+if "${SSH[@]}" "$HOST" 'grep -Eiq "capital|^IG_|mt5" /etc/chartkar/demo.env'; then
+  echo "FAIL: broker credentials found in /etc/chartkar/demo.env" >&2; exit 1
 fi
 ```
 
@@ -495,7 +495,7 @@ git commit -m "feat(deploy): authenticated deploy — Clerk build key, hosted-mo
 
 ## Not in this plan (runbook, requires explicit user OK)
 
-1. SSH to the box, append to `/etc/auto-trader/demo.env`:
+1. SSH to the box, append to `/etc/chartkar/demo.env`:
    `CLERK_JWKS_URL=https://clerk.trader.rahkar.pro/.well-known/jwks.json` and
    `CLERK_AUTHORIZED_PARTIES=https://trader.rahkar.pro`.
 2. Run `scripts/deploy-demo.sh`.

@@ -22,7 +22,7 @@
 ### Task 1: Backend `hour_stats` sufficient statistics
 
 **Files:**
-- Modify: `backend/auto_trader/engine/analysis.py`
+- Modify: `backend/chartkar/engine/analysis.py`
 - Test: `backend/tests/test_analysis.py`
 
 **Interfaces:**
@@ -58,12 +58,12 @@ def test_hour_stats_sorted_and_empty():
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && .venv/bin/python -m pytest tests/test_analysis.py -k hour_stats -v`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && .venv/bin/python -m pytest tests/test_analysis.py -k hour_stats -v`
 Expected: FAIL with `KeyError: 'hour_stats'`.
 
 - [ ] **Step 3: Implement the helper and wire it in**
 
-In `backend/auto_trader/engine/analysis.py`, add the helper next to `_rows` (after `_rows`, before `compute_analysis`):
+In `backend/chartkar/engine/analysis.py`, add the helper next to `_rows` (after `_rows`, before `compute_analysis`):
 
 ```python
 def _hour_stats(trades: list[dict]) -> list[dict]:
@@ -97,18 +97,18 @@ In the `compute_analysis` return dict, add the key (alongside `"context"`):
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && .venv/bin/python -m pytest tests/test_analysis.py -k hour_stats -v`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && .venv/bin/python -m pytest tests/test_analysis.py -k hour_stats -v`
 Expected: PASS (2 tests).
 
 - [ ] **Step 5: Run the analysis + API-analysis suites to confirm no regression**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && .venv/bin/python -m pytest tests/test_analysis.py tests/test_api_backtest_analysis.py -q`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && .venv/bin/python -m pytest tests/test_analysis.py tests/test_api_backtest_analysis.py -q`
 Expected: all PASS.
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/engine/analysis.py backend/tests/test_analysis.py
+git add backend/chartkar/engine/analysis.py backend/tests/test_analysis.py
 git commit -m "feat(analysis): per-hour sufficient stats for time-of-day breakdown"
 ```
 
@@ -195,7 +195,7 @@ describe("hourBucketRows", () => {
 
 - [ ] **Step 3: Run tests to verify they fail**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/BacktestAnalysisPanel.test.tsx`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/BacktestAnalysisPanel.test.tsx`
 Expected: FAIL. `hourBucketRows` is not exported (import error / not a function).
 
 - [ ] **Step 4: Implement `hourBucketRows` and export it**
@@ -278,12 +278,12 @@ And extend the row-source branch inside the `.map`:
 
 - [ ] **Step 6: Run tests to verify they pass**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/BacktestAnalysisPanel.test.tsx`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/BacktestAnalysisPanel.test.tsx`
 Expected: all PASS, including the three new `hourBucketRows` tests and all pre-existing tests.
 
 - [ ] **Step 7: Typecheck**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx tsc -b`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx tsc -b`
 Expected: only pre-existing errors, zero new ones in `api.ts` or `BacktestAnalysisPanel.tsx`.
 
 - [ ] **Step 8: Commit**

@@ -186,11 +186,11 @@ cache; it does not touch the socket.
 
 ## Files touched
 
-- **New:** `backend/auto_trader/core/candle_accumulator.py` (singleton +
+- **New:** `backend/chartkar/core/candle_accumulator.py` (singleton +
   refcount + tasks + policy).
 - **New method:** `CandleCache.backfill_below` + `backfill_state` table in
-  `backend/auto_trader/core/candle_cache.py`.
-- **Wiring:** `backend/auto_trader/api/routers/stream.py` — call
+  `backend/chartkar/core/candle_cache.py`.
+- **Wiring:** `backend/chartkar/api/routers/stream.py` — call
   `on_view_start` in setup and `on_view_stop` in `finally` for native and
   derived (base-key) paths; skip seconds.
 - **Tests:** new `test_candle_accumulator.py`; extend candle_cache tests.

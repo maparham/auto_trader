@@ -24,10 +24,10 @@
 
 ## File Structure
 
-- Create `backend/auto_trader/engine/scaling.py` — `SpacingSpec`, `ScalingConfig` dataclasses + pure `spacing_ok()`.
-- Modify `backend/auto_trader/engine/backtest.py` — engine accepts `long_scaling`/`short_scaling`; gate opens (cap + spacing), append-only `_open`, `_close_all`, per-fill commission, last-open tracking.
-- Modify `backend/auto_trader/strategy/rule.py` — drop the entry flat-gate; guard exit on holding.
-- Modify `backend/auto_trader/api/app.py` — `ScalingConfig` DTO, request fields, spacing-ATR validation, wiring.
+- Create `backend/chartkar/engine/scaling.py` — `SpacingSpec`, `ScalingConfig` dataclasses + pure `spacing_ok()`.
+- Modify `backend/chartkar/engine/backtest.py` — engine accepts `long_scaling`/`short_scaling`; gate opens (cap + spacing), append-only `_open`, `_close_all`, per-fill commission, last-open tracking.
+- Modify `backend/chartkar/strategy/rule.py` — drop the entry flat-gate; guard exit on holding.
+- Modify `backend/chartkar/api/app.py` — `ScalingConfig` DTO, request fields, spacing-ATR validation, wiring.
 - Modify `frontend/src/lib/backtestConfig.ts` — `ScalingConfig` types + `scalingAtrLengths()` + fold into `longestIndicatorLength`.
 - Modify `frontend/src/lib/backtestSeries.ts` — emit spacing `ATR_{n}`.
 - Modify `frontend/src/api.ts`, `frontend/src/BacktestButton.tsx` — request wiring.
@@ -41,7 +41,7 @@ Backend tasks 1–3 are independent of frontend tasks 4–5.
 ### Task 1: Scaling config + pure spacing helper
 
 **Files:**
-- Create: `backend/auto_trader/engine/scaling.py`
+- Create: `backend/chartkar/engine/scaling.py`
 - Test: `backend/tests/test_scaling.py`
 
 **Interfaces:**
@@ -51,7 +51,7 @@ Backend tasks 1–3 are independent of frontend tasks 4–5.
 
 ```python
 # backend/tests/test_scaling.py
-from auto_trader.engine.scaling import SpacingSpec, ScalingConfig, spacing_ok
+from chartkar.engine.scaling import SpacingSpec, ScalingConfig, spacing_ok
 
 
 def test_no_spec_or_no_prior_open_always_ok():
@@ -92,7 +92,7 @@ Expected: FAIL — module missing.
 - [ ] **Step 3: Write the module**
 
 ```python
-# backend/auto_trader/engine/scaling.py
+# backend/chartkar/engine/scaling.py
 """Scaling config for the backtest: how many independent positions a side may
 hold and how far apart their opens must be. Pure spacing math lives here; the
 engine owns the cap and calls this per candidate open."""
@@ -146,7 +146,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/engine/scaling.py backend/tests/test_scaling.py
+git add backend/chartkar/engine/scaling.py backend/tests/test_scaling.py
 git commit -m "feat(backtest): scaling config + pure spacing helper"  # + trailers
 ```
 
@@ -155,8 +155,8 @@ git commit -m "feat(backtest): scaling config + pure spacing helper"  # + traile
 ### Task 2: Engine multi-open + strategy gate-drop
 
 **Files:**
-- Modify: `backend/auto_trader/engine/backtest.py`
-- Modify: `backend/auto_trader/strategy/rule.py`
+- Modify: `backend/chartkar/engine/backtest.py`
+- Modify: `backend/chartkar/strategy/rule.py`
 - Test: `backend/tests/test_backtest_multi.py`
 
 **Interfaces:**
@@ -175,10 +175,10 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle, Side, Signal
-from auto_trader.engine.backtest import BacktestEngine
-from auto_trader.engine.scaling import ScalingConfig, SpacingSpec
-from auto_trader.strategy.base import Context, Strategy
+from chartkar.core.models import Candle, Side, Signal
+from chartkar.engine.backtest import BacktestEngine
+from chartkar.engine.scaling import ScalingConfig, SpacingSpec
+from chartkar.strategy.base import Context, Strategy
 
 
 def _c(t0, i, o, h, l, c):
@@ -226,12 +226,12 @@ Expected: FAIL — `long_scaling` is not a valid kwarg / cap not enforced.
 
 - [ ] **Step 4: Engine — accept `*_scaling`, gate opens, close-all, per-fill commission, last-open tracking**
 
-In `backend/auto_trader/engine/backtest.py`:
+In `backend/chartkar/engine/backtest.py`:
 
 Add the import:
 
 ```python
-from auto_trader.engine.scaling import ScalingConfig, spacing_ok
+from chartkar.engine.scaling import ScalingConfig, spacing_ok
 ```
 
 Extend `__init__` (after `series=...`):
@@ -322,7 +322,7 @@ Note: `_reduce` and the intra-bar/trailing/`_unrealized`/settle logic from P1 ar
 
 - [ ] **Step 5: Strategy — drop the entry flat-gate, guard exit on holding**
 
-In `backend/auto_trader/strategy/rule.py`, replace the long and short bucket blocks in `on_bar` with:
+In `backend/chartkar/strategy/rule.py`, replace the long and short bucket blocks in `on_bar` with:
 
 ```python
         # Long: entry fires whenever the rule passes (the ENGINE caps how many
@@ -366,7 +366,7 @@ Run: `cd backend && .venv/bin/python -m pytest -q` → the SAME count as Step 1 
 - [ ] **Step 7: Commit**
 
 ```bash
-git add backend/auto_trader/engine/backtest.py backend/auto_trader/strategy/rule.py backend/tests/test_backtest_multi.py
+git add backend/chartkar/engine/backtest.py backend/chartkar/strategy/rule.py backend/tests/test_backtest_multi.py
 git commit -m "feat(backtest): independent multi-open with max-concurrent + spacing"  # + trailers
 ```
 
@@ -375,7 +375,7 @@ git commit -m "feat(backtest): independent multi-open with max-concurrent + spac
 ### Task 3: Backend DTO + wiring
 
 **Files:**
-- Modify: `backend/auto_trader/api/app.py`
+- Modify: `backend/chartkar/api/app.py`
 - Test: `backend/tests/test_api_backtest.py`
 
 **Interfaces:**
@@ -407,7 +407,7 @@ Run: `cd backend && .venv/bin/python -m pytest tests/test_api_backtest.py -q -k 
 
 - [ ] **Step 3: Add the DTO + fields + validation + wiring**
 
-In `app.py` add the import `from auto_trader.engine.scaling import ScalingConfig, SpacingSpec` and, after the risk DTOs:
+In `app.py` add the import `from chartkar.engine.scaling import ScalingConfig, SpacingSpec` and, after the risk DTOs:
 
 ```python
 class SpacingSpecDTO(BaseModel):
@@ -460,7 +460,7 @@ Run: `cd backend && .venv/bin/python -m pytest tests/test_api_backtest.py -q` �
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/app.py backend/tests/test_api_backtest.py
+git add backend/chartkar/api/app.py backend/tests/test_api_backtest.py
 git commit -m "feat(backtest): scaling DTO, spacing-ATR validation, engine wiring"  # + trailers
 ```
 

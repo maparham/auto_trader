@@ -9,8 +9,8 @@ import { addTabOn, seedSingleChartDefault, stubStateApi } from "./helpers";
 
 const storedCount = (page: Page) =>
   page.evaluate(() => {
-    const active = sessionStorage.getItem("auto-trader.activeTabId") ?? "";
-    const key = Object.keys(localStorage).find((k) => k.startsWith(`auto-trader.tab.${active}.drawings.`));
+    const active = sessionStorage.getItem("chartkar.activeTabId") ?? "";
+    const key = Object.keys(localStorage).find((k) => k.startsWith(`chartkar.tab.${active}.drawings.`));
     return key ? (JSON.parse(localStorage.getItem(key) || "[]") as unknown[]).length : 0;
   });
 const hLinesOnChart = (page: Page) =>

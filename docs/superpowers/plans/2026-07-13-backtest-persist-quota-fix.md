@@ -183,8 +183,8 @@ beforeEach(() => localStorage.clear());
 
 describe("save()", () => {
   it("returns true and writes on success", () => {
-    expect(save("auto-trader.k", { a: 1 })).toBe(true);
-    expect(localStorage.getItem("auto-trader.k")).toBe('{"a":1}');
+    expect(save("chartkar.k", { a: 1 })).toBe(true);
+    expect(localStorage.getItem("chartkar.k")).toBe('{"a":1}');
   });
 
   it("returns false when setItem throws (quota) and does not throw", () => {
@@ -194,7 +194,7 @@ describe("save()", () => {
       throw new DOMException("quota", "QuotaExceededError");
     };
     try {
-      expect(save("auto-trader.big", { a: 1 })).toBe(false);
+      expect(save("chartkar.big", { a: 1 })).toBe(false);
     } finally {
       localStorage.setItem = orig;
     }
@@ -310,7 +310,7 @@ const bigResult = (nEquity: number) =>
     metrics: {} as never,
   }) as unknown as import("../../api").BacktestResult;
 
-const KEY = "auto-trader.tab.A.backtest.US100";
+const KEY = "chartkar.tab.A.backtest.US100";
 
 describe("saveBacktestResult / loadBacktestResult", () => {
   it("downsamples equity to <= cap and strips candles on save", () => {

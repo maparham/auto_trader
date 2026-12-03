@@ -60,7 +60,7 @@ export default function DrawingContextMenu({ controller }: { controller: ChartCo
     const d = overlays?.getDrawing(id);
     if (!d) return;
     const payload = {
-      __autoTraderDrawing: 1 as const,
+      __chartkarDrawing: 1 as const,
       name: d.name,
       points: d.points,
       styles: d.styles,

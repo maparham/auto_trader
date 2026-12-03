@@ -10,18 +10,18 @@ from __future__ import annotations
 
 import asyncio
 
-from auto_trader.core.state_store import StateStore
+from chartkar.core.state_store import StateStore
 
 USER = "dev"
 
 
 def test_set_and_get_all(tmp_path):
     store = StateStore(str(tmp_path / "s.db"))
-    asyncio.run(store.set(USER, "auto-trader.tabs", '[{"id":"t1"}]'))
-    asyncio.run(store.set(USER, "auto-trader.activeTab", '"t1"'))
+    asyncio.run(store.set(USER, "chartkar.tabs", '[{"id":"t1"}]'))
+    asyncio.run(store.set(USER, "chartkar.activeTab", '"t1"'))
     assert asyncio.run(store.get_all(USER)) == {
-        "auto-trader.tabs": '[{"id":"t1"}]',
-        "auto-trader.activeTab": '"t1"',
+        "chartkar.tabs": '[{"id":"t1"}]',
+        "chartkar.activeTab": '"t1"',
     }
 
 
@@ -53,9 +53,9 @@ def test_delete_missing_key_is_noop(tmp_path):
 def test_state_survives_reopen(tmp_path):
     path = str(tmp_path / "s.db")
     store = StateStore(path)
-    asyncio.run(store.set(USER, "auto-trader.tabs", '[{"id":"t1"}]'))
+    asyncio.run(store.set(USER, "chartkar.tabs", '[{"id":"t1"}]'))
     reopened = StateStore(path)
-    assert asyncio.run(reopened.get_all(USER)) == {"auto-trader.tabs": '[{"id":"t1"}]'}
+    assert asyncio.run(reopened.get_all(USER)) == {"chartkar.tabs": '[{"id":"t1"}]'}
 
 
 def test_get_single_key(tmp_path):

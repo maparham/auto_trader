@@ -27,7 +27,7 @@ same cell at the same time. Drawing saves remain full per-cell snapshots.
 - `onBackendPush` (`App.tsx`) treats every backend push as potentially "my
   view".
 - Already per-tab and kept as-is: active chart tab (sessionStorage
-  `auto-trader.activeTabId`), sweep resume, scratch/autosave, backtest/live
+  `chartkar.activeTabId`), sweep resume, scratch/autosave, backtest/live
   UI-pref flat keys, and the live-engine BroadcastChannel lease.
 
 ## Design

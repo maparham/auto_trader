@@ -15,7 +15,7 @@ import pathlib
 
 import pytest
 
-from auto_trader.indicators.slope import (
+from chartkar.indicators.slope import (
     parse_slope_config, slope_outputs, slope_warmup,
 )
 

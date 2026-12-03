@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import asyncio
 
-from auto_trader.api.routers import charts
-from auto_trader.core import candle_cache as cc
+from chartkar.api.routers import charts
+from chartkar.core import candle_cache as cc
 
 
 def test_active_backfills_endpoint_maps_registry_entries():

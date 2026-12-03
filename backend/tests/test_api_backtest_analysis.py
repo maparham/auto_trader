@@ -15,10 +15,10 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 
-from auto_trader.api import app as app_module
-import auto_trader.api.routers.backtest as bt_router
-import auto_trader.strategy.loader as loader
-from auto_trader.core.run_store import RunStore
+from chartkar.api import app as app_module
+import chartkar.api.routers.backtest as bt_router
+import chartkar.strategy.loader as loader
+from chartkar.core.run_store import RunStore
 
 # Handlers are invoked directly (no TestClient), so a fake Request stands in
 # for the auth middleware's request.state.user_id ('dev' in local mode).

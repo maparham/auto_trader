@@ -40,7 +40,7 @@
 
 - `frontend/src/lib/indicators/trendlines.ts`: selection pipeline (`selectLevels`, `selectDrawnLines`, `pivotDepths`, `levelPositions`), scan live cap. Delete `poolLines`, `groupLevels`.
 - `frontend/src/lib/indicators/trendlinesOutputs.ts`: `MAX_LIVE_MULT` becomes `MAX_LIVE`; `MAX_MAX_LINES` doc.
-- `backend/auto_trader/indicators/trendlines.py`: Python twin of both. Delete `pool_lines`.
+- `backend/chartkar/indicators/trendlines.py`: Python twin of both. Delete `pool_lines`.
 - `frontend/src/lib/indicators/trendlinesKbh.fixture.json` + `trendlinesKbh.test.ts`: new acceptance fixture.
 - `frontend/src/lib/indicators/trendlines.test.ts`, `trendlinesDxy.test.ts`, `trendlinesTsla.test.ts`: updated tests.
 - `backend/tests/test_trendlines_indicator.py`: updated tests.
@@ -62,7 +62,7 @@
 - [ ] **Step 1: Capture the fixture** (backend must be running on :8000)
 
 ```bash
-cd /Users/mahmoudparham/projects/auto_trader && python3 - <<'EOF'
+cd /Users/mahmoudparham/projects/chartkar && python3 - <<'EOF'
 import json, urllib.request, datetime as dt
 Y = 365 * 86400
 start = int(dt.datetime(2015, 1, 1, tzinfo=dt.UTC).timestamp())
@@ -159,7 +159,7 @@ git commit -m "test(trendlines): KBH daily fixture pinning the Max Projection 30
 
 **Files:**
 - Modify: `frontend/src/lib/indicators/trendlines.ts` (`TrendlineDedupe` ~1402, `groupLevels` ~1690, `pivotDepths` ~1730, `selectLevels` ~1793, `poolLines` ~1661, `selectDrawnLines` ~1853, `levelPositions` ~1573)
-- Modify: `backend/auto_trader/indicators/trendlines.py` (`pool_lines` ~320, `select_levels` ~345, `level_positions` ~282, emit step ~836)
+- Modify: `backend/chartkar/indicators/trendlines.py` (`pool_lines` ~320, `select_levels` ~345, `level_positions` ~282, emit step ~836)
 - Modify: `frontend/src/lib/indicators/trendlines.test.ts`, `frontend/src/lib/indicators/trendlinesKbh.test.ts`, `frontend/src/lib/indicators/trendlinesDxy.test.ts` (only call sites of removed functions)
 - Modify: `backend/tests/test_trendlines_indicator.py`
 - Regenerate: `backend/tests/fixtures/indicator_golden.json`
@@ -359,7 +359,7 @@ Then: `grep -rn "poolLines\|groupLevels" frontend/src` must print nothing; fix a
 
 In `trendlinesKbh.test.ts`, turn the todo back on: `it.each([100, 300])` and delete the `it.todo` line.
 
-- [ ] **Step 5: Port to Python** in `backend/auto_trader/indicators/trendlines.py`
+- [ ] **Step 5: Port to Python** in `backend/chartkar/indicators/trendlines.py`
 
 Replace `level_positions` with the helper plus wrapper, delete `pool_lines`, replace `select_levels`:
 
@@ -497,7 +497,7 @@ def _cap_line_sloped(i1, i2, p1, p2, touches):
 - [ ] **Step 7: Regenerate the golden and run everything touched** (one batched command)
 
 ```bash
-cd /Users/mahmoudparham/projects/auto_trader/frontend && npx vitest run \
+cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run \
   src/lib/indicators/trendlines.test.ts src/lib/indicators/trendlinesKbh.test.ts \
   src/lib/indicators/trendlinesDxy.test.ts src/lib/indicators/trendlinesTsla.test.ts \
   src/lib/indicators/trendlinesEurusd.test.ts src/lib/indicators/trendlines.incremental.test.ts \
@@ -513,10 +513,10 @@ If Python parity fails, the ports differ: compare `select_levels` and the emit s
 - [ ] **Step 8: Commit**
 
 ```bash
-cd /Users/mahmoudparham/projects/auto_trader && git add \
+cd /Users/mahmoudparham/projects/chartkar && git add \
   frontend/src/lib/indicators/trendlines.ts frontend/src/lib/indicators/trendlines.test.ts \
   frontend/src/lib/indicators/trendlinesKbh.test.ts \
-  backend/auto_trader/indicators/trendlines.py backend/tests/test_trendlines_indicator.py \
+  backend/chartkar/indicators/trendlines.py backend/tests/test_trendlines_indicator.py \
   backend/tests/fixtures/indicator_golden.json
 git commit -m "fix(trendlines): filter before ranking, Max Trendlines caps visible lines"
 ```
@@ -530,7 +530,7 @@ git commit -m "fix(trendlines): filter before ranking, Max Trendlines caps visib
 **Files:**
 - Modify: `frontend/src/lib/indicators/trendlinesOutputs.ts:~30-57` (`MAX_LIVE_MULT` doc and constant)
 - Modify: `frontend/src/lib/indicators/trendlines.ts:45` (import), `:~874-882` (step 3 cap)
-- Modify: `backend/auto_trader/indicators/trendlines.py:43-47` (constant), `:~831` (cap), `:84` (field comment)
+- Modify: `backend/chartkar/indicators/trendlines.py:43-47` (constant), `:~831` (cap), `:84` (field comment)
 - Modify: `frontend/src/lib/indicators/trendlines.test.ts:~833-872`, `backend/tests/test_trendlines_indicator.py` (`test_a_fresh_long_uncrossed_line_survives_the_cap`, `test_caps_live_state_in_total`)
 - Regenerate: `backend/tests/fixtures/indicator_golden.json`
 
@@ -616,10 +616,10 @@ Expected: all PASS except the DXY/TSLA assertions already listed in Task 2. KBH 
 - [ ] **Step 6: Commit**
 
 ```bash
-cd /Users/mahmoudparham/projects/auto_trader && git add \
+cd /Users/mahmoudparham/projects/chartkar && git add \
   frontend/src/lib/indicators/trendlinesOutputs.ts frontend/src/lib/indicators/trendlines.ts \
   frontend/src/lib/indicators/trendlines.test.ts \
-  backend/auto_trader/indicators/trendlines.py backend/tests/test_trendlines_indicator.py \
+  backend/chartkar/indicators/trendlines.py backend/tests/test_trendlines_indicator.py \
   backend/tests/fixtures/indicator_golden.json
 git commit -m "fix(trendlines): fixed live budget MAX_LIVE 256, independent of Max Trendlines"
 ```
@@ -632,7 +632,7 @@ git commit -m "fix(trendlines): fixed live budget MAX_LIVE 256, independent of M
 - Modify: `frontend/src/lib/indicators/trendlinesDxy.test.ts`, `frontend/src/lib/indicators/trendlinesTsla.test.ts`
 - Modify: `frontend/src/lib/indicators/trendlines.ts` (docs of `TrendlineDedupe`, `levelPositions`, `pivotCapNeeded`, `poolable`, `selectLevels`, `selectDrawnLines`, emit step 4 comment ~886)
 - Modify: `frontend/src/lib/indicators/trendlinesOutputs.ts` (`MAX_MAX_LINES` doc)
-- Modify: `backend/auto_trader/indicators/trendlines.py` (`MAX_MAX_LINES` comment, `poolable`, `trendline_gate`, `level_positions`, `pivot_cap_needed` docstrings)
+- Modify: `backend/chartkar/indicators/trendlines.py` (`MAX_MAX_LINES` comment, `poolable`, `trendline_gate`, `level_positions`, `pivot_cap_needed` docstrings)
 - Modify: `frontend/src/lib/indicatorMeta.ts:~639-646` (tip)
 
 - [ ] **Step 1: DXY / TSLA tests.** For each test listed as failing in Tasks 2-3:
@@ -667,10 +667,10 @@ Expected: everything PASSES; `tsc -b` shows no new errors in the touched files c
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/projects/auto_trader && git add \
+cd /Users/mahmoudparham/projects/chartkar && git add \
   frontend/src/lib/indicators/trendlinesDxy.test.ts frontend/src/lib/indicators/trendlinesTsla.test.ts \
   frontend/src/lib/indicators/trendlines.ts frontend/src/lib/indicators/trendlinesOutputs.ts \
-  backend/auto_trader/indicators/trendlines.py frontend/src/lib/indicatorMeta.ts
+  backend/chartkar/indicators/trendlines.py frontend/src/lib/indicatorMeta.ts
 git commit -m "docs(trendlines): selection docs, tip and acceptance tests for the visible cap"
 ```
 

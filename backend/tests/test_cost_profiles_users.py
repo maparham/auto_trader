@@ -4,7 +4,7 @@ from __future__ import annotations
 import asyncio
 import sqlite3
 
-from auto_trader.core.cost_profiles import CostProfileStore
+from chartkar.core.cost_profiles import CostProfileStore
 
 
 def test_profiles_are_per_user(tmp_path):

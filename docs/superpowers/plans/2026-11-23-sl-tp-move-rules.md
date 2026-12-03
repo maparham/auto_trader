@@ -41,7 +41,7 @@
 
 ## File Structure
 
-Backend (`backend/auto_trader/`):
+Backend (`backend/chartkar/`):
 - Create `core/move_rule.py`: pure logic (validate action, target level, tighten decision, headline text).
 - Create `core/move_rules.py`: `MoveRules` executor + close sweep (`MOVE_RULES` singleton).
 - Modify `core/alert_store.py`: `action` column, migration, row (de)serialization, updatable.
@@ -70,7 +70,7 @@ Frontend (`frontend/`):
 ### Task 1: Pure move-rule logic
 
 **Files:**
-- Create: `backend/auto_trader/core/move_rule.py`
+- Create: `backend/chartkar/core/move_rule.py`
 - Test: `backend/tests/test_move_rule.py`
 
 **Interfaces:**
@@ -85,7 +85,7 @@ Frontend (`frontend/`):
 - [ ] **Step 1: Write the failing tests**
 
 ```python
-from auto_trader.core.move_rule import validate_action, target_level, decide, headline, action_sig
+from chartkar.core.move_rule import validate_action, target_level, decide, headline, action_sig
 import pytest
 
 def test_validate_ok_price_and_breakeven():
@@ -137,7 +137,7 @@ def test_action_sig_ignores_target():
 - [ ] **Step 2: Run to verify it fails**
 
 Run: `cd backend && python3 -m pytest tests/test_move_rule.py -q`
-Expected: FAIL, `ModuleNotFoundError: auto_trader.core.move_rule`
+Expected: FAIL, `ModuleNotFoundError: chartkar.core.move_rule`
 
 - [ ] **Step 3: Implement `core/move_rule.py`** with the signatures above. Reuse `_finite` style from `position_alert_kind.py`. "long"/"short" come from BUY/SELL; "none" when `old` is None.
 
@@ -149,7 +149,7 @@ Expected: all pass
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/move_rule.py backend/tests/test_move_rule.py
+git add backend/chartkar/core/move_rule.py backend/tests/test_move_rule.py
 git commit -m "feat(move-rules): pure target, tighten and headline logic"
 ```
 
@@ -158,7 +158,7 @@ git commit -m "feat(move-rules): pure target, tighten and headline logic"
 ### Task 2: Store the `action` column
 
 **Files:**
-- Modify: `backend/auto_trader/core/alert_store.py` (`_SCHEMA`, `_UPDATABLE_FIELDS`, `_row_to_dict`, `_create_sync`, `_update_sync`, migrations list)
+- Modify: `backend/chartkar/core/alert_store.py` (`_SCHEMA`, `_UPDATABLE_FIELDS`, `_row_to_dict`, `_create_sync`, `_update_sync`, migrations list)
 - Test: `backend/tests/test_alert_store.py`
 
 **Interfaces:**
@@ -195,7 +195,7 @@ def test_action_migration_on_old_db(tmp_path):
 ### Task 3: API create / patch / rearm / duplicates
 
 **Files:**
-- Modify: `backend/auto_trader/api/routers/alerts.py`
+- Modify: `backend/chartkar/api/routers/alerts.py`
 - Test: `backend/tests/test_move_rules_api.py` (model the client and admin setup on `tests/test_position_alerts_api.py`)
 
 **Interfaces:**
@@ -241,7 +241,7 @@ Fill each body with the request and the asserted status/detail in the comment.
 ### Task 4: Engine routes move-rule fires
 
 **Files:**
-- Modify: `backend/auto_trader/core/alert_engine.py` (`__init__`, new `set_action_handler`, `_evaluate_one` price pick, `_fire`)
+- Modify: `backend/chartkar/core/alert_engine.py` (`__init__`, new `set_action_handler`, `_evaluate_one` price pick, `_fire`)
 - Test: `backend/tests/test_alert_engine.py`
 
 **Interfaces:**
@@ -275,8 +275,8 @@ async def test_move_row_waits_without_handler(engine): ...
 ### Task 5: `MoveRules` executor and close sweep, wired into the app
 
 **Files:**
-- Modify (replace Task 3's stub): `backend/auto_trader/core/move_rules.py`
-- Modify: `backend/auto_trader/api/app.py` (configure after `POSITION_WATCH`, `start`/`stop` alongside it)
+- Modify (replace Task 3's stub): `backend/chartkar/core/move_rules.py`
+- Modify: `backend/chartkar/api/app.py` (configure after `POSITION_WATCH`, `start`/`stop` alongside it)
 - Test: `backend/tests/test_move_rules.py` (fake exec adapter with `get_positions()` and `modify_position()`; model on `tests/test_position_watch.py`)
 
 **Interfaces:**
@@ -330,7 +330,7 @@ async def test_start_loads_saved_rules(): ...            # rows with action in s
 ### Task 6: Notifier text, probe and docs
 
 **Files:**
-- Modify: `backend/auto_trader/core/telegram_notify.py` (`notifier`), `core/fcm_notify.py` (`fcm_text`, `_data`), `core/push_notify.py` (payload body adds `outcome`, `field`)
+- Modify: `backend/chartkar/core/telegram_notify.py` (`notifier`), `core/fcm_notify.py` (`fcm_text`, `_data`), `core/push_notify.py` (payload body adds `outcome`, `field`)
 - Modify: `frontend/public/alert-sw.js` (branch for `p.kind === "move"`)
 - Modify: `backend/scripts/alert_probe.py` (`--move ACCOUNT --deal DEAL --field sl|tp`: creates a price_level rule one tick past the current side price with a BE target, waits for the `__alerts__:fired` move payload, prints outcome)
 - Modify: `docs/features/alerts.md` ("## Move rules" section: row shape, executor, tighten rule, sweep, refusal codes, probe, spec link)

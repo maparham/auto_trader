@@ -3,7 +3,7 @@ absolute k*ATR reversal threshold, built on pattern_shape's engine."""
 import numpy as np
 import pytest
 
-from auto_trader.core.pattern_presets import Pivot, atr, series_pivots
+from chartkar.core.pattern_presets import Pivot, atr, series_pivots
 
 
 def bars_from_close(c):

@@ -44,7 +44,7 @@ Each is a separate follow-up, out of scope here:
 
 - **Frontend computes all indicator series** and posts candles + series + rules;
   the **backend does zero indicator math** — it reads posted series by index.
-- Strategy: `backend/auto_trader/strategy/rule.py` (`RuleStrategy`). Per-side
+- Strategy: `backend/chartkar/strategy/rule.py` (`RuleStrategy`). Per-side
   `long_entry` / `long_exit` / `short_entry` / `short_exit` `RuleGroup`s. Exit
   groups are evaluated only while the side holds (`ctx.position_long > 0`).
 - Rule model (`strategy/rule.py`): `Operand(kind="indicator"|"price"|"const", …)`,
@@ -55,14 +55,14 @@ Each is a separate follow-up, out of scope here:
   the feature must extend.
 - The **same `RuleStrategy.on_bar` runs in backtest, paper, and live.** Live goes
   through `POST /api/strategy/evaluate`
-  (`backend/auto_trader/api/routers/strategy.py`), which builds a `RuleStrategy`,
+  (`backend/chartkar/api/routers/strategy.py`), which builds a `RuleStrategy`,
   seeds `ctx.position_long/short` from the reconciled broker position, and calls
   `on_bar`. So an exit-rule change must be honored in **both** engines or live
   silently diverges from backtest.
 - Config mirror: `frontend/src/lib/backtestConfig.ts` (`Operand`, `Operator`,
   `Rule`, `RuleGroup`, `seriesName`). Modal:
   `frontend/src/BacktestSettingsModal.tsx` (`OPERATORS`, operand editor,
-  `RuleGroupSection`). DTOs: `backend/auto_trader/api/schemas.py`
+  `RuleGroupSection`). DTOs: `backend/chartkar/api/schemas.py`
   (`OperandDTO`, `RuleDTO`, `RuleGroupDTO`, `EvaluateRequest`).
 
 ## Design

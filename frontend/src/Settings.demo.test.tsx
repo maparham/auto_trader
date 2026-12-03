@@ -21,10 +21,10 @@ function seedPublishableLayout(): void {
   const body = JSON.stringify({
     tabs: [{ id: "T1", cells: [{ id: "c0", scope: "tab.T1" }] }],
   });
-  localStorage.setItem("auto-trader.b.dukascopy.layouts", '[{"id":"a","name":"Demo"}]');
-  localStorage.setItem("auto-trader.b.dukascopy.defaultLayoutId", '"a"');
-  localStorage.setItem("auto-trader.b.dukascopy.layout.a", body);
-  localStorage.setItem("auto-trader.tab.T1.indicators", '["EMA"]');
+  localStorage.setItem("chartkar.b.dukascopy.layouts", '[{"id":"a","name":"Demo"}]');
+  localStorage.setItem("chartkar.b.dukascopy.defaultLayoutId", '"a"');
+  localStorage.setItem("chartkar.b.dukascopy.layout.a", body);
+  localStorage.setItem("chartkar.tab.T1.indicators", '["EMA"]');
 }
 
 const fetchCurrentDemo = vi.fn();

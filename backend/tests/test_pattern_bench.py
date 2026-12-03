@@ -4,7 +4,7 @@ experimental scoring pieces it compares. No database — everything synthetic.""
 import numpy as np
 import pytest
 
-from auto_trader.core.pattern_scan import Match
+from chartkar.core.pattern_scan import Match
 from scripts.pattern_bench.experimental import (
     multires_distance,
     query_kernel,

@@ -2,7 +2,7 @@
 shoulders, shoulders level-ish, neckline near-horizontal."""
 import numpy as np
 
-from auto_trader.core.pattern_presets import atr, find_hns, series_pivots
+from chartkar.core.pattern_presets import atr, find_hns, series_pivots
 
 P = {"shoulder_tol": 0.35, "head_prominence": 0.25, "neck_tilt": 0.4,
      "break_tol": 0.5, "min_height": 3.0, "pre_trend": 0.5,

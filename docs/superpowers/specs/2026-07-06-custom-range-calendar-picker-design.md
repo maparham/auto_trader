@@ -52,9 +52,9 @@ The `RecurrenceMask` infrastructure is wired end-to-end and this feature writes 
   minutes-from-midnight, half-open, overnight-wrap), `session`, `tz`, `flattenAtClose`.
 - Resolve (front, pre-POST): `frontend/src/lib/backtestSchedule.ts` — `resolveMask()` inlines a
   session preset into `timeOfDay`+`tz`+`daysOfWeek`; `isActive(m, tMs)` is the per-bar predicate.
-- Transport: `backend/auto_trader/api/schemas.py` — `RecurrenceMaskDTO` + `to_mask()`.
-- Engine: `backend/auto_trader/engine/schedule.py` — `RecurrenceMask` dataclass + `is_active()`;
-  `backend/auto_trader/engine/backtest.py` gates new entries on inactive bars and optionally
+- Transport: `backend/chartkar/api/schemas.py` — `RecurrenceMaskDTO` + `to_mask()`.
+- Engine: `backend/chartkar/engine/schedule.py` — `RecurrenceMask` dataclass + `is_active()`;
+  `backend/chartkar/engine/backtest.py` gates new entries on inactive bars and optionally
   force-flattens at session close. **The mask never filters candles — indicators stay warm; it
   only blocks new entries on inactive bars.**
 - Chart shading: `frontend/src/lib/backtestPeriods.ts` — `computePeriodBands()` walks loaded bar

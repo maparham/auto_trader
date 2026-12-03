@@ -2,13 +2,13 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.mtf import align_htf_to_base, slope_of
-from auto_trader.indicators.registry import resolve_instances
-from auto_trader.indicators.slope import parse_slope_config, slope_line_series
-from auto_trader.strategy.expr.evaluate import series_of
-from auto_trader.strategy.expr.parser import parse
-from auto_trader.strategy.expr.warmup import warmup_bars
+from chartkar.core.models import Candle
+from chartkar.indicators.mtf import align_htf_to_base, slope_of
+from chartkar.indicators.registry import resolve_instances
+from chartkar.indicators.slope import parse_slope_config, slope_line_series
+from chartkar.strategy.expr.evaluate import series_of
+from chartkar.strategy.expr.parser import parse
+from chartkar.strategy.expr.warmup import warmup_bars
 
 
 def mk(n, step_hours: float = 1.0):
@@ -168,8 +168,8 @@ ATR_PAYLOAD = {"ATR1": {"type": "ATR", "calcParams": [5],
 
 
 def test_atr_pct_output_honors_smoothing_and_pct_source():
-    from auto_trader.indicators.atr import atr_pane_series, parse_atr_config
-    from auto_trader.indicators.core import atr_smoothed_series, price_of
+    from chartkar.indicators.atr import atr_pane_series, parse_atr_config
+    from chartkar.indicators.core import atr_smoothed_series, price_of
     candles = mk(40)
     cfg = parse_atr_config([5], {"smoothing": "ema", "pctSource": "hl2"})
     assert cfg.pct_source == "hl2"
@@ -183,13 +183,13 @@ def test_atr_pct_output_honors_smoothing_and_pct_source():
 
 
 def test_atr_pct_source_defaults_to_close_on_garbage():
-    from auto_trader.indicators.atr import parse_atr_config
+    from chartkar.indicators.atr import parse_atr_config
     assert parse_atr_config([5], {"pctSource": "bogus"}).pct_source == "close"
     assert parse_atr_config([5], None).pct_source == "close"
 
 
 def test_price_of_composite_sources():
-    from auto_trader.indicators.core import price_of
+    from chartkar.indicators.core import price_of
     c = Candle(time=datetime(2024, 1, 1, tzinfo=timezone.utc),
                open=10.0, high=20.0, low=8.0, close=14.0, volume=1.0)
     assert price_of(c, "open") == 10.0
@@ -204,7 +204,7 @@ def test_price_of_composite_sources():
 
 
 def test_atr_ref_pct_end_to_end_and_warmup():
-    from auto_trader.indicators.atr import atr_pane_series, atr_warmup, parse_atr_config
+    from chartkar.indicators.atr import atr_pane_series, atr_warmup, parse_atr_config
     candles = mk(40)
     instances = resolve_instances(ATR_PAYLOAD)
     got = series_of(expr("ATR1.5.to% > 1"), candles, "HOUR", {}, instances)
@@ -241,7 +241,7 @@ def test_same_tf_pin_survives_an_anomalous_partial_bar():
     and delays every value a bar, disagreeing with the chart pane."""
     from datetime import datetime, timedelta, timezone
 
-    from auto_trader.core.models import Candle
+    from chartkar.core.models import Candle
 
     base = mk(40)
     # One 30-minute partial squeezed between bars 19 and 20.
@@ -262,7 +262,7 @@ def test_a_non_native_intraday_pin_closes_its_short_last_bucket_at_midnight():
     14:00 bucket's value four bars too long."""
     from datetime import datetime, timedelta, timezone
 
-    from auto_trader.core.models import Candle
+    from chartkar.core.models import Candle
 
     t0 = datetime(2024, 1, 1, tzinfo=timezone.utc)
     base = [Candle(time=t0 + timedelta(hours=h), open=1.0, high=1.0, low=1.0,

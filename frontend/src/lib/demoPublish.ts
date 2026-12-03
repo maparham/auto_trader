@@ -4,7 +4,7 @@
 // which publish is currently live. Settings' "Public demo" section is the only
 // caller. There is ONE live demo: publishing replaces it. The store still
 // keeps a row per publish, but no UI offers a rollback, so this module reads
-// only the newest row (see fetchDemoLive). See auto_trader/api's demo router (backend/tests/test_demo_router.py)
+// only the newest row (see fetchDemoLive). See chartkar/api's demo router (backend/tests/test_demo_router.py)
 // for the exact request/response shapes this mirrors.
 import { API_BASE, apiFetch, errorDetail } from "./http";
 import { captureDemoLayout, captureDemoLayoutFor } from "./demoSnapshot";

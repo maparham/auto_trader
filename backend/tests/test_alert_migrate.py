@@ -9,9 +9,9 @@ from __future__ import annotations
 import asyncio
 import json
 
-from auto_trader.core.alert_migrate import migrate_legacy_alerts
-from auto_trader.core.alert_store import AlertStore
-from auto_trader.core.state_store import StateStore
+from chartkar.core.alert_migrate import migrate_legacy_alerts
+from chartkar.core.alert_store import AlertStore
+from chartkar.core.state_store import StateStore
 
 USER = "dev"
 
@@ -24,7 +24,7 @@ def _stores(tmp_path):
 
 def test_migrates_legacy_alerts_with_minted_ids_and_defaults(tmp_path):
     state, alerts = _stores(tmp_path)
-    key = "auto-trader.b.capital.alerts.US100"
+    key = "chartkar.b.capital.alerts.US100"
     legacy_rows = [
         # No id, no condition/trigger/message/notify -> defaults + minted id.
         {"level": 100.5},
@@ -76,8 +76,8 @@ def test_migrates_legacy_alerts_with_minted_ids_and_defaults(tmp_path):
 
 def test_corrupt_blob_is_skipped_and_left_in_place(tmp_path):
     state, alerts = _stores(tmp_path)
-    good_key = "auto-trader.b.capital.alerts.US100"
-    bad_key = "auto-trader.b.capital.alerts.EURUSD"
+    good_key = "chartkar.b.capital.alerts.US100"
+    bad_key = "chartkar.b.capital.alerts.EURUSD"
     asyncio.run(state.set(USER, good_key, json.dumps([{"level": 1.0}])))
     asyncio.run(state.set(USER, bad_key, "{not valid json"))
 
@@ -92,7 +92,7 @@ def test_corrupt_blob_is_skipped_and_left_in_place(tmp_path):
 
 def test_duplicate_id_across_users_is_skipped_not_raised(tmp_path):
     state, alerts = _stores(tmp_path)
-    key = "auto-trader.b.capital.alerts.US100"
+    key = "chartkar.b.capital.alerts.US100"
     asyncio.run(state.set(USER, key, json.dumps([{"id": "al-dup", "level": 1.0}])))
     # Pre-seed the alert store with a colliding id for the same user.
     asyncio.run(
@@ -120,8 +120,8 @@ def test_duplicate_id_across_users_is_skipped_not_raised(tmp_path):
 
 def test_triggered_log_and_seen_watermark_are_migrated(tmp_path):
     state, alerts = _stores(tmp_path)
-    triggered_key = "auto-trader.triggered"
-    seen_key = "auto-trader.triggeredSeen"
+    triggered_key = "chartkar.triggered"
+    seen_key = "chartkar.triggeredSeen"
     entries = [
         {
             "time": 1000,
@@ -161,7 +161,7 @@ def test_triggered_log_and_seen_watermark_are_migrated(tmp_path):
 
 def test_corrupt_triggered_log_is_left_in_place(tmp_path):
     state, alerts = _stores(tmp_path)
-    triggered_key = "auto-trader.triggered"
+    triggered_key = "chartkar.triggered"
     asyncio.run(state.set(USER, triggered_key, "not json"))
 
     asyncio.run(migrate_legacy_alerts(state, alerts))
@@ -173,7 +173,7 @@ def test_corrupt_triggered_log_is_left_in_place(tmp_path):
 
 def test_second_run_is_a_noop(tmp_path):
     state, alerts = _stores(tmp_path)
-    key = "auto-trader.b.capital.alerts.US100"
+    key = "chartkar.b.capital.alerts.US100"
     asyncio.run(state.set(USER, key, json.dumps([{"level": 1.0}])))
 
     first = asyncio.run(migrate_legacy_alerts(state, alerts))

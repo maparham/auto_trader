@@ -4,7 +4,7 @@
 
 **Goal:** Rules can reference an ATR pane's ATR% as `ATR1.14.to%`, honoring the pane's Smoothing and % Source settings.
 
-**Architecture:** One grammar change mirrored in both parser stacks (fuse `.NAME` onto an all-digits ref output), then purely registry-driven extension: the ATR instance modules (`frontend/src/lib/atr.ts`, `backend/auto_trader/indicators/atr.py`) grow a second output `"<len>.to%"`; generic layers (lint, completion lists, warmup, backend `IndicatorSeriesSpec` dispatch) pick it up. Backend also gains `price_of` (port of `mtf.ts::priceOf`) and pctSource parsing.
+**Architecture:** One grammar change mirrored in both parser stacks (fuse `.NAME` onto an all-digits ref output), then purely registry-driven extension: the ATR instance modules (`frontend/src/lib/atr.ts`, `backend/chartkar/indicators/atr.py`) grow a second output `"<len>.to%"`; generic layers (lint, completion lists, warmup, backend `IndicatorSeriesSpec` dispatch) pick it up. Backend also gains `price_of` (port of `mtf.ts::priceOf`) and pctSource parsing.
 
 **Tech Stack:** TypeScript + vitest (`cd frontend && npx vitest run <paths>`), Python + pytest (`cd backend && python -m pytest <paths> -q`).
 
@@ -22,7 +22,7 @@
 ### Task 1: Backend grammar — fuse `.name` onto a digits ref output
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/parser.py` (postfix DOT branch, ~line 255)
+- Modify: `backend/chartkar/strategy/expr/parser.py` (postfix DOT branch, ~line 255)
 - Test: `backend/tests/test_indicator_ref_parse.py`
 
 **Interfaces:**
@@ -89,7 +89,7 @@ Expected: all PASS. If a validate test asserted `field_on_indicator_ref` for a `
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/parser.py backend/tests/
+git add backend/chartkar/strategy/expr/parser.py backend/tests/
 git commit -m "feat(expr): backend parser fuses .name onto digits ref outputs"
 ```
 
@@ -154,7 +154,7 @@ Note the fused-ref node's `instance`/`output` reads: TypeScript narrows `node` t
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd frontend && npx vitest run src/lib/expr/parser.test.ts src/lib/expr/corpus.test.ts src/lib/expr/highlight.test.ts src/lib/expr/lint.test.ts 2>/dev/null || cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/lib/expr/`
+Run: `cd frontend && npx vitest run src/lib/expr/parser.test.ts src/lib/expr/corpus.test.ts src/lib/expr/highlight.test.ts src/lib/expr/lint.test.ts 2>/dev/null || cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/lib/expr/`
 Expected: all PASS (corpus has no `X.digits.name` entries yet, so it must not change behavior).
 
 - [ ] **Step 5: Commit**
@@ -167,8 +167,8 @@ git commit -m "feat(expr): frontend parser fuses .name onto digits ref outputs"
 ### Task 3: Backend ATR module — pctSource config, price_of, pct series, outputs, warmup
 
 **Files:**
-- Modify: `backend/auto_trader/indicators/core.py` (add `price_of`)
-- Modify: `backend/auto_trader/indicators/atr.py` (AtrConfig, parse_atr_config, atr_outputs, atr_pane_series, atr_warmup)
+- Modify: `backend/chartkar/indicators/core.py` (add `price_of`)
+- Modify: `backend/chartkar/indicators/atr.py` (AtrConfig, parse_atr_config, atr_outputs, atr_pane_series, atr_warmup)
 - Test: `backend/tests/test_indicator_ref_evaluate.py` (end-to-end), plus wherever `parse_atr_config` is already unit-tested — find with `grep -rln parse_atr_config backend/tests` and extend that file; if none, put unit tests in `backend/tests/test_indicator_ref_evaluate.py` too.
 
 **Interfaces:**
@@ -185,8 +185,8 @@ ATR_PAYLOAD = {"ATR1": {"type": "ATR", "calcParams": [5],
 
 
 def test_atr_pct_output_honors_smoothing_and_pct_source():
-    from auto_trader.indicators.atr import atr_pane_series, parse_atr_config
-    from auto_trader.indicators.core import atr_smoothed_series, price_of
+    from chartkar.indicators.atr import atr_pane_series, parse_atr_config
+    from chartkar.indicators.core import atr_smoothed_series, price_of
     candles = mk(40)
     cfg = parse_atr_config([5], {"smoothing": "ema", "pctSource": "hl2"})
     assert cfg.pct_source == "hl2"
@@ -200,13 +200,13 @@ def test_atr_pct_output_honors_smoothing_and_pct_source():
 
 
 def test_atr_pct_source_defaults_to_close_on_garbage():
-    from auto_trader.indicators.atr import parse_atr_config
+    from chartkar.indicators.atr import parse_atr_config
     assert parse_atr_config([5], {"pctSource": "bogus"}).pct_source == "close"
     assert parse_atr_config([5], None).pct_source == "close"
 
 
 def test_price_of_composite_sources():
-    from auto_trader.indicators.core import price_of
+    from chartkar.indicators.core import price_of
     c = Candle(time=datetime(2024, 1, 1, tzinfo=timezone.utc),
                open=10.0, high=20.0, low=8.0, close=14.0, volume=1.0)
     assert price_of(c, "open") == 10.0
@@ -221,7 +221,7 @@ def test_price_of_composite_sources():
 
 
 def test_atr_ref_pct_end_to_end_and_warmup():
-    from auto_trader.indicators.atr import atr_warmup, parse_atr_config
+    from chartkar.indicators.atr import atr_warmup, parse_atr_config
     candles = mk(40)
     instances = resolve_instances(ATR_PAYLOAD)
     got = series_of(expr("ATR1.5.to% > 1"), candles, "HOUR", {}, instances)
@@ -313,7 +313,7 @@ def atr_pane_series(
     return out
 ```
 
-(Add `price_of` to the existing `from auto_trader.indicators.core import ...` line.)
+(Add `price_of` to the existing `from chartkar.indicators.core import ...` line.)
 
 `atr_warmup`:
 
@@ -330,7 +330,7 @@ Expected: all PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/indicators/core.py backend/auto_trader/indicators/atr.py backend/tests/test_indicator_ref_evaluate.py
+git add backend/chartkar/indicators/core.py backend/chartkar/indicators/atr.py backend/tests/test_indicator_ref_evaluate.py
 git commit -m "feat(indicators): ATR pane exposes a pct output honoring smoothing and % source"
 ```
 
@@ -406,7 +406,7 @@ Check the two `REF_DOT_RE` consumers (`completionAnchor` line ~252 and the optio
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd frontend && npx vitest run src/lib/expr/ src/lib/indicators/atr.test.ts src/lib/exprInstances.test.ts 2>/dev/null; cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/lib/expr/ src/lib/indicators/atr.test.ts`
+Run: `cd frontend && npx vitest run src/lib/expr/ src/lib/indicators/atr.test.ts src/lib/exprInstances.test.ts 2>/dev/null; cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/lib/expr/ src/lib/indicators/atr.test.ts`
 Expected: all PASS.
 
 - [ ] **Step 5: Commit**

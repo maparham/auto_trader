@@ -23,10 +23,10 @@ series. That is no longer true. Today:
 - The browser enumerates combos (`frontend/src/lib/sweep.ts`) and posts them in chunks
   of 20 to `POST /api/backtest/sweep`.
 - The **Python backend** does all the heavy work per combo: recomputes native rule
-  series (`auto_trader/strategy/rule_series.py: build_rule_series`), patches the combo
+  series (`chartkar/strategy/rule_series.py: build_rule_series`), patches the combo
   into the request (`_apply_rule_combo` / `_apply_combo` / `_apply_env_combo` in
-  `auto_trader/api/routers/backtest.py`), and runs the engine
-  (`auto_trader/engine/backtest.py`, sync `run()`), **sequentially on one core**.
+  `chartkar/api/routers/backtest.py`), and runs the engine
+  (`chartkar/engine/backtest.py`, sync `run()`), **sequentially on one core**.
 - Only chart-operand (`kind='series'`) series remain browser-supplied; they ride in the
   request and are combo-invariant.
 

@@ -6,9 +6,9 @@ import math
 
 import pytest
 from dataclasses import replace
-from auto_trader.core.models import Candle
-from auto_trader.indicators.alert_specs import _tl_side
-from auto_trader.indicators.trendlines import (
+from chartkar.core.models import Candle
+from chartkar.indicators.alert_specs import _tl_side
+from chartkar.indicators.trendlines import (
     TL_LOG_FLOOR,
     compute_trendlines,
     parse_trendlines_config,
@@ -80,7 +80,7 @@ def test_alert_side_follows_the_log_line():
 
 
 def test_line_level_linear_and_log():
-    from auto_trader.core.line_level import line_level
+    from chartkar.core.line_level import line_level
 
     assert line_level(100.0, 2.0, 5) == 110.0
     assert line_level(100.0, math.log(2), 3, True) == pytest.approx(800.0, rel=1e-12)
@@ -90,7 +90,7 @@ def test_line_level_linear_and_log():
 def test_picked_log_line_follows_the_trendline_from_either_anchor():
     from tests.test_expr_lines import _candles, _line, _ms
 
-    from auto_trader.strategy.expr.lines import line_series, parse_lines
+    from chartkar.strategy.expr.lines import line_series, parse_lines
 
     # 100 at k=2, doubling every 3 bars: 200 at k=5, 400 at k=8 (tRef).
     ln = _line(p1=100.0, p2=200.0, slope=math.log(2) / 3, pRef=400.0, log=True)
@@ -107,8 +107,8 @@ def test_picked_log_line_follows_the_trendline_from_either_anchor():
 def test_line_alert_key_and_series_carry_log():
     from datetime import UTC, datetime, timedelta
 
-    from auto_trader.core.alert_kinds import LINE
-    from auto_trader.indicators.alert_series import compute
+    from chartkar.core.alert_kinds import LINE
+    from chartkar.indicators.alert_series import compute
 
     t0 = datetime(2026, 1, 1, tzinfo=UTC)
     candles = [Candle(t0 + timedelta(hours=k), 1, 1, 1, 1) for k in range(6)]

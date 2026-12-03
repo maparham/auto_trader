@@ -59,7 +59,7 @@ Everything else in stage 3 keeps its rule and simply sees the new order.
 ## Code
 
 TS (`frontend/src/lib/indicators/trendlines.ts`) and Python
-(`backend/auto_trader/indicators/trendlines.py`) together, value-identical.
+(`backend/chartkar/indicators/trendlines.py`) together, value-identical.
 
 - `selectDrawnLines`: after the stage 2 filter, sort by distance at `atIdx`
   to `close` (today `close` is `void`ed), ties by `rankLines`. Compute each

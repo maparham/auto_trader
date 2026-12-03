@@ -4,7 +4,7 @@
 
 **Goal:** Every backend request (HTTP and WebSocket) carries a verified Clerk user identity on `request.state.user_id`, with zero behavior change in local dev (no Clerk keys set).
 
-**Architecture:** A new `auto_trader/api/auth.py` mirrors `guard.py`'s opt-in-via-env pattern: unset env → no-op that stamps a fixed dev user id; `CLERK_JWKS_URL` set → PyJWT RS256 verification against Clerk's cached JWKS in one HTTP middleware (installed BEFORE the CORS middleware in source order so CORS wraps it and 401s carry CORS headers) plus an explicit `verify_ws` call in each of the three WebSocket routes. The frontend gets a token-getter module, an `apiFetch` wrapper in `lib/http.ts`, and a Clerk-gated `main.tsx` that renders exactly today's tree when `VITE_CLERK_PUBLISHABLE_KEY` is unset.
+**Architecture:** A new `chartkar/api/auth.py` mirrors `guard.py`'s opt-in-via-env pattern: unset env → no-op that stamps a fixed dev user id; `CLERK_JWKS_URL` set → PyJWT RS256 verification against Clerk's cached JWKS in one HTTP middleware (installed BEFORE the CORS middleware in source order so CORS wraps it and 401s carry CORS headers) plus an explicit `verify_ws` call in each of the three WebSocket routes. The frontend gets a token-getter module, an `apiFetch` wrapper in `lib/http.ts`, and a Clerk-gated `main.tsx` that renders exactly today's tree when `VITE_CLERK_PUBLISHABLE_KEY` is unset.
 
 **Tech Stack:** FastAPI/Starlette middleware, `pyjwt[crypto]` (PyJWKClient), `@clerk/clerk-react`, pytest, vitest.
 
@@ -28,7 +28,7 @@
 ### Task 1: Backend token verification (`auth.py` core + shared test fake)
 
 **Files:**
-- Create: `backend/auto_trader/api/auth.py`
+- Create: `backend/chartkar/api/auth.py`
 - Create: `backend/tests/clerk_fake.py`
 - Test: `backend/tests/test_api_auth.py`
 - Modify: `backend/pyproject.toml` (dependencies list, after `"mcp>=2.0",`)
@@ -102,7 +102,7 @@ def make_token(
 
 def install(monkeypatch) -> None:
     """Point auth at the fake: hosted mode ON, fake JWKS client wired in."""
-    from auto_trader.api import auth
+    from chartkar.api import auth
 
     monkeypatch.setenv(auth.JWKS_URL_ENV, JWKS_URL)
     monkeypatch.setenv(auth.AUTHORIZED_PARTIES_ENV, PARTY)
@@ -119,7 +119,7 @@ from __future__ import annotations
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 
-from auto_trader.api import auth
+from chartkar.api import auth
 from tests import clerk_fake
 
 
@@ -177,7 +177,7 @@ def test_auth_enabled_tracks_env(clerk, monkeypatch):
 - [ ] **Step 3: Run tests to verify they fail**
 
 Run: `cd backend && uv run pytest tests/test_api_auth.py -v`
-Expected: FAIL/ERROR with `ModuleNotFoundError: No module named 'auto_trader.api.auth'`
+Expected: FAIL/ERROR with `ModuleNotFoundError: No module named 'chartkar.api.auth'`
 
 - [ ] **Step 4: Implement `auth.py` (verification core only — middleware comes in Task 2)**
 
@@ -270,7 +270,7 @@ Expected: all PASS
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/pyproject.toml backend/uv.lock backend/auto_trader/api/auth.py backend/tests/clerk_fake.py backend/tests/test_api_auth.py
+git add backend/pyproject.toml backend/uv.lock backend/chartkar/api/auth.py backend/tests/clerk_fake.py backend/tests/test_api_auth.py
 git commit -m "feat(auth): Clerk JWT verification core (PyJWT + cached JWKS)"
 ```
 
@@ -279,8 +279,8 @@ git commit -m "feat(auth): Clerk JWT verification core (PyJWT + cached JWKS)"
 ### Task 2: HTTP auth middleware + app wiring
 
 **Files:**
-- Modify: `backend/auto_trader/api/auth.py` (append)
-- Modify: `backend/auto_trader/api/app.py` (around line 105: `app = FastAPI(...)` then `app.add_middleware(CORSMiddleware, ...)`)
+- Modify: `backend/chartkar/api/auth.py` (append)
+- Modify: `backend/chartkar/api/app.py` (around line 105: `app = FastAPI(...)` then `app.add_middleware(CORSMiddleware, ...)`)
 - Test: `backend/tests/test_api_auth_http.py`
 
 **Interfaces:**
@@ -299,7 +299,7 @@ import pytest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
-from auto_trader.api.auth import JWKS_URL_ENV, install_auth
+from chartkar.api.auth import JWKS_URL_ENV, install_auth
 from tests import clerk_fake
 
 
@@ -375,14 +375,14 @@ def test_install_rejects_non_https_jwks(monkeypatch):
 def test_real_app_dev_mode_still_open(monkeypatch):
     """Regression guarantee: with no Clerk env the real app behaves as today."""
     monkeypatch.delenv(JWKS_URL_ENV, raising=False)
-    from auto_trader.api.app import app
+    from chartkar.api.app import app
 
     r = TestClient(app).get("/api/agent/sessions")
     assert r.status_code == 200
 
 
 def test_real_app_hosted_mode_gated(clerk):
-    from auto_trader.api.app import app
+    from chartkar.api.app import app
 
     client = TestClient(app)
     assert client.get("/api/agent/sessions").status_code == 401
@@ -442,15 +442,15 @@ def install_auth(app: FastAPI) -> None:
 
 - [ ] **Step 4: Wire into `app.py`**
 
-In `backend/auto_trader/api/app.py`, import `install_auth` alongside the existing guard import, then add the call between `app = FastAPI(...)` and `app.add_middleware(CORSMiddleware, ...)`:
+In `backend/chartkar/api/app.py`, import `install_auth` alongside the existing guard import, then add the call between `app = FastAPI(...)` and `app.add_middleware(CORSMiddleware, ...)`:
 
 ```python
-app = FastAPI(title="Auto Trader API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Chartkar API", version="0.1.0", lifespan=lifespan)
 
 # Clerk auth. Installed BEFORE CORSMiddleware so CORS wraps it (Starlette
 # stacks later-added middleware outside earlier ones) and auth 401s carry
 # CORS headers a cross-origin browser frontend can read. No-op without
-# CLERK_JWKS_URL. See auto_trader/api/auth.py.
+# CLERK_JWKS_URL. See chartkar/api/auth.py.
 install_auth(app)
 
 # Vite dev origins + any CORS_ORIGINS deployment origins (read once at startup).
@@ -472,7 +472,7 @@ Expected: same pass/fail set as before this task (no new failures — the middle
 - [ ] **Step 7: Commit**
 
 ```bash
-git add backend/auto_trader/api/auth.py backend/auto_trader/api/app.py backend/tests/test_api_auth_http.py
+git add backend/chartkar/api/auth.py backend/chartkar/api/app.py backend/tests/test_api_auth_http.py
 git commit -m "feat(auth): require Clerk JWTs on all HTTP routes in hosted mode"
 ```
 
@@ -481,10 +481,10 @@ git commit -m "feat(auth): require Clerk JWTs on all HTTP routes in hosted mode"
 ### Task 3: WebSocket verification (`verify_ws`) on all three WS routes
 
 **Files:**
-- Modify: `backend/auto_trader/api/auth.py` (append)
-- Modify: `backend/auto_trader/api/routers/stream.py` (`ws_candles`, accept at ~line 67)
-- Modify: `backend/auto_trader/api/routers/state.py` (`ws_state`, ~line 83)
-- Modify: `backend/auto_trader/api/routers/agent.py` (`ws_agent_ui`, ~line 22)
+- Modify: `backend/chartkar/api/auth.py` (append)
+- Modify: `backend/chartkar/api/routers/stream.py` (`ws_candles`, accept at ~line 67)
+- Modify: `backend/chartkar/api/routers/state.py` (`ws_state`, ~line 83)
+- Modify: `backend/chartkar/api/routers/agent.py` (`ws_agent_ui`, ~line 22)
 - Test: `backend/tests/test_api_auth_ws.py`
 
 **Interfaces:**
@@ -503,8 +503,8 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from auto_trader.api.app import app
-from auto_trader.api.auth import JWKS_URL_ENV
+from chartkar.api.app import app
+from chartkar.api.auth import JWKS_URL_ENV
 from tests import clerk_fake
 
 client = TestClient(app)
@@ -627,7 +627,7 @@ Expected: no new failures.
 - [ ] **Step 7: Commit**
 
 ```bash
-git add backend/auto_trader/api/auth.py backend/auto_trader/api/routers/state.py backend/auto_trader/api/routers/stream.py backend/auto_trader/api/routers/agent.py backend/tests/test_api_auth_ws.py
+git add backend/chartkar/api/auth.py backend/chartkar/api/routers/state.py backend/chartkar/api/routers/stream.py backend/chartkar/api/routers/agent.py backend/tests/test_api_auth_ws.py
 git commit -m "feat(auth): gate all three WebSocket routes with Clerk tokens"
 ```
 

@@ -68,7 +68,7 @@ logic" rule); the frontend only renders.
 
 ### 1. Extract a shared, leg-decomposable helper
 
-`backend/auto_trader/engine/metrics.py` currently has `compute_metrics(...)`
+`backend/chartkar/engine/metrics.py` currently has `compute_metrics(...)`
 which mixes trade-list metrics with equity-curve metrics (return_pct,
 max_drawdown_pct) in one pass. Extract the **trade-list-only** subset into a
 reusable helper:
@@ -105,7 +105,7 @@ all-trades definition.
 
 ### 2. Emit `by_leg` in the response
 
-In `backend/auto_trader/api/routers/backtest.py` (the `/api/backtest`
+In `backend/chartkar/api/routers/backtest.py` (the `/api/backtest`
 endpoint), after computing trades, build:
 
 ```python
@@ -116,7 +116,7 @@ by_leg = {
 ```
 
 Add an optional field to `BacktestResponse` in
-`backend/auto_trader/api/schemas.py`:
+`backend/chartkar/api/schemas.py`:
 
 ```python
 by_leg: dict | None = None

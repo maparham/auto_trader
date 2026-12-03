@@ -3,12 +3,12 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from auto_trader.api import deps
-from auto_trader.api.line_rebase import rebase_lines, rebase_request_lines
-from auto_trader.api.schemas import ExprBacktestRequest
-from auto_trader.strategy.expr.lines import LineSpecError, PickedLine, line_series
-from auto_trader.api.schemas import PickedLineDTO
-from auto_trader.core.models import Candle
+from chartkar.api import deps
+from chartkar.api.line_rebase import rebase_lines, rebase_request_lines
+from chartkar.api.schemas import ExprBacktestRequest
+from chartkar.strategy.expr.lines import LineSpecError, PickedLine, line_series
+from chartkar.api.schemas import PickedLineDTO
+from chartkar.core.models import Candle
 
 BASE = datetime(2026, 1, 1, tzinfo=timezone.utc)
 WARN = ("L1 could not be placed on the loaded bars. "

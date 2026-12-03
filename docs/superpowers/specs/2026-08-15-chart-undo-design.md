@@ -43,7 +43,7 @@ the same `save()` path, keeping the backend mirror and cross-tab sync correct.
 
 ```ts
 interface HistoryEntry {
-  key: string;     // full storage key, e.g. auto-trader.tab.A.cell.b.drawings.US100
+  key: string;     // full storage key, e.g. chartkar.tab.A.cell.b.drawings.US100
   before: unknown; // JSON value before the write (undefined = key absent)
   after: unknown;  // JSON value after
   at: number;      // capture time, for coalescing

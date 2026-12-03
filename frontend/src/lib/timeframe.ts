@@ -1,5 +1,5 @@
 // Timeframe grammar: parse, canonicalize, size and label any candle resolution.
-// Mirrors backend/auto_trader/core/timeframe.py; both are pinned by
+// Mirrors backend/chartkar/core/timeframe.py; both are pinned by
 // timeframes.corpus.json. A resolution is a native name (MINUTE, HOUR_4, DAY),
 // a fixed seconds key (SECOND_5, live only), YEAR, or UNIT_N. Labels (7m, 6H,
 // 2D, 3W, 4M, 1Y) and the D/W pin aliases parse too. Dependency-free on purpose:

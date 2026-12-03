@@ -8,8 +8,8 @@ structured and coded branches are untouched.
 
 from fastapi.testclient import TestClient
 
-from auto_trader.api import deps
-from auto_trader.api.app import app
+from chartkar.api import deps
+from chartkar.api.app import app
 
 client = TestClient(app)
 
@@ -154,7 +154,7 @@ def test_expr_evaluate_warns_when_bars_since_entry_has_no_entry_time(caplog):
     # since every bar reads as "before entry". Must warn, naming the epic, rather
     # than fail silently.
     import logging
-    with caplog.at_level(logging.WARNING, logger="auto_trader.api.routers.strategy"):
+    with caplog.at_level(logging.WARNING, logger="chartkar.api.routers.strategy"):
         r = client.post("/api/strategy/evaluate", json=_base(
             exprLongEntry=[],
             exprLongExit=[{"expr": "count(bearish(candle), barsSinceEntry) >= 3"}],
@@ -170,7 +170,7 @@ def test_expr_evaluate_warns_when_bars_since_entry_has_no_entry_time(caplog):
 def test_expr_evaluate_no_warning_when_entry_time_present(caplog):
     # Same shape, but open_time is a valid bar within history -> no warning.
     import logging
-    with caplog.at_level(logging.WARNING, logger="auto_trader.api.routers.strategy"):
+    with caplog.at_level(logging.WARNING, logger="chartkar.api.routers.strategy"):
         r = client.post("/api/strategy/evaluate", json=_base(
             exprLongEntry=[],
             exprLongExit=[{"expr": "count(bearish(candle), barsSinceEntry) >= 3"}],

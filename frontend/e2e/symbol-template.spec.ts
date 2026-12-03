@@ -68,11 +68,11 @@ async function waitForData(page: Page) {
 // Drawing count for the FOCUSED tab's primary cell scope, from storage.
 //
 // seedSingleChartDefault seeds the device-local per-broker SCRATCH workspace
-// (`auto-trader.b.<broker>.scratch`), and with no named layout active the app
+// (`chartkar.b.<broker>.scratch`), and with no named layout active the app
 // persists live edits there too, so the active tab is read from that key.
 async function focusedDrawingCount(page: Page): Promise<number> {
   return page.evaluate(() => {
-    const k = Object.keys(localStorage).find((key) => /^auto-trader\.b\.[^.]+\.scratch$/.test(key));
+    const k = Object.keys(localStorage).find((key) => /^chartkar\.b\.[^.]+\.scratch$/.test(key));
     const body = k ? JSON.parse(localStorage.getItem(k) || "null") : null;
     const tabs = body?.tabs ?? [];
     const active = body?.activeTabId || tabs[0]?.id || "";
@@ -83,7 +83,7 @@ async function focusedDrawingCount(page: Page): Promise<number> {
     const cell = tab.cells.find((c: { id: string }) => c.id === tab.activeCellId);
     if (!cell) return -1;
     const epic = cell.symbol.epic;
-    const raw = localStorage.getItem(`auto-trader.${cell.scope}.drawings.${epic}`);
+    const raw = localStorage.getItem(`chartkar.${cell.scope}.drawings.${epic}`);
     return raw ? (JSON.parse(raw) as unknown[]).length : 0;
   });
 }
@@ -93,7 +93,7 @@ async function focusedDrawingCount(page: Page): Promise<number> {
 async function templateIndicatorTypes(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const k = Object.keys(localStorage).find((key) =>
-      /^auto-trader\.b\.[^.]+\.template\./.test(key),
+      /^chartkar\.b\.[^.]+\.template\./.test(key),
     );
     if (!k) return [];
     const t = JSON.parse(localStorage.getItem(k) || "null");
@@ -102,11 +102,11 @@ async function templateIndicatorTypes(page: Page): Promise<string[]> {
 }
 
 // Auto-save is a global app setting (Settings → General). The engine reads it live
-// from the `auto-trader.settings` blob on each debounced save, so flipping the
+// from the `chartkar.settings` blob on each debounced save, so flipping the
 // stored flag directly is enough to gate the next auto-save — no UI needed.
 async function setAutoSave(page: Page, on: boolean) {
   await page.evaluate((val) => {
-    const KEY = "auto-trader.settings";
+    const KEY = "chartkar.settings";
     const cur = JSON.parse(localStorage.getItem(KEY) || "{}");
     localStorage.setItem(KEY, JSON.stringify({ ...cur, autoSaveTemplates: val }));
   }, on);
@@ -150,7 +150,7 @@ test("a saved symbol template auto-applies to a new tab on the same symbol", asy
 
   // --- Auto-save (on by default) writes the symbol's template in the background,
   // ~800ms after the edits settle — no manual Save. Stored per-broker
-  // (`auto-trader.b.<broker>.template.<epic>`, see persist.ts's workspace-isolation
+  // (`chartkar.b.<broker>.template.<epic>`, see persist.ts's workspace-isolation
   // header). Wait until EMA lands in it. ---
   await expect
     .poll(() => templateIndicatorTypes(page), { timeout: 5000 })

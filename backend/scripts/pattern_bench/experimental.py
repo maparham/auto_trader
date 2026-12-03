@@ -1,7 +1,7 @@
 """Experimental scoring pieces the benchmark compares against production.
 
 The winners of the first benchmark round (query-relative smoothing and the
-multi-resolution distance) were promoted to `auto_trader.core.pattern_shape`
+multi-resolution distance) were promoted to `chartkar.core.pattern_shape`
 and are imported from there, so the benchmark keeps measuring the exact code
 production runs. What stays here is what the benchmark rejected (the swing
 penalty: its reversal threshold flips on borderline swings and drops true
@@ -12,8 +12,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from auto_trader.core.pattern_scan import Match
-from auto_trader.core.pattern_shape import (  # noqa: F401  (re-exported for variants/tests)
+from chartkar.core.pattern_scan import Match
+from chartkar.core.pattern_shape import (  # noqa: F401  (re-exported for variants/tests)
     _light_z,
     activity_distance,
     activity_profile,

@@ -32,7 +32,7 @@ describe("completionsFor", () => {
     const g = globalThis as { localStorage?: unknown };
     const prev = g.localStorage;
     const mem = new MemStorage();
-    mem.setItem("auto-trader.customResolutions", JSON.stringify(["HOUR_6"]));
+    mem.setItem("chartkar.customResolutions", JSON.stringify(["HOUR_6"]));
     g.localStorage = mem;
     try {
       const all = completionsFor("close@", 6).map((o) => o.label);
@@ -262,7 +262,7 @@ describe("custom timeframe completions", () => {
     const g = globalThis as { localStorage?: unknown };
     const prev = g.localStorage;
     const mem = new MemStorage();
-    mem.setItem("auto-trader.customResolutions", JSON.stringify(["HOUR_6"]));
+    mem.setItem("chartkar.customResolutions", JSON.stringify(["HOUR_6"]));
     g.localStorage = mem;
     try {
       const opts = completionsFor("EMA(9)@6", 8);
@@ -279,16 +279,16 @@ describe("custom timeframe completions", () => {
     const prev = g.localStorage;
     const mem = new MemStorage();
     mem.setItem(
-      "auto-trader.customResolutions",
+      "chartkar.customResolutions",
       JSON.stringify(["MINUTE_120", "HOUR_4", "junk"]),
     );
     g.localStorage = mem;
     try {
       const baseline = completionsFor("EMA(9)@", 7);
-      mem.setItem("auto-trader.customResolutions", JSON.stringify([]));
+      mem.setItem("chartkar.customResolutions", JSON.stringify([]));
       const without = completionsFor("EMA(9)@", 7);
       mem.setItem(
-        "auto-trader.customResolutions",
+        "chartkar.customResolutions",
         JSON.stringify(["MINUTE_120", "HOUR_4", "junk"]),
       );
       const had = new Set(without.map((o) => o.label));

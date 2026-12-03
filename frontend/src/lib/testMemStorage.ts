@@ -19,7 +19,7 @@ export class MemStorage {
   setItem(k: string, v: string): void {
     this.#m.set(k, v);
     // Make key accessible as a property for Object.keys() enumeration (e.g., AccountGate
-    // wipes auto-trader.* keys by iterating Object.keys(localStorage)).
+    // wipes chartkar.* keys by iterating Object.keys(localStorage)).
     this[k] = v;
   }
   removeItem(k: string): void {

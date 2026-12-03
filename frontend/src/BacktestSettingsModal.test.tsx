@@ -429,7 +429,7 @@ describe("BacktestSettingsModal rule duplicate/copy/paste", () => {
       renderModal();
       openStrategy();
       ruleAction(groupSection("Buy to open"), "Copy");
-      await waitFor(() => expect(clipText).toContain("__autoTraderRules"));
+      await waitFor(() => expect(clipText).toContain("__chartkarRules"));
       cleanup();
 
       renderModal();

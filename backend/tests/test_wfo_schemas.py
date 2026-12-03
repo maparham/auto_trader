@@ -1,5 +1,5 @@
 """Walk-forward DTO shapes and defaults."""
-from auto_trader.api.schemas import (
+from chartkar.api.schemas import (
     BacktestRequest, WalkForwardDTO, WfoAxisDTO, WfoObjectiveDTO, WfoScheduleDTO,
     axis_dicts,
 )

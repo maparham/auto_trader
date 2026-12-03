@@ -4,7 +4,7 @@ a hedge worth exactly minus the costs, so each enabled side runs alone);
 omitting the field keeps the response unchanged (None)."""
 from fastapi.testclient import TestClient
 
-from auto_trader.api.app import app
+from chartkar.api.app import app
 
 client = TestClient(app)
 

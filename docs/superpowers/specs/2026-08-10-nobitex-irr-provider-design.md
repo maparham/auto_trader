@@ -33,7 +33,7 @@ volume and a genuine bid/ask.
 
 ## Components
 
-`backend/auto_trader/brokers/nobitex.py` — `NobitexBroker(MarketDataBroker)`:
+`backend/chartkar/brokers/nobitex.py` — `NobitexBroker(MarketDataBroker)`:
 
 - `broker_id "nobitex"`, no streaming, registers unconditionally (no creds),
   like dukascopy/yfinance.

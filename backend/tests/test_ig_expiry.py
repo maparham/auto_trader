@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from auto_trader.brokers.ig import _ig_gtd, _ig_parse_gtd
+from chartkar.brokers.ig import _ig_gtd, _ig_parse_gtd
 
 
 def test_ig_gtd_format_utc() -> None:

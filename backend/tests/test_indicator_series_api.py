@@ -9,10 +9,10 @@ from datetime import datetime, timezone
 import pytest
 from fastapi import HTTPException
 
-from auto_trader.api import deps
-from auto_trader.api.routers import charts as charts_router
-from auto_trader.core.models import Candle
-from auto_trader.indicators.series_api import compute_indicator_series, valid_indicator_names
+from chartkar.api import deps
+from chartkar.api.routers import charts as charts_router
+from chartkar.core.models import Candle
+from chartkar.indicators.series_api import compute_indicator_series, valid_indicator_names
 
 
 def mk_candles(n=50, start=1_700_000_000):

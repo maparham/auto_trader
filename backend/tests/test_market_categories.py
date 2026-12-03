@@ -15,13 +15,13 @@ import asyncio
 
 import pytest
 
-from auto_trader.brokers.capital import CapitalComBroker
-from auto_trader.brokers.dukascopy import DukascopyBroker
-from auto_trader.brokers.ig import IGBroker
-from auto_trader.brokers._mt5_symbols import _classify_symbol
-from auto_trader.brokers.mt5_mcp import MT5MCPBroker
-from auto_trader.brokers.nobitex import NobitexBroker
-from auto_trader.brokers.yfinance import YFinanceBroker
+from chartkar.brokers.capital import CapitalComBroker
+from chartkar.brokers.dukascopy import DukascopyBroker
+from chartkar.brokers.ig import IGBroker
+from chartkar.brokers._mt5_symbols import _classify_symbol
+from chartkar.brokers.mt5_mcp import MT5MCPBroker
+from chartkar.brokers.nobitex import NobitexBroker
+from chartkar.brokers.yfinance import YFinanceBroker
 
 # Brokers whose all_markets() is a static curated list (no network), so the
 # declaration can be checked against the rows it is supposed to describe.
@@ -66,7 +66,7 @@ def test_yfinance_search_rows_use_the_catalogue_vocabulary() -> None:
     """Yahoo's search reports a different word for the same thing ("EQUITY" for
     "stock"), so the search path normalises onto the curated vocabulary. Without
     this, searched rows land outside every chip."""
-    from auto_trader.brokers.yfinance import _KIND_FOR_QUOTE_TYPE
+    from chartkar.brokers.yfinance import _KIND_FOR_QUOTE_TYPE
 
     assert set(_KIND_FOR_QUOTE_TYPE.values()) <= declared_types(YFinanceBroker)
 

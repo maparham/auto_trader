@@ -8,9 +8,9 @@ from datetime import datetime, timezone
 
 import pytest
 
-from auto_trader.api.history_jobs import HistoryJobManager, JobConflict
-from auto_trader.core.candle_cache import CandleCache
-from auto_trader.core.models import Candle
+from chartkar.api.history_jobs import HistoryJobManager, JobConflict
+from chartkar.core.candle_cache import CandleCache
+from chartkar.core.models import Candle
 
 KEY = ("capital", "EURUSD", "MINUTE", "mid")
 

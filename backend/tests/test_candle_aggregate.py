@@ -1,7 +1,7 @@
 import asyncio
 from datetime import datetime, timezone
 
-from auto_trader.core.candle_aggregate import (
+from chartkar.core.candle_aggregate import (
     DERIVED,
     aggregate_candle_stream,
     base_count_for,
@@ -12,7 +12,7 @@ from auto_trader.core.candle_aggregate import (
     resolution_seconds,
     rule_for,
 )
-from auto_trader.core.models import Candle, Resolution
+from chartkar.core.models import Candle, Resolution
 
 
 def _c(y, m, d, o, h, l, c, v=1.0):
@@ -167,7 +167,7 @@ def test_base_count_for():
 
 # Use the REAL LiveBar (an immutable NamedTuple) the relay actually yields — a
 # mutable stand-in would hide the AttributeError that bar.candle assignment raises.
-from auto_trader.brokers.capital_stream import LiveBar
+from chartkar.brokers.capital_stream import LiveBar
 
 
 def _Bar(candle, bid=None, ask=None):
@@ -305,7 +305,7 @@ def test_base_count_for_custom_kinds():
 
 def test_resolution_seconds_rejects_garbage():
     import pytest
-    from auto_trader.core.timeframe import TimeframeError
+    from chartkar.core.timeframe import TimeframeError
 
     assert resolution_seconds("HOUR_6") == 21600
     with pytest.raises(TimeframeError):

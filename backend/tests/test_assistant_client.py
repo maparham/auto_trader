@@ -5,8 +5,8 @@ import json
 import httpx
 import pytest
 
-from auto_trader.config import AssistantConfig
-from auto_trader.core.assistant_client import AssistantClient
+from chartkar.config import AssistantConfig
+from chartkar.core.assistant_client import AssistantClient
 
 KEY = "sk-secret-123"
 REQ = {"system": "s", "messages": [{"role": "user", "content": "hi"}], "tools": [], "max_tokens": None}
@@ -106,7 +106,7 @@ async def test_upstream_error_is_logged_scrubbed_and_trimmed(caplog):
     import logging
 
     c, _, _ = _client([httpx.Response(502, text=f"gateway down {KEY} " + "x" * 2000)])
-    with caplog.at_level(logging.WARNING, logger="auto_trader.core.assistant_client"):
+    with caplog.at_level(logging.WARNING, logger="chartkar.core.assistant_client"):
         await c.create_message(REQ)
     assert "assistant upstream answered 502" in caplog.text
     assert "gateway down ***" in caplog.text

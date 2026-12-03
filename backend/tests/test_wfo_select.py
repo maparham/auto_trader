@@ -1,5 +1,5 @@
 """Per-fold combo selection: objective evaluation, best vs plateau, breadth."""
-from auto_trader.api.wfo_select import objective_values, plateau_breadth, select_fold
+from chartkar.api.wfo_select import objective_values, plateau_breadth, select_fold
 
 AXES = [{"kind": "range", "targets": ["param:fast"], "values": [5, 10, 15]}]
 

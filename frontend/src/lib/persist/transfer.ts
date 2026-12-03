@@ -6,6 +6,7 @@
 // already living in this browser (or with a second import of the same file).
 
 import { PREFIX, save, purgeTabScope } from "./core";
+import { renameLegacyKey } from "../legacyStorageKeys";
 import {
   loadLayout,
   loadLayouts,
@@ -16,7 +17,7 @@ import {
 } from "./workspace";
 
 export interface LayoutExportV1 {
-  format: "auto-trader.layout";
+  format: "chartkar.layout";
   version: 1;
   name: string;
   exportedAt: string;
@@ -50,7 +51,7 @@ export function exportLayout(id: string): LayoutExportV1 | null {
   for (const t of ws.tabs)
     for (const c of t.cells) scopes[c.scope] = readScopeContent(c.scope);
   return {
-    format: "auto-trader.layout",
+    format: "chartkar.layout",
     version: 1,
     name,
     exportedAt: new Date().toISOString(),
@@ -70,7 +71,7 @@ function isValidExport(data: unknown): data is LayoutExportV1 {
   if (typeof data !== "object" || data === null) return false;
   const d = data as Partial<LayoutExportV1>;
   return (
-    d.format === "auto-trader.layout" &&
+    (d.format === "chartkar.layout" || renameLegacyKey(String(d.format)) === "chartkar.layout") &&
     d.version === 1 &&
     typeof d.name === "string" &&
     typeof d.scopes === "object" &&

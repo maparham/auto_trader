@@ -4,7 +4,7 @@
 
 **Goal:** Add `==` as a fourth comparison operator to the expression rule engine, so `count(cond, window) == n` ("exactly n of the last window bars") becomes expressible.
 
-**Architecture:** The engine is a hand-written lexer + recursive-descent parser in Python (`backend/auto_trader/strategy/expr/`) with a byte-compatible TypeScript mirror (`frontend/src/lib/expr/`) used by the CodeMirror editor for lint and highlight. `==` becomes a new `EQ` token flowing into the existing `Compare` node; no new node kind, no new precedence level. Evaluation, the proximity heatmap, and the editor's three separate operator lists each need the new op added.
+**Architecture:** The engine is a hand-written lexer + recursive-descent parser in Python (`backend/chartkar/strategy/expr/`) with a byte-compatible TypeScript mirror (`frontend/src/lib/expr/`) used by the CodeMirror editor for lint and highlight. `==` becomes a new `EQ` token flowing into the existing `Compare` node; no new node kind, no new precedence level. Evaluation, the proximity heatmap, and the editor's three separate operator lists each need the new op added.
 
 **Tech Stack:** Python 3 + pytest (backend), TypeScript + Vitest + CodeMirror/Lezer (frontend).
 
@@ -41,8 +41,8 @@ live in Task 4.
 ### Task 1: Backend lexer — `EQ` token and the bare-`=` error
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/errors.py` (append a message constant)
-- Modify: `backend/auto_trader/strategy/expr/lexer.py:113-127`
+- Modify: `backend/chartkar/strategy/expr/errors.py` (append a message constant)
+- Modify: `backend/chartkar/strategy/expr/lexer.py:113-127`
 - Test: `backend/tests/test_expr_lexer.py`
 
 **Interfaces:**
@@ -93,7 +93,7 @@ Expected: the three new `==`/`=` tests FAIL (`bad_char` raised instead of `bad_e
 
 - [ ] **Step 3: Add the message constant**
 
-Append to `backend/auto_trader/strategy/expr/errors.py`, below `BAD_CROSS_MSG`:
+Append to `backend/chartkar/strategy/expr/errors.py`, below `BAD_CROSS_MSG`:
 
 ```python
 # A "=" has no other role in this grammar, so every "=" that is not part of "=="
@@ -104,10 +104,10 @@ BAD_EQ_MSG = "Use == for equality."
 
 - [ ] **Step 4: Add the lexer branch**
 
-In `backend/auto_trader/strategy/expr/lexer.py`, extend the import at the top:
+In `backend/chartkar/strategy/expr/lexer.py`, extend the import at the top:
 
 ```python
-from auto_trader.strategy.expr.errors import BAD_CROSS_MSG, BAD_EQ_MSG, ExprError
+from chartkar.strategy.expr.errors import BAD_CROSS_MSG, BAD_EQ_MSG, ExprError
 ```
 
 Then insert this block immediately AFTER the existing `if c in "<>":` block (which ends with its `continue`) and BEFORE `if c in _SINGLE:`:
@@ -137,7 +137,7 @@ Expected: PASS. (The parser does not yet know `EQ`, so `EMA(9) == 3` will now ra
 - [ ] **Step 7: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/errors.py backend/auto_trader/strategy/expr/lexer.py backend/tests/test_expr_lexer.py
+git add backend/chartkar/strategy/expr/errors.py backend/chartkar/strategy/expr/lexer.py backend/tests/test_expr_lexer.py
 git commit -m "feat(expr): lex == as EQ, reject a bare = with targeted copy"
 ```
 
@@ -146,7 +146,7 @@ git commit -m "feat(expr): lex == as EQ, reject a bare = with targeted copy"
 ### Task 2: Backend evaluation — `==` semantics and closing the silent fallthrough
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/evaluate.py:89-98`
+- Modify: `backend/chartkar/strategy/expr/evaluate.py:89-98`
 - Test: `backend/tests/test_expr_evaluate.py`
 
 **Interfaces:**
@@ -162,7 +162,7 @@ Both call sites (`evaluate.py:171` in `_cond_matches`, `evaluate.py:408` and `:4
 Add to `backend/tests/test_expr_evaluate.py`. These test `_cmp_vals` directly rather than through `parse()` — the parser does not know `==` yet, and these are the semantics the function itself owns:
 
 ```python
-from auto_trader.strategy.expr.evaluate import _cmp_vals
+from chartkar.strategy.expr.evaluate import _cmp_vals
 
 
 def test_equality_holds_when_both_sides_are_defined_and_equal():
@@ -197,7 +197,7 @@ Expected: FAIL. Note the shape of the failures — `_cmp_vals("==", 2.5, 2.6)` r
 
 - [ ] **Step 3: Rewrite `_cmp_vals`**
 
-Replace `backend/auto_trader/strategy/expr/evaluate.py:89-98` in full:
+Replace `backend/chartkar/strategy/expr/evaluate.py:89-98` in full:
 
 ```python
 def _cmp_vals(op: str, l: float | None, r: float | None) -> bool:
@@ -237,7 +237,7 @@ Expected: PASS. A failure with `unsupported comparison op:` means some caller pa
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/evaluate.py backend/tests/test_expr_evaluate.py
+git add backend/chartkar/strategy/expr/evaluate.py backend/tests/test_expr_evaluate.py
 git commit -m "feat(expr): evaluate ==, and raise instead of falling through to <="
 ```
 
@@ -246,14 +246,14 @@ git commit -m "feat(expr): evaluate ==, and raise instead of falling through to 
 ### Task 3: Backend closeness — a signed gap for `==`
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/closeness.py:22-30`
+- Modify: `backend/chartkar/strategy/expr/closeness.py:22-30`
 - Test: `backend/tests/test_expr_closeness.py:20-29`
 
 **Interfaces:**
 - Consumes: nothing. `signed_gap` takes an op string directly.
 - Produces: `signed_gap("==", l, r) == -abs(l - r)`. Task 4 exercises it through a parsed row.
 
-Background: `signed_gap` raises `ValueError` on any op it does not know, and `row_gap_series` calls it for every `Compare`. Without this task an `==` rule returns a 500 from the closeness route (`backend/auto_trader/api/routers/expr.py`) — a ship blocker, not polish. The convention is "gap >= 0 means the comparison holds", and `-abs(l - r)` satisfies it exactly (zero when equal, negative otherwise). This is the same non-positive symmetric form `row_gap_series` already uses for `Cross` at lines 105-112; do not invent a different one.
+Background: `signed_gap` raises `ValueError` on any op it does not know, and `row_gap_series` calls it for every `Compare`. Without this task an `==` rule returns a 500 from the closeness route (`backend/chartkar/api/routers/expr.py`) — a ship blocker, not polish. The convention is "gap >= 0 means the comparison holds", and `-abs(l - r)` satisfies it exactly (zero when equal, negative otherwise). This is the same non-positive symmetric form `row_gap_series` already uses for `Cross` at lines 105-112; do not invent a different one.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -285,7 +285,7 @@ Expected: FAIL with `ValueError: unsupported comparison op: ==`.
 
 - [ ] **Step 3: Add the `==` branch**
 
-In `backend/auto_trader/strategy/expr/closeness.py`, replace `signed_gap`'s op dispatch:
+In `backend/chartkar/strategy/expr/closeness.py`, replace `signed_gap`'s op dispatch:
 
 ```python
 def signed_gap(op: str, left: float | None, right: float | None) -> float | None:
@@ -317,7 +317,7 @@ Expected: PASS.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/closeness.py backend/tests/test_expr_closeness.py
+git add backend/chartkar/strategy/expr/closeness.py backend/tests/test_expr_closeness.py
 git commit -m "feat(expr): give == a signed gap so the proximity heatmap accepts it"
 ```
 
@@ -326,7 +326,7 @@ git commit -m "feat(expr): give == a signed gap so the proximity heatmap accepts
 ### Task 4: Backend parser — accept `EQ` everywhere a comparison is accepted
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/parser.py:8-10, 62-63, 177`
+- Modify: `backend/chartkar/strategy/expr/parser.py:8-10, 62-63, 177`
 - Test: `backend/tests/test_expr_parser.py`, `backend/tests/test_expr_parser_chain.py`, `backend/tests/test_expr_evaluate.py`, `backend/tests/test_expr_closeness.py`
 
 **Interfaces:**
@@ -370,7 +370,7 @@ def test_chain_mixing_equality_and_inequality():
     assert [p.op for p in node.parts] == ["==", ">"]
 ```
 
-Note on `N.Number`: confirm the numeric literal node's class name and value attribute in `backend/auto_trader/strategy/expr/nodes.py` before running; if it differs, use the actual name in the assertion.
+Note on `N.Number`: confirm the numeric literal node's class name and value attribute in `backend/chartkar/strategy/expr/nodes.py` before running; if it differs, use the actual name in the assertion.
 
 Now the end-to-end tests that Tasks 2 and 3 could not write, because `parse()` could not yet produce an `==` node. Add to `backend/tests/test_expr_evaluate.py`:
 
@@ -405,7 +405,7 @@ Expected: FAIL — `expected_operator` raised for the top-level, chain, evaluate
 
 - [ ] **Step 3: Add the shared operator constant**
 
-In `backend/auto_trader/strategy/expr/parser.py`, replace lines 8-10:
+In `backend/chartkar/strategy/expr/parser.py`, replace lines 8-10:
 
 ```python
 _CMP_SYM = {"GT": ">", "LT": "<", "GE": ">=", "LE": "<=", "EQ": "=="}
@@ -449,7 +449,7 @@ Expected: PASS, except any test asserting the old `expected_operator` copy — u
 - [ ] **Step 8: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/parser.py backend/tests/test_expr_parser.py backend/tests/test_expr_parser_chain.py backend/tests/test_expr_evaluate.py backend/tests/test_expr_closeness.py
+git add backend/chartkar/strategy/expr/parser.py backend/tests/test_expr_parser.py backend/tests/test_expr_parser_chain.py backend/tests/test_expr_evaluate.py backend/tests/test_expr_closeness.py
 git commit -m "feat(expr): parse == as a comparison, in rows and in count conditions"
 ```
 

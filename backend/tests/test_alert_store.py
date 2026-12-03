@@ -9,7 +9,7 @@ import asyncio
 
 import pytest
 
-from auto_trader.core.alert_store import AlertStore
+from chartkar.core.alert_store import AlertStore
 
 USER = "dev"
 USER2 = "other"

@@ -25,7 +25,7 @@
 ### Task 1: Backend — pass-through branch in `CandleCache.window()`
 
 **Files:**
-- Modify: `backend/auto_trader/core/candle_cache.py` (method `window`, ~line 352, and `_window`, ~line 397)
+- Modify: `backend/chartkar/core/candle_cache.py` (method `window`, ~line 352, and `_window`, ~line 397)
 - Test: `backend/tests/test_candle_cache.py`
 
 **Interfaces:**
@@ -203,7 +203,7 @@ Run: `cd backend && python3 -m pytest tests/test_candle_cache.py -q`. Expected: 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/candle_cache.py backend/tests/test_candle_cache.py
+git add backend/chartkar/core/candle_cache.py backend/tests/test_candle_cache.py
 git commit -m "feat(cache): serve deep windows pass-through under max_fill_chunks"
 ```
 
@@ -212,8 +212,8 @@ git commit -m "feat(cache): serve deep windows pass-through under max_fill_chunk
 ### Task 2: Backend — wire pass-through into the chart candles route
 
 **Files:**
-- Modify: `backend/auto_trader/api/deps.py` (`_fetch_symbol_candles`, ~line 257)
-- Modify: `backend/auto_trader/api/routers/charts.py` (`candles` route, ~line 67)
+- Modify: `backend/chartkar/api/deps.py` (`_fetch_symbol_candles`, ~line 257)
+- Modify: `backend/chartkar/api/routers/charts.py` (`candles` route, ~line 67)
 - Test: `backend/tests/test_api_candles.py`
 
 **Interfaces:**
@@ -265,7 +265,7 @@ Run: `cd backend && python3 -m pytest tests/test_api_candles.py tests/test_candl
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/deps.py backend/auto_trader/api/routers/charts.py backend/tests/test_api_candles.py
+git add backend/chartkar/api/deps.py backend/chartkar/api/routers/charts.py backend/tests/test_api_candles.py
 git commit -m "feat(api): chart candle reads serve deep windows pass-through"
 ```
 

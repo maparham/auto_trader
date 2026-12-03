@@ -14,13 +14,13 @@ import dukascopy_python.instruments as dinstr
 import pandas as pd
 import pytest
 
-from auto_trader.brokers.dukascopy import (
+from chartkar.brokers.dukascopy import (
     DukascopyBroker,
     _instrument_for,
     _interval_for,
     _offer_side_for,
 )
-from auto_trader.core.models import Resolution
+from chartkar.core.models import Resolution
 
 
 def test_instrument_for_known_epic():
@@ -278,7 +278,7 @@ def test_get_candles_mid_empty_one_side_returns_empty(broker, monkeypatch):
 
 
 def test_build_registry_includes_dukascopy():
-    from auto_trader.brokers.registry import build_registry
+    from chartkar.brokers.registry import build_registry
 
     registry = build_registry()
     assert "dukascopy" in registry.data

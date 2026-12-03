@@ -1,6 +1,6 @@
 import pytest
 
-from auto_trader.indicators.registry import (
+from chartkar.indicators.registry import (
     SERIES_INDICATORS, instance_type_of, resolve_instances,
 )
 

@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- TS (`frontend/src/lib/indicators/trendlines.ts`, `trendlinesOutputs.ts`) and Python (`backend/auto_trader/indicators/trendlines.py`) stay value-identical; the parity golden (`backend/tests/fixtures/indicator_golden.json`, written by `frontend/src/lib/indicatorParityGolden.test.ts`) must match bit for bit.
+- TS (`frontend/src/lib/indicators/trendlines.ts`, `trendlinesOutputs.ts`) and Python (`backend/chartkar/indicators/trendlines.py`) stay value-identical; the parity golden (`backend/tests/fixtures/indicator_golden.json`, written by `frontend/src/lib/indicatorParityGolden.test.ts`) must match bit for bit.
 - Extend Left OFF (slot absent or 0) is identity: every existing test, fixture and the existing golden series stay byte-identical.
 - Slot 28, 0 = off (default), 1 = on, parsed as `zeroInt` clamped to 1.
 - The walk reaches back at most Max Projection bars (`i1 - idx > maxProjBars` stops it), never past Lookback (`withinLookback(idx, i, cfg)`), and uses the NEAREST touching pool pivot only.
@@ -42,7 +42,7 @@
 **Files:**
 - Modify: `frontend/src/lib/indicators/trendlinesOutputs.ts` (TrendlinesConfig ~line 154, TRENDLINES_DEFAULTS ~188, the slot list comment ~220, parseTrendlinesConfig ~296)
 - Modify: `frontend/src/lib/indicators/trendlines.ts` (TrendLine ~107-139, isLive ~324, overCeilings ~354, isMajor ~399-406, rankLines ~247-256, compareSurvival ~286-295, sameTrend ~1546, lineExtent jLeft ~2109, clone ~3125)
-- Modify: `backend/auto_trader/indicators/trendlines.py` (_DEFAULTS line 66, TrendlinesConfig ~78-135, parse ~229, TrendLine ~138-157, same_trend ~272, rank_key ~503, survival_key ~519, is_live ~640, over_ceilings ~656, is_major ~672)
+- Modify: `backend/chartkar/indicators/trendlines.py` (_DEFAULTS line 66, TrendlinesConfig ~78-135, parse ~229, TrendLine ~138-157, same_trend ~272, rank_key ~503, survival_key ~519, is_live ~640, over_ceilings ~656, is_major ~672)
 - Modify: `frontend/src/lib/indicatorParityGolden.test.ts` (TL_CFG ~124: add `extendLeft: 0`)
 - Test: `frontend/src/lib/indicators/trendlines.test.ts`, `backend/tests/test_trendlines_indicator.py`
 
@@ -211,7 +211,7 @@ Expected: PASS, golden unchanged.
 - [ ] **Step 9: Commit**
 
 ```bash
-git add frontend/src/lib/indicators/trendlinesOutputs.ts frontend/src/lib/indicators/trendlines.ts frontend/src/lib/indicators/trendlines.test.ts frontend/src/lib/indicatorParityGolden.test.ts backend/auto_trader/indicators/trendlines.py backend/tests/test_trendlines_indicator.py
+git add frontend/src/lib/indicators/trendlinesOutputs.ts frontend/src/lib/indicators/trendlines.ts frontend/src/lib/indicators/trendlines.test.ts frontend/src/lib/indicatorParityGolden.test.ts backend/chartkar/indicators/trendlines.py backend/tests/test_trendlines_indicator.py
 git commit -m "feat(trendlines): Extend Left slot 28 and the line start field
 
 No behaviour change: i0 is never set yet, lineStart reads i1.
@@ -411,7 +411,7 @@ Expected: PASS.
 - [ ] **Step 6: Create the EURUSD daily fixture** (needs the backend on :8000)
 
 ```bash
-cd /Users/mahmoudparham/projects/auto_trader && python3 - <<'EOF'
+cd /Users/mahmoudparham/projects/chartkar && python3 - <<'EOF'
 import json, urllib.request
 FROM, TO = 1662336000, 1790121600  # 2022-09-05 .. 2026-09-23 (closed bars only)
 rows, end = {}, TO
@@ -522,7 +522,7 @@ Claude-Session: https://claude.ai/code/session_01GLPf2MujwmBApyNGaHJVQN"
 ### Task 3: Python port and the parity golden
 
 **Files:**
-- Modify: `backend/auto_trader/indicators/trendlines.py` (helpers after `touch_gaps`; seed tail ~814-816)
+- Modify: `backend/chartkar/indicators/trendlines.py` (helpers after `touch_gaps`; seed tail ~814-816)
 - Modify: `frontend/src/lib/indicatorParityGolden.test.ts` (TL_VARIANTS)
 - Modify: `backend/tests/test_indicator_parity.py` (`_TL_VARIANTS`)
 - Regenerate: `backend/tests/fixtures/indicator_golden.json`
@@ -713,7 +713,7 @@ Expected: PASS, bit for bit.
 - [ ] **Step 8: Commit**
 
 ```bash
-git add backend/auto_trader/indicators/trendlines.py backend/tests/test_trendlines_indicator.py backend/tests/test_indicator_parity.py frontend/src/lib/indicatorParityGolden.test.ts backend/tests/fixtures/indicator_golden.json
+git add backend/chartkar/indicators/trendlines.py backend/tests/test_trendlines_indicator.py backend/tests/test_indicator_parity.py frontend/src/lib/indicatorParityGolden.test.ts backend/tests/fixtures/indicator_golden.json
 git commit -m "feat(trendlines): Extend Left in the Python port, parity golden variants
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>

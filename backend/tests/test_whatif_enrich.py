@@ -4,8 +4,8 @@ missing, never fabricated."""
 
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle, Side, Trade
-from auto_trader.engine.whatif import enrich_trades_whatif
+from chartkar.core.models import Candle, Side, Trade
+from chartkar.engine.whatif import enrich_trades_whatif
 
 T0 = datetime(2026, 1, 5, tzinfo=timezone.utc)
 

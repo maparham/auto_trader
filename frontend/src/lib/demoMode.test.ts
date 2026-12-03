@@ -22,8 +22,8 @@ describe("demo mode persistence lockdown", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     const { save, hydrateFromBackend } = await import("./persist/core");
     await hydrateFromBackend(); // would normally enable mirroring
-    save("auto-trader.test-key", { a: 1 });
-    expect(localStorage.getItem("auto-trader.test-key")).toBe('{"a":1}');
+    save("chartkar.test-key", { a: 1 });
+    expect(localStorage.getItem("chartkar.test-key")).toBe('{"a":1}');
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 

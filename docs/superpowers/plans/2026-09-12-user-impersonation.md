@@ -29,10 +29,10 @@
 
 | File | Responsibility |
 |---|---|
-| `backend/auto_trader/api/auth.py` (modify) | `resolve_impersonation` plus its two call sites: the HTTP middleware and `verify_ws`. |
-| `backend/auto_trader/core/impersonation_audit.py` (create) | The throttled audit logger. No HTTP knowledge, so it is unit-testable on its own. |
-| `backend/auto_trader/api/routers/admin.py` (modify) | `POST /api/admin/impersonate`: validate the target, log the start. |
-| `backend/auto_trader/core/clerk_admin.py` (modify) | `get_user(user_id)` so the endpoint can 404 an unknown target. |
+| `backend/chartkar/api/auth.py` (modify) | `resolve_impersonation` plus its two call sites: the HTTP middleware and `verify_ws`. |
+| `backend/chartkar/core/impersonation_audit.py` (create) | The throttled audit logger. No HTTP knowledge, so it is unit-testable on its own. |
+| `backend/chartkar/api/routers/admin.py` (modify) | `POST /api/admin/impersonate`: validate the target, log the start. |
+| `backend/chartkar/core/clerk_admin.py` (modify) | `get_user(user_id)` so the endpoint can 404 an unknown target. |
 | `backend/tests/test_impersonation_http.py` (create) | Middleware behaviour against a real `install_auth` app. |
 | `backend/tests/test_impersonation_ws.py` (create) | `verify_ws` behaviour. |
 | `backend/tests/test_impersonation_audit.py` (create) | Throttle and log levels. |
@@ -58,7 +58,7 @@
 ### Task 1: Backend identity resolution
 
 **Files:**
-- Modify: `backend/auto_trader/api/auth.py`
+- Modify: `backend/chartkar/api/auth.py`
 - Test: `backend/tests/test_impersonation_http.py`, `backend/tests/test_impersonation_ws.py`
 
 **Interfaces:**
@@ -81,7 +81,7 @@ import pytest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
-from auto_trader.api.auth import (
+from chartkar.api.auth import (
     ADMIN_EMAILS_ENV,
     IMPERSONATE_HEADER,
     ImpersonationError,
@@ -136,7 +136,7 @@ Expected: FAIL at import, `ImportError: cannot import name 'IMPERSONATE_HEADER'`
 
 - [ ] **Step 3: Implement the helper**
 
-In `backend/auto_trader/api/auth.py`, after `is_admin_claims`, add:
+In `backend/chartkar/api/auth.py`, after `is_admin_claims`, add:
 
 ```python
 IMPERSONATE_HEADER = "X-Impersonate-User"
@@ -270,7 +270,7 @@ def test_middleware_write_403(clerk):
 
 
 def test_dev_mode_ignores_the_header(monkeypatch):
-    from auto_trader.api.auth import JWKS_URL_ENV
+    from chartkar.api.auth import JWKS_URL_ENV
 
     monkeypatch.delenv(JWKS_URL_ENV, raising=False)
     r = probe_app().get("/api/whoami", headers={IMPERSONATE_HEADER: "user_target"})
@@ -278,7 +278,7 @@ def test_dev_mode_ignores_the_header(monkeypatch):
 
 
 def test_render_token_rejects_the_header(clerk):
-    from auto_trader.api.auth import mint_render_token
+    from chartkar.api.auth import mint_render_token
 
     tok = mint_render_token("user_rendered")
     r = probe_app().get(
@@ -293,7 +293,7 @@ def test_render_token_rejects_the_header(clerk):
 
 
 def test_render_token_without_the_header_still_works(clerk):
-    from auto_trader.api.auth import mint_render_token
+    from chartkar.api.auth import mint_render_token
 
     tok = mint_render_token("user_rendered")
     r = probe_app().get("/api/whoami", headers={"Authorization": f"Bearer {tok}"})
@@ -311,7 +311,7 @@ Expected: the new tests FAIL with `AttributeError: 'State' object has no attribu
 
 - [ ] **Step 7: Wire the helper into the middleware**
 
-In `backend/auto_trader/api/auth.py`, inside `install_auth`'s `_auth` middleware:
+In `backend/chartkar/api/auth.py`, inside `install_auth`'s `_auth` middleware:
 
 Dev branch, add the stamp so the attribute always exists:
 
@@ -385,8 +385,8 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from auto_trader.api.app import app
-from auto_trader.api.auth import ADMIN_EMAILS_ENV
+from chartkar.api.app import app
+from chartkar.api.auth import ADMIN_EMAILS_ENV
 from tests import clerk_fake
 
 ADMIN_EMAIL = "boss@example.com"
@@ -423,7 +423,7 @@ def test_ws_non_admin_impersonating_is_closed(clerk):
 
 
 def test_ws_render_token_with_impersonate_is_closed(clerk):
-    from auto_trader.api.auth import mint_render_token
+    from chartkar.api.auth import mint_render_token
 
     url = f"/ws/state?token={mint_render_token('user_rendered')}&impersonate=user_target"
     with pytest.raises(WebSocketDisconnect) as exc:
@@ -439,7 +439,7 @@ Expected: `test_ws_non_admin_impersonating_is_closed` and `test_ws_render_token_
 
 - [ ] **Step 11: Wire the helper into `verify_ws`**
 
-Replace the body of `verify_ws` in `backend/auto_trader/api/auth.py`:
+Replace the body of `verify_ws` in `backend/chartkar/api/auth.py`:
 
 ```python
     if not auth_enabled():
@@ -481,7 +481,7 @@ Expected: all pass. The pre-existing files must be green too: the middleware cha
 - [ ] **Step 13: Commit**
 
 ```bash
-git add backend/auto_trader/api/auth.py backend/tests/test_impersonation_http.py backend/tests/test_impersonation_ws.py
+git add backend/chartkar/api/auth.py backend/tests/test_impersonation_http.py backend/tests/test_impersonation_ws.py
 git commit -m "feat(auth): resolve read-only impersonation at both identity call sites"
 ```
 
@@ -490,8 +490,8 @@ git commit -m "feat(auth): resolve read-only impersonation at both identity call
 ### Task 2: The audit logger
 
 **Files:**
-- Create: `backend/auto_trader/core/impersonation_audit.py`
-- Modify: `backend/auto_trader/api/auth.py`
+- Create: `backend/chartkar/core/impersonation_audit.py`
+- Modify: `backend/chartkar/api/auth.py`
 - Test: `backend/tests/test_impersonation_audit.py`
 
 **Interfaces:**
@@ -516,7 +516,7 @@ import logging
 
 import pytest
 
-from auto_trader.core import impersonation_audit as audit
+from chartkar.core import impersonation_audit as audit
 
 
 @pytest.fixture(autouse=True)
@@ -527,7 +527,7 @@ def clean():
 
 
 def test_start_logs_at_info(caplog):
-    with caplog.at_level(logging.INFO, logger="auto_trader.impersonation"):
+    with caplog.at_level(logging.INFO, logger="chartkar.impersonation"):
         audit.log_start("user_admin", "user_target")
     assert "impersonation start" in caplog.text
     assert "user_admin" in caplog.text
@@ -535,21 +535,21 @@ def test_start_logs_at_info(caplog):
 
 
 def test_rejection_logs_at_warning(caplog):
-    with caplog.at_level(logging.WARNING, logger="auto_trader.impersonation"):
+    with caplog.at_level(logging.WARNING, logger="chartkar.impersonation"):
         audit.log_rejected("not admin", "user_plain", "user_target")
     assert caplog.records[0].levelno == logging.WARNING
     assert "user_plain" in caplog.text
 
 
 def test_requests_are_throttled_to_one_line_per_window(caplog):
-    with caplog.at_level(logging.INFO, logger="auto_trader.impersonation"):
+    with caplog.at_level(logging.INFO, logger="chartkar.impersonation"):
         for i in range(50):
             audit.log_request("user_admin", "user_target", f"/api/alerts?{i}", now=1000.0)
     assert len(caplog.records) == 1
 
 
 def test_a_new_window_logs_again_with_the_count(caplog):
-    with caplog.at_level(logging.INFO, logger="auto_trader.impersonation"):
+    with caplog.at_level(logging.INFO, logger="chartkar.impersonation"):
         for i in range(5):
             audit.log_request("user_admin", "user_target", "/api/alerts", now=1000.0)
         audit.log_request("user_admin", "user_target", "/api/alerts", now=1000.0 + 61)
@@ -558,7 +558,7 @@ def test_a_new_window_logs_again_with_the_count(caplog):
 
 
 def test_separate_pairs_throttle_separately(caplog):
-    with caplog.at_level(logging.INFO, logger="auto_trader.impersonation"):
+    with caplog.at_level(logging.INFO, logger="chartkar.impersonation"):
         audit.log_request("user_admin", "user_a", "/api/alerts", now=1000.0)
         audit.log_request("user_admin", "user_b", "/api/alerts", now=1000.0)
     assert len(caplog.records) == 2
@@ -567,11 +567,11 @@ def test_separate_pairs_throttle_separately(caplog):
 - [ ] **Step 2: Run to verify they fail**
 
 Run: `cd backend && .venv/bin/python -m pytest tests/test_impersonation_audit.py -v`
-Expected: FAIL, `ModuleNotFoundError: No module named 'auto_trader.core.impersonation_audit'`.
+Expected: FAIL, `ModuleNotFoundError: No module named 'chartkar.core.impersonation_audit'`.
 
 - [ ] **Step 3: Implement the module**
 
-Create `backend/auto_trader/core/impersonation_audit.py`:
+Create `backend/chartkar/core/impersonation_audit.py`:
 
 ```python
 """Audit trail for admin impersonation.
@@ -591,7 +591,7 @@ from __future__ import annotations
 import logging
 import time
 
-log = logging.getLogger("auto_trader.impersonation")
+log = logging.getLogger("chartkar.impersonation")
 
 SUMMARY_INTERVAL_S = 60.0
 
@@ -646,10 +646,10 @@ Expected: 5 passed.
 
 - [ ] **Step 5: Call it from the middleware**
 
-In `backend/auto_trader/api/auth.py`, add the import at the top of the file:
+In `backend/chartkar/api/auth.py`, add the import at the top of the file:
 
 ```python
-from auto_trader.core import impersonation_audit
+from chartkar.core import impersonation_audit
 ```
 
 In the Clerk branch of `_auth`, after the successful resolve:
@@ -696,10 +696,10 @@ Append to `backend/tests/test_impersonation_http.py`:
 def test_middleware_logs_the_session(clerk, caplog):
     import logging
 
-    from auto_trader.core import impersonation_audit
+    from chartkar.core import impersonation_audit
 
     impersonation_audit.reset()
-    with caplog.at_level(logging.INFO, logger="auto_trader.impersonation"):
+    with caplog.at_level(logging.INFO, logger="chartkar.impersonation"):
         probe_app().get(
             "/api/whoami",
             headers={
@@ -714,7 +714,7 @@ def test_middleware_logs_the_session(clerk, caplog):
 def test_middleware_logs_a_refusal(clerk, caplog):
     import logging
 
-    with caplog.at_level(logging.WARNING, logger="auto_trader.impersonation"):
+    with caplog.at_level(logging.WARNING, logger="chartkar.impersonation"):
         probe_app().get(
             "/api/whoami",
             headers={
@@ -733,7 +733,7 @@ Expected: all pass.
 - [ ] **Step 8: Commit**
 
 ```bash
-git add backend/auto_trader/core/impersonation_audit.py backend/auto_trader/api/auth.py backend/tests/test_impersonation_audit.py backend/tests/test_impersonation_http.py
+git add backend/chartkar/core/impersonation_audit.py backend/chartkar/api/auth.py backend/tests/test_impersonation_audit.py backend/tests/test_impersonation_http.py
 git commit -m "feat(auth): audit impersonated sessions and refusals"
 ```
 
@@ -742,7 +742,7 @@ git commit -m "feat(auth): audit impersonated sessions and refusals"
 ### Task 3: `POST /api/admin/impersonate`
 
 **Files:**
-- Modify: `backend/auto_trader/core/clerk_admin.py`, `backend/auto_trader/api/routers/admin.py`
+- Modify: `backend/chartkar/core/clerk_admin.py`, `backend/chartkar/api/routers/admin.py`
 - Test: `backend/tests/test_api_admin_impersonate.py`
 
 **Interfaces:**
@@ -763,8 +763,8 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from auto_trader.api.app import app
-from auto_trader.core import clerk_admin
+from chartkar.api.app import app
+from chartkar.core import clerk_admin
 
 client = TestClient(app)
 
@@ -816,7 +816,7 @@ def test_it_logs_the_start(monkeypatch, caplog):
     import logging
 
     fake_clerk(monkeypatch, 200, RAW_USER)
-    with caplog.at_level(logging.INFO, logger="auto_trader.impersonation"):
+    with caplog.at_level(logging.INFO, logger="chartkar.impersonation"):
         client.post("/api/admin/impersonate", json={"user_id": "user_target"})
     assert "impersonation start" in caplog.text
 ```
@@ -861,7 +861,7 @@ Add the imports:
 ```python
 from pydantic import BaseModel
 
-from auto_trader.core import impersonation_audit
+from chartkar.core import impersonation_audit
 ```
 
 Then, at the end of the file:
@@ -902,7 +902,7 @@ Expected: all pass.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/core/clerk_admin.py backend/auto_trader/api/routers/admin.py backend/tests/test_api_admin_impersonate.py
+git add backend/chartkar/core/clerk_admin.py backend/chartkar/api/routers/admin.py backend/tests/test_api_admin_impersonate.py
 git commit -m "feat(admin): add the impersonation start endpoint"
 ```
 
@@ -964,7 +964,7 @@ it("clears the target on null", () => {
 });
 
 it("treats a blank stored value as not impersonating", () => {
-  sessionStorage.setItem("auto-trader.impersonateUserId", "   ");
+  sessionStorage.setItem("chartkar.impersonateUserId", "   ");
   expect(isImpersonating()).toBe(false);
 });
 
@@ -1013,7 +1013,7 @@ Create `frontend/src/lib/impersonation.ts`:
 // impersonation that outlived the tab, or leaked into another window, is the
 // failure mode worth engineering against.
 
-const KEY = "auto-trader.impersonateUserId";
+const KEY = "chartkar.impersonateUserId";
 
 /** The Clerk id being impersonated, or null. */
 export function impersonatedUserId(): string | null {
@@ -1337,7 +1337,7 @@ Create `frontend/src/lib/workspaceKeys.ts`:
 // the mirror gate) and impersonation needs the wipe, so parking the wipe in
 // either of them would close an import cycle.
 
-export const PREFIX = "auto-trader";
+export const PREFIX = "chartkar";
 
 /** Remove every namespaced workspace key from localStorage.
  *
@@ -1411,14 +1411,14 @@ beforeEach(() => {
   sessionStorage.clear();
   reload.mockClear();
   vi.stubGlobal("location", { assign: reload, href: "/" });
-  localStorage.setItem("auto-trader.b.capital.layouts", "[1]");
-  localStorage.setItem("auto-trader.lastUserId", "user_admin");
+  localStorage.setItem("chartkar.b.capital.layouts", "[1]");
+  localStorage.setItem("chartkar.lastUserId", "user_admin");
   localStorage.setItem("unrelated.key", "1");
 });
 
 it("entering wipes the workspace, stores the target, and reloads to /", () => {
   enterImpersonation("user_target", "target@example.com");
-  expect(localStorage.getItem("auto-trader.b.capital.layouts")).toBeNull();
+  expect(localStorage.getItem("chartkar.b.capital.layouts")).toBeNull();
   expect(localStorage.getItem("unrelated.key")).toBe("1");
   expect(impersonatedUserId()).toBe("user_target");
   expect(impersonatedEmail()).toBe("target@example.com");
@@ -1427,10 +1427,10 @@ it("entering wipes the workspace, stores the target, and reloads to /", () => {
 
 it("exiting wipes the workspace, clears the target, and reloads to /admin", () => {
   enterImpersonation("user_target", "target@example.com");
-  localStorage.setItem("auto-trader.b.capital.layouts", "[2]");
+  localStorage.setItem("chartkar.b.capital.layouts", "[2]");
   reload.mockClear();
   exitImpersonation();
-  expect(localStorage.getItem("auto-trader.b.capital.layouts")).toBeNull();
+  expect(localStorage.getItem("chartkar.b.capital.layouts")).toBeNull();
   expect(impersonatedUserId()).toBeNull();
   expect(impersonatedEmail()).toBeNull();
   expect(reload).toHaveBeenCalledWith("/admin");
@@ -1449,7 +1449,7 @@ Append to `frontend/src/lib/impersonation.ts`:
 ```ts
 import { wipeWorkspaceKeys } from "./workspaceKeys";
 
-const EMAIL_KEY = "auto-trader.impersonateEmail";
+const EMAIL_KEY = "chartkar.impersonateEmail";
 
 /** The impersonated user's email, for the banner. Display only. */
 export function impersonatedEmail(): string | null {
@@ -1542,7 +1542,7 @@ it("renders nothing when not impersonating", () => {
 
 it("names the impersonated user and says it is read-only", () => {
   setImpersonatedUserId("user_target");
-  sessionStorage.setItem("auto-trader.impersonateEmail", "target@example.com");
+  sessionStorage.setItem("chartkar.impersonateEmail", "target@example.com");
   render(<ImpersonationBanner />);
   expect(screen.getByText(/target@example.com/)).toBeDefined();
   expect(screen.getByText(/read-only/i)).toBeDefined();
@@ -1904,7 +1904,7 @@ entering and exiting wipe the local workspace and hard-reload, because the
 workspace keys are broker-keyed rather than user-keyed. Persist stops
 mirroring writes while impersonating.
 
-Audit lines go to the `auto_trader.impersonation` logger: a start line per
+Audit lines go to the `chartkar.impersonation` logger: a start line per
 session, a throttled summary while active, and an unthrottled warning for
 every refusal. They reach stdout, so journald keeps them across a restart; the
 Logs panel shows them from the ring buffer, which does not.
@@ -1945,5 +1945,5 @@ cannot catch the split-brain failure this feature is most likely to have.
    mirror gate in Task 5 is not holding.
 6. Navigating to `/admin` directly shows the denial, not the panels.
 7. Click Exit. Your own workspace comes back from the server.
-8. On the box, `journalctl -u auto-trader-demo | grep impersonation` shows the
+8. On the box, `journalctl -u chartkar-demo | grep impersonation` shows the
    start line and a summary.

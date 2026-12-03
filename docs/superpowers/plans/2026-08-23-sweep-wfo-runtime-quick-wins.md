@@ -8,7 +8,7 @@
 
 ## Global Constraints
 
-- Byte-identical results: every change must reproduce pre-change metrics row-for-row on the same inputs. No arithmetic reordering anywhere (the IEEE-754 TS-parity mandate in `backend/auto_trader/indicators/core.py:12` stays intact).
+- Byte-identical results: every change must reproduce pre-change metrics row-for-row on the same inputs. No arithmetic reordering anywhere (the IEEE-754 TS-parity mandate in `backend/chartkar/indicators/core.py:12` stays intact).
 - No new dependencies; no protocol/schema changes; no frontend changes.
 - Backward-compatible signatures where practical (`slice_window_metrics` keeps working when called without the new optional args).
 - Trades are ordered by exit time, not entry time: never bisect the trades list by entry timestamp; equity points ARE chronological and may be bisected.
@@ -23,8 +23,8 @@
 The dominant quick win for exact-mode WFO grids: today every `slice_window_metrics` call iterates ALL trades and ALL equity points, calling `.timestamp()` per element (~10x the cost of a float compare). The grid phase calls it once per train window per combo.
 
 **Files:**
-- Modify: `backend/auto_trader/engine/metrics.py`
-- Modify: `backend/auto_trader/api/wfo_worker.py`
+- Modify: `backend/chartkar/engine/metrics.py`
+- Modify: `backend/chartkar/api/wfo_worker.py`
 - Test: `backend/tests/test_metrics_slicing_perf.py` (create)
 
 - [ ] Extend `slice_window_metrics(trades, equity, from_ts, to_ts, starting_cash, res_seconds, *, trade_ts=None, eq_ts=None)` in `engine/metrics.py`. When the arrays are absent, build them locally (backward compatible).
@@ -36,7 +36,7 @@ The dominant quick win for exact-mode WFO grids: today every `slice_window_metri
 
 ### Task 2: Engine inner-loop micro-optimizations
 
-**File:** `backend/auto_trader/engine/backtest.py` (`run()` :134-330), `engine/schedule.py`.
+**File:** `backend/chartkar/engine/backtest.py` (`run()` :134-330), `engine/schedule.py`.
 
 - [ ] Mask activity precompute: when `self.mask` is enabled AND has any filter (days/months/timeWindow; otherwise all-active shortcut), build `active_flags: list[bool]` once per run in a tight comprehension with `ZoneInfo(mask.tz)` bound locally; the loop reads `active_flags[i]` instead of calling `is_active()` per bar (removes per-bar `astimezone` + ZoneInfo lookup, schedule.py:51).
 - [ ] Flat-path guards: replace unconditional `sum(p.qty for p in longs)` / shorts (:290-291) with emptiness-guarded equivalents.
@@ -47,7 +47,7 @@ The dominant quick win for exact-mode WFO grids: today every `slice_window_metri
 
 ### Task 3: Epoch arrays + bisect truncation
 
-**Files:** `backend/auto_trader/api/sweep_worker.py`, `api/sweep_apply.py`, `api/wfo_worker.py`.
+**Files:** `backend/chartkar/api/sweep_worker.py`, `api/sweep_apply.py`, `api/wfo_worker.py`.
 
 - [ ] `_State` gains `epochs: list[int]` built next to candles in `worker_init` (sweep_worker.py:71), plus a shared helper mirroring `indicator_cache_key` so env-truncated prefixes carry `epochs[:cut]` (truncated lists never share arrays with full ones, same identity rule as `_IND_CACHES`).
 - [ ] `apply_env_combo` (sweep_apply.py:489): accept/return the matching epoch array; period truncation becomes `bisect_right(epochs, to_s)` + list slice instead of the O(n) timestamp comprehension (:535). Update all callers: `execute_combo` (:99), `build_combo_session` (:139), `_run_baseline_req` (wfo_worker.py:205), plus any router dry-validation site found by grep.

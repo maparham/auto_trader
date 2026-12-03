@@ -5,7 +5,7 @@ tests/test_api_wfo.py and friends for the same module-level TestClient
 pattern. The autouse `_registry_for_routes` fixture in conftest.py already
 wires a real, credential-free dukascopy broker, so no broker stub is needed:
 US100/EURUSD resolve on it and NOPE does not (see
-auto_trader/brokers/dukascopy.py's _INSTRUMENTS table).
+chartkar/brokers/dukascopy.py's _INSTRUMENTS table).
 """
 
 from __future__ import annotations
@@ -13,9 +13,9 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-import auto_trader.core.demo_store as demo_store_mod
-from auto_trader.api.app import app
-from auto_trader.core.demo_store import DemoStore
+import chartkar.core.demo_store as demo_store_mod
+from chartkar.api.app import app
+from chartkar.core.demo_store import DemoStore
 
 client = TestClient(app)
 
@@ -27,7 +27,7 @@ def _isolated_demo_store(tmp_path, monkeypatch):
     monkeypatch.setattr(
         demo_store_mod, "_DEMO_STORE", DemoStore(str(tmp_path / "demo.db"))
     )
-    from auto_trader.api import deps
+    from chartkar.api import deps
 
     monkeypatch.setattr(deps, "_demo_live_broker", None)
 
@@ -109,7 +109,7 @@ def test_publish_rejects_unregistered_broker():
 
 def test_publish_refreshes_the_demo_broker_cache():
     # The demo principal's broker allowlist follows the live publish.
-    from auto_trader.api import deps
+    from chartkar.api import deps
 
     assert deps.demo_live_broker() == ""
     client.post(
@@ -157,7 +157,7 @@ def test_versions_listing():
 def test_publish_refuses_real_money_broker(monkeypatch):
     # Visitors would share the live trading session, so a broker with a
     # real-money account is never published.
-    from auto_trader.api import deps
+    from chartkar.api import deps
 
     class _LiveExec:
         is_real_money = True

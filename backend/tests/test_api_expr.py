@@ -11,13 +11,13 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from auto_trader.api import deps
-from auto_trader.api.app import app
-from auto_trader.api.routers import expr
-from auto_trader.api.schemas import CandleDTO, ExprBacktestRequest
-from auto_trader.api.sweep_apply import candle_from_dto
-from auto_trader.core import progress as pr
-from auto_trader.core.models import Candle
+from chartkar.api import deps
+from chartkar.api.app import app
+from chartkar.api.routers import expr
+from chartkar.api.schemas import CandleDTO, ExprBacktestRequest
+from chartkar.api.sweep_apply import candle_from_dto
+from chartkar.core import progress as pr
+from chartkar.core.models import Candle
 
 client = TestClient(app)
 _REQ = SimpleNamespace(state=SimpleNamespace(user_id="dev"))
@@ -574,8 +574,8 @@ def test_expr_terms_tf_attribution_unit():
     """Term timeframe attribution: a @tf pin anywhere in the operand wins (as its
     canonical resolution); an unpinned indicator operand runs on the base
     resolution; price/const/entry operands are timeframe-less."""
-    from auto_trader.strategy.expr.evaluate import compile_row
-    from auto_trader.strategy.expr.parser import parse
+    from chartkar.strategy.expr.evaluate import compile_row
+    from chartkar.strategy.expr.parser import parse
 
     candles = [candle_from_dto(CandleDTO(**c)) for c in _candles([1.0] * 30)]
     hourly = candles
@@ -595,8 +595,8 @@ def test_expr_terms_tf_attribution_unit():
 def test_expr_terms_predicate_row_single_operand_term():
     """A predicate row (bullish/bearish/pattern) has no left/right comparison —
     it captures a single-operand term (op "") the popover renders as label-only."""
-    from auto_trader.strategy.expr.evaluate import compile_row
-    from auto_trader.strategy.expr.parser import parse
+    from chartkar.strategy.expr.evaluate import compile_row
+    from chartkar.strategy.expr.parser import parse
 
     bars = [(101, 102), (102, 104)]
     candles = [candle_from_dto(CandleDTO(**c)) for c in _oc_candles(bars)]
@@ -608,8 +608,8 @@ def test_expr_terms_predicate_row_single_operand_term():
 
 
 def test_referenced_tfs_sees_into_count_and_predicates():
-    from auto_trader.api.routers.expr import _referenced_tfs
-    from auto_trader.strategy.expr.parser import parse
+    from chartkar.api.routers.expr import _referenced_tfs
+    from chartkar.strategy.expr.parser import parse
 
     node = parse("count(bearish(candle@1H), 10) >= 2")
     assert _referenced_tfs(node) == {"1H"}
@@ -619,8 +619,8 @@ def test_referenced_tfs_sees_into_boolean_rows():
     # A @tf pin inside an and/or/not branch is invisible to HTF collection unless
     # referenced_tfs walks BoolOp/Not — _ensure_htf then never fetches those
     # candles and the pinned series degrades to all-None (silent Kleene unknown).
-    from auto_trader.api.routers.expr import _referenced_tfs
-    from auto_trader.strategy.expr.parser import parse
+    from chartkar.api.routers.expr import _referenced_tfs
+    from chartkar.strategy.expr.parser import parse
 
     assert _referenced_tfs(parse("EMA(50)@1H > 0 and candle.close > 0")) == {"1H"}
     assert _referenced_tfs(parse("candle.close > 0 or EMA(50)@1H > 0")) == {"1H"}
@@ -640,8 +640,8 @@ def test_referenced_tfs_sees_into_boolean_rows():
 
 
 def _tiw(expr: str, tf: str) -> int:
-    from auto_trader.api.routers.expr import _tf_inner_warmup
-    from auto_trader.strategy.expr.parser import parse
+    from chartkar.api.routers.expr import _tf_inner_warmup
+    from chartkar.strategy.expr.parser import parse
 
     return _tf_inner_warmup(parse(expr), tf)
 
@@ -963,8 +963,8 @@ def test_expr_backtest_survives_failing_post_run_extras(monkeypatch):
     async def aboom(*a, **k):
         raise RuntimeError("exit times exploded")
 
-    monkeypatch.setattr("auto_trader.engine.exit_time.attach_exit_times", aboom)
-    monkeypatch.setattr("auto_trader.engine.context_features.enrich_trades", boom)
+    monkeypatch.setattr("chartkar.engine.exit_time.attach_exit_times", aboom)
+    monkeypatch.setattr("chartkar.engine.context_features.enrich_trades", boom)
     r = client.post("/api/expr/backtest", json=_sawtooth_req())
     assert r.status_code == 200, r.text
     assert r.json()["trades"]

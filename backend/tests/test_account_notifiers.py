@@ -8,9 +8,9 @@ import json
 import httpx
 import respx
 
-from auto_trader.core.alert_store import AlertStore
-from auto_trader.core.push_notify import PUSH
-from auto_trader.core.telegram_notify import TELEGRAM
+from chartkar.core.alert_store import AlertStore
+from chartkar.core.push_notify import PUSH
+from chartkar.core.telegram_notify import TELEGRAM
 
 TOKEN = "123:ABC-token"
 

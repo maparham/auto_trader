@@ -80,7 +80,7 @@ Alternatives rejected:
 
 ### The shared builder
 
-New leaf module `backend/auto_trader/api/risk_series.py`. One public function and
+New leaf module `backend/chartkar/api/risk_series.py`. One public function and
 one exception:
 
 ```python
@@ -106,7 +106,7 @@ Behavior:
 2. Parse each `ATR_{n}` name back to its length (or collect lengths directly
    while unioning; the names are the map keys the engine reads).
 3. Compute each length **once** with `atr_series(candles, length)` from
-   `auto_trader.indicators.core` — the same call `strategy/coded.py:240` makes.
+   `chartkar.indicators.core` — the same call `strategy/coded.py:240` makes.
 4. Raise `AtrWarmupError(length, have=len(candles))` if any series is `None` at
    `ready_index`.
 5. Return `{f"ATR_{n}": series}`.

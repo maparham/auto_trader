@@ -8,14 +8,14 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-import auto_trader.api.deps as deps
-import auto_trader.strategy.loader as loader
-from auto_trader.api.app import app
-from auto_trader.core.models import Candle
-from auto_trader.indicators.core import ema_series
-from auto_trader.indicators.mtf import align_htf_to_base
-from auto_trader.strategy.base import Context
-from auto_trader.strategy.coded import CodedStrategy, NeedTimeframe
+import chartkar.api.deps as deps
+import chartkar.strategy.loader as loader
+from chartkar.api.app import app
+from chartkar.core.models import Candle
+from chartkar.indicators.core import ema_series
+from chartkar.indicators.mtf import align_htf_to_base
+from chartkar.strategy.base import Context
+from chartkar.strategy.coded import CodedStrategy, NeedTimeframe
 
 
 def hourly(n=64):
@@ -96,7 +96,7 @@ def test_slope_matches_contract():
     for i in range(41):
         ctx.history = candles[: i + 1]
         strat.on_bar(ctx)
-    from auto_trader.indicators.mtf import slope_of
+    from chartkar.indicators.mtf import slope_of
     expected = slope_of(ema_series([c.close for c in candles], 9), 3, 1.0)
     assert seen["v"] == expected[40]
 

@@ -3,8 +3,8 @@ import pathlib
 
 import pytest
 
-from auto_trader.brokers.capital_stream import SECONDS_INTERVALS
-from auto_trader.core import timeframe as tf
+from chartkar.brokers.capital_stream import SECONDS_INTERVALS
+from chartkar.core import timeframe as tf
 
 CORPUS = json.loads(
     (pathlib.Path(__file__).parents[2] / "frontend/src/lib/timeframes.corpus.json").read_text()

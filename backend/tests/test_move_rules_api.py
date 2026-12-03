@@ -7,10 +7,10 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from auto_trader.api import alert_hooks
-from auto_trader.api.app import app
-from auto_trader.core.alert_store import AlertStore
-from auto_trader.core.position_watch import POSITION_WATCH, Snap
+from chartkar.api import alert_hooks
+from chartkar.api.app import app
+from chartkar.core.alert_store import AlertStore
+from chartkar.core.position_watch import POSITION_WATCH, Snap
 from tests import clerk_fake
 
 client = TestClient(app)
@@ -28,7 +28,7 @@ def _auth(sub: str) -> dict:
 
 @pytest.fixture
 def admin(monkeypatch, clerk):
-    from auto_trader.api import auth
+    from chartkar.api import auth
     monkeypatch.setenv(auth.ADMIN_USER_IDS_ENV, "root")
     return _auth("root")
 
@@ -178,7 +178,7 @@ def test_patch_params_keeps_once_and_needs_admin(admin, positions):
     client.post("/api/alerts", json=_body(), headers=admin)
     r = client.patch("/api/alerts/al-mv", json={"params": {"level": 101.0, "trigger": "every"}}, headers=admin)
     assert r.status_code == 200 and r.json()["params"]["trigger"] == "once"
-    from auto_trader.api.routers import alerts as alerts_router
+    from chartkar.api.routers import alerts as alerts_router
     now = 1
     asyncio.run(alerts_router.ALERT_STORE.create("alice", {
         "id": "al-alice", "broker": "capital", "epic": "US100", "kind": "price_level",
@@ -200,7 +200,7 @@ def test_patch_action_on_plain_alert_refused(admin, positions):
 
 
 def test_rearm_move_rule_refused(admin, positions):
-    from auto_trader.api.routers import alerts as alerts_router
+    from chartkar.api.routers import alerts as alerts_router
     alert = {"id": "al-mv", "broker": "capital", "epic": "US100", "kind": "price_level",
              "params": {"level": 100.0, "condition": "crossing_up", "trigger": "once"},
              "message": "", "expires_at": None, "notify": {}, "precision": 2, "action": _action()}
@@ -219,7 +219,7 @@ def test_telegram_rearm_move_rule_refused(tmp_path, monkeypatch):
            "message": "", "expires_at": None, "notify": {}, "precision": 2, "action": _action()}
     assert asyncio.run(alert_hooks._rearm("root", row)) is None
 
-    from auto_trader.core.telegram_notify import TELEGRAM
+    from chartkar.core.telegram_notify import TELEGRAM
 
     store = AlertStore(str(tmp_path / "tg.db"))
 

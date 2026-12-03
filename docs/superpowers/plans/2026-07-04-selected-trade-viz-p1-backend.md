@@ -20,7 +20,7 @@
 ### Task 1: engine + model — record & stamp the levels
 
 **Files:**
-- Modify: `backend/auto_trader/core/models.py` (Trade), `backend/auto_trader/engine/backtest.py` (Position, `_open`, `_reduce`)
+- Modify: `backend/chartkar/core/models.py` (Trade), `backend/chartkar/engine/backtest.py` (Position, `_open`, `_reduce`)
 - Test: `backend/tests/test_backtest_stops.py`
 
 **Interfaces:**
@@ -113,7 +113,7 @@ In `_reduce`, extend the `Trade(...)` construction with the three levels (the po
 
 - [ ] **Step 5: Commit**
 ```bash
-git add backend/auto_trader/core/models.py backend/auto_trader/engine/backtest.py backend/tests/test_backtest_stops.py
+git add backend/chartkar/core/models.py backend/chartkar/engine/backtest.py backend/tests/test_backtest_stops.py
 git commit -m "feat(backtest): record initial/final stop + target levels on each trade"  # + trailers
 ```
 
@@ -122,7 +122,7 @@ git commit -m "feat(backtest): record initial/final stop + target levels on each
 ### Task 2: expose the levels on the API
 
 **Files:**
-- Modify: `backend/auto_trader/api/app.py`
+- Modify: `backend/chartkar/api/app.py`
 - Test: `backend/tests/test_api_backtest.py`
 
 **Interfaces:**
@@ -170,7 +170,7 @@ In the handler where each `TradeDTO(...)` is built (it already sets `reason=t.re
 
 - [ ] **Step 5: Commit**
 ```bash
-git add backend/auto_trader/api/app.py backend/tests/test_api_backtest.py
+git add backend/chartkar/api/app.py backend/tests/test_api_backtest.py
 git commit -m "feat(backtest): expose trade stop/target levels on the API"  # + trailers
 ```
 

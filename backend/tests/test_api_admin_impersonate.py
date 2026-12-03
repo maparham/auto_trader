@@ -4,8 +4,8 @@ from __future__ import annotations
 import httpx
 from fastapi.testclient import TestClient
 
-from auto_trader.api.app import app
-from auto_trader.core import clerk_admin
+from chartkar.api.app import app
+from chartkar.core import clerk_admin
 
 client = TestClient(app)
 
@@ -64,7 +64,7 @@ def test_it_logs_the_start(monkeypatch, caplog):
     import logging
 
     fake_clerk(monkeypatch, 200, RAW_USER)
-    with caplog.at_level(logging.INFO, logger="auto_trader.impersonation"):
+    with caplog.at_level(logging.INFO, logger="chartkar.impersonation"):
         client.post("/api/admin/impersonate", json={"user_id": "user_target"})
     assert "impersonation start" in caplog.text
     assert "target=user_target" in caplog.text

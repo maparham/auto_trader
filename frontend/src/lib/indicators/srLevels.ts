@@ -15,7 +15,7 @@
 //   support    — nearest major level price at or below the bar's close
 //   resistance — nearest major level price above the bar's close
 //
-// Ported operation-for-operation to backend/auto_trader/indicators/sr_levels.py;
+// Ported operation-for-operation to backend/chartkar/indicators/sr_levels.py;
 // keep the arithmetic order identical (see core.py's parity contract).
 import {
   type Indicator,

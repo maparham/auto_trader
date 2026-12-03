@@ -26,7 +26,7 @@
 
 ## Spec deviations (decided while planning against the real code)
 
-1. **No `series_needs` / `resolve(params, ctx)`.** The spec template mentions D1 from the earlier spec, but the real `AlertKind` protocol (`backend/auto_trader/core/alert_kinds.py:36-44`) is `indicator_key` + `resolve(params, price, values)`. This plan adds `resolve_close` and `level_sig` to that real protocol.
+1. **No `series_needs` / `resolve(params, ctx)`.** The spec template mentions D1 from the earlier spec, but the real `AlertKind` protocol (`backend/chartkar/core/alert_kinds.py:36-44`) is `indicator_key` + `resolve(params, price, values)`. This plan adds `resolve_close` and `level_sig` to that real protocol.
 2. **No new store method.** `AlertStore.update` already merges `params` sub-keys (`alert_store.py:195-199`), so the rebase patches `{"params": {"tRef", "pRef"}}` through it.
 3. **`link` stays nullable for `line`.** "Keep" on pane removal unlinks (as for indicator alerts); the menu always sends a link. Required-link would make "Keep" impossible.
 4. **Readiness split from seeding.** `warmup(key)` stays the seed target (MAX_WARMUP for LINE and TRENDLINES); a new `min_bars(key)` gates `ready`. TRENDLINES `ready` does not require non-None values (an empty pane is "ok", not "waiting"), via a new `sparse(key)`.
@@ -58,8 +58,8 @@ Also watched (no dedicated test can pin it): a full Python Trendlines compute ru
 cd backend && python3 - <<'EOF'
 import math, random, statistics, time
 from datetime import datetime, timedelta, timezone
-from auto_trader.core.models import Candle
-from auto_trader.indicators.trendlines import compute_trendlines, parse_trendlines_config
+from chartkar.core.models import Candle
+from chartkar.indicators.trendlines import compute_trendlines, parse_trendlines_config
 
 def series(seed):
     random.seed(seed)
@@ -92,8 +92,8 @@ If the median is above 150 ms, nearest-line alerts refuse 1m: Task 1 sets `TREND
 ### Task 1: LINE and TRENDLINES in the alertable registry (both sides + parity)
 
 **Files:**
-- Modify: `backend/auto_trader/indicators/trendlines.py` (emit block at `:1086-1100`, new helpers after `parse_trendlines_config`)
-- Modify: `backend/auto_trader/indicators/alertable.py`
+- Modify: `backend/chartkar/indicators/trendlines.py` (emit block at `:1086-1100`, new helpers after `parse_trendlines_config`)
+- Modify: `backend/chartkar/indicators/alertable.py`
 - Modify: `frontend/src/lib/indicators/trendlinesOutputs.ts` (new `canonicalTrendlinesParams`)
 - Modify: `frontend/src/lib/alertableIndicators.ts` (registry entry, `MAIN_LINE_KEY`, type, label)
 - Modify: `frontend/src/lib/alertableParity.test.ts` (TRENDLINES case)
@@ -112,8 +112,8 @@ Append to `backend/tests/test_alertable.py`:
 ```python
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.trendlines import (
+from chartkar.core.models import Candle
+from chartkar.indicators.trendlines import (
     TL_DEFAULT_PARAMS, TL_SLOT_FIELDS, parse_trendlines_config, trendlines_config_params,
 )
 
@@ -197,7 +197,7 @@ Expected: FAIL with `ImportError: cannot import name 'TL_DEFAULT_PARAMS'`.
 
 - [ ] **Step 3: Trendlines helpers and `nearest_out`**
 
-In `backend/auto_trader/indicators/trendlines.py`, right after `parse_trendlines_config` (before `_legacy_near_price`), add:
+In `backend/chartkar/indicators/trendlines.py`, right after `parse_trendlines_config` (before `_legacy_near_price`), add:
 
 ```python
 # calcParams slot order, so a config round-trips to the canonical array an
@@ -263,11 +263,11 @@ Replace the emit tail (`nearest_v = 0.0` through `points[i] = point`) with:
 
 - [ ] **Step 4: Alertable registry**
 
-In `backend/auto_trader/indicators/alertable.py`, extend the imports:
+In `backend/chartkar/indicators/alertable.py`, extend the imports:
 
 ```python
-from auto_trader.core.alert_bars import candle_ms
-from auto_trader.indicators.trendlines import (
+from chartkar.core.alert_bars import candle_ms
+from chartkar.indicators.trendlines import (
     TL_NEAREST, TL_SLOT_FIELDS, TrendLine, compute_trendlines, parse_trendlines_config,
     project_at, trendlines_config_params, trendlines_warmup,
 )
@@ -487,7 +487,7 @@ Expected: PASS (including `test_alertable_values_match_frontend[TRENDLINES-{}]`)
 - [ ] **Step 9: Commit**
 
 ```bash
-git add backend/auto_trader/indicators/trendlines.py backend/auto_trader/indicators/alertable.py \
+git add backend/chartkar/indicators/trendlines.py backend/chartkar/indicators/alertable.py \
   backend/tests/test_alertable.py backend/tests/fixtures/indicator_parity/alertable.json \
   backend/tests/fixtures/indicator_parity/values.json frontend/src/lib/indicators/trendlinesOutputs.ts \
   frontend/src/lib/alertableIndicators.ts frontend/src/lib/alertableParity.test.ts
@@ -501,7 +501,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ### Task 2: Hub readiness, TRENDLINES intrabar projection, `bars_after`
 
 **Files:**
-- Modify: `backend/auto_trader/core/alert_indicators.py` (`ready` `:315-320`, `values` `:322-342`, new `bars_after`)
+- Modify: `backend/chartkar/core/alert_indicators.py` (`ready` `:315-320`, `values` `:322-342`, new `bars_after`)
 - Test: `backend/tests/test_alert_indicators.py`
 
 **Interfaces:**
@@ -513,8 +513,8 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 Append to `backend/tests/test_alert_indicators.py`:
 
 ```python
-from auto_trader.indicators.alertable import line_key
-from auto_trader.indicators.trendlines import TL_DEFAULT_PARAMS
+from chartkar.indicators.alertable import line_key
+from chartkar.indicators.trendlines import TL_DEFAULT_PARAMS
 
 TL = IndicatorKey("TRENDLINES", tuple(TL_DEFAULT_PARAMS), ())
 
@@ -601,10 +601,10 @@ Expected: FAIL (`AttributeError: 'IndicatorHub' object has no attribute 'bars_af
 
 - [ ] **Step 3: Implement**
 
-In `backend/auto_trader/core/alert_indicators.py`, extend the import:
+In `backend/chartkar/core/alert_indicators.py`, extend the import:
 
 ```python
-from auto_trader.indicators.alertable import SEED_CAP, IndicatorKey, compute, min_bars, sparse, warmup
+from chartkar.indicators.alertable import SEED_CAP, IndicatorKey, compute, min_bars, sparse, warmup
 ```
 
 Replace `ready`:
@@ -656,7 +656,7 @@ Expected: PASS (all old tests too).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/alert_indicators.py backend/tests/test_alert_indicators.py
+git add backend/chartkar/core/alert_indicators.py backend/tests/test_alert_indicators.py
 git commit -m "feat(alerts): hub serves line and nearest-trendline needs
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
@@ -667,7 +667,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ### Task 3: Alert kinds: `resolve_close`, `level_sig`, `LineKind`, TRENDLINES rules
 
 **Files:**
-- Modify: `backend/auto_trader/core/alert_kinds.py`
+- Modify: `backend/chartkar/core/alert_kinds.py`
 - Test: `backend/tests/test_alert_kinds.py`
 
 **Interfaces:**
@@ -681,9 +681,9 @@ Append to `backend/tests/test_alert_kinds.py` (and change `test_registry_has_bot
 ```python
 from datetime import datetime, timezone
 
-from auto_trader.core.alert_kinds import LINE
-from auto_trader.core.models import Candle
-from auto_trader.indicators.trendlines import TL_DEFAULT_PARAMS
+from chartkar.core.alert_kinds import LINE
+from chartkar.core.models import Candle
+from chartkar.indicators.trendlines import TL_DEFAULT_PARAMS
 
 
 def bar(close):
@@ -765,13 +765,13 @@ Expected: FAIL with `ImportError: cannot import name 'LINE'`.
 
 - [ ] **Step 3: Implement**
 
-In `backend/auto_trader/core/alert_kinds.py`:
+In `backend/chartkar/core/alert_kinds.py`:
 
 Imports:
 
 ```python
-from auto_trader.core.models import Candle
-from auto_trader.indicators.alertable import (
+from chartkar.core.models import Candle
+from chartkar.indicators.alertable import (
     TRENDLINES_REFUSED_TF, IndicatorKey, indicator_label, line_key, validate_indicator, volume_weighted,
 )
 ```
@@ -929,7 +929,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/alert_kinds.py backend/tests/test_alert_kinds.py
+git add backend/chartkar/core/alert_kinds.py backend/tests/test_alert_kinds.py
 git commit -m "feat(alerts): line alert kind and held-line close pairs
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
@@ -940,7 +940,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ### Task 4: Engine: `resolve_close`, held-line baseline reset, line rebase
 
 **Files:**
-- Modify: `backend/auto_trader/core/alert_engine.py` (`__init__` `:92-133`, `_forget` `:470-477`, `on_tick` `:735-741`, `_evaluate_one` `:769-797`, new `_maybe_rebase_line`)
+- Modify: `backend/chartkar/core/alert_engine.py` (`__init__` `:92-133`, `_forget` `:470-477`, `on_tick` `:735-741`, `_evaluate_one` `:769-797`, new `_maybe_rebase_line`)
 - Test: `backend/tests/test_alert_engine.py`
 
 **Interfaces:**
@@ -952,9 +952,9 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 Append to `backend/tests/test_alert_engine.py`:
 
 ```python
-import auto_trader.core.alert_engine as alert_engine_mod
-import auto_trader.core.alert_indicators as alert_indicators_mod
-from auto_trader.indicators.trendlines import TL_DEFAULT_PARAMS
+import chartkar.core.alert_engine as alert_engine_mod
+import chartkar.core.alert_indicators as alert_indicators_mod
+from chartkar.indicators.trendlines import TL_DEFAULT_PARAMS
 
 
 def line_row(id="al-l", **params):
@@ -1079,7 +1079,7 @@ Expected: FAIL (`AttributeError: ... LINE_REBASE_BARS`, `_level_sig`, `_reset_on
 
 - [ ] **Step 3: Implement**
 
-In `backend/auto_trader/core/alert_engine.py`:
+In `backend/chartkar/core/alert_engine.py`:
 
 Near the other module constants:
 
@@ -1089,7 +1089,7 @@ Near the other module constants:
 LINE_REBASE_BARS = 1000
 ```
 
-Import `candle_ms` from `auto_trader.core.alert_bars` (add to the existing alert_bars import, or a new line).
+Import `candle_ms` from `chartkar.core.alert_bars` (add to the existing alert_bars import, or a new line).
 
 `__init__`, after `self._sig`:
 
@@ -1175,7 +1175,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/alert_engine.py backend/tests/test_alert_engine.py
+git add backend/chartkar/core/alert_engine.py backend/tests/test_alert_engine.py
 git commit -m "feat(alerts): engine evaluates line and nearest-trendline alerts
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
@@ -1186,7 +1186,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ### Task 5: Router: line reference check on create, status for line rows
 
 **Files:**
-- Modify: `backend/auto_trader/api/routers/alerts.py` (imports, `list_alerts` `:131`, `create_alert` `:139-145`)
+- Modify: `backend/chartkar/api/routers/alerts.py` (imports, `list_alerts` `:131`, `create_alert` `:139-145`)
 - Test: `backend/tests/test_alerts_api.py`
 
 **Interfaces:**
@@ -1200,8 +1200,8 @@ Append to `backend/tests/test_alerts_api.py`:
 ```python
 from datetime import datetime, timezone
 
-import auto_trader.api.deps as deps_mod
-from auto_trader.core.models import Candle
+import chartkar.api.deps as deps_mod
+from chartkar.core.models import Candle
 
 H = 3_600_000
 
@@ -1264,10 +1264,10 @@ Expected: the 422/503 tests FAIL (no reference check yet); `test_line_rows_repor
 
 - [ ] **Step 3: Implement**
 
-In `backend/auto_trader/api/routers/alerts.py`:
+In `backend/chartkar/api/routers/alerts.py`:
 
 ```python
-from auto_trader.core.alert_bars import candle_ms
+from chartkar.core.alert_bars import candle_ms
 
 from .. import deps
 from ..deps import current_user
@@ -1311,7 +1311,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/routers/alerts.py backend/tests/test_alerts_api.py
+git add backend/chartkar/api/routers/alerts.py backend/tests/test_alerts_api.py
 git commit -m "feat(alerts): check a line alert's reference bar on create
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"

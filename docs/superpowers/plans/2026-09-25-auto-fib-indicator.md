@@ -414,7 +414,7 @@ Expected: FAIL, cannot resolve `./autoFib`.
 // bars [0..i] alone. Per-bar outputs are the rule operands: high, low, dir and
 // one price per enabled level (autoFibOutputs).
 //
-// Ported operation-for-operation to backend/auto_trader/indicators/auto_fib.py;
+// Ported operation-for-operation to backend/chartkar/indicators/auto_fib.py;
 // keep the arithmetic order identical (see core.py's parity contract).
 import type { KLineData } from "klinecharts";
 import type { FibConfig } from "../fibConfig";
@@ -566,12 +566,12 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ### Task 3: Backend port and registry
 
 **Files:**
-- Create: `backend/auto_trader/indicators/auto_fib.py`
-- Modify: `backend/auto_trader/indicators/registry.py` (imports at top; `SERIES_INDICATORS` dict)
+- Create: `backend/chartkar/indicators/auto_fib.py`
+- Modify: `backend/chartkar/indicators/registry.py` (imports at top; `SERIES_INDICATORS` dict)
 - Test: `backend/tests/test_auto_fib.py`
 
 **Interfaces:**
-- Consumes: `atr_series` from `auto_trader.indicators.core`; `Candle` from `auto_trader.core.models`.
+- Consumes: `atr_series` from `chartkar.indicators.core`; `Candle` from `chartkar.core.models`.
 - Produces: `AutoFibConfig`, `parse_auto_fib_config(calc_params, extend_data) -> AutoFibConfig`, `fib_output_name(value) -> str | None`, `fib_level_price(hi, lo, direction, reverse, r) -> float`, `compute_pairs(cfg, candles) -> tuple[list[int | None], list[Pair]]`, `auto_fib_outputs(cfg) -> tuple[str, ...]`, `auto_fib_series(cfg, output, candles, bar_hours) -> list[float | None]`, `auto_fib_warmup(cfg, output) -> int`; registry key `"AUTO_FIB"`.
 
 - [ ] **Step 1: Write the failing test**
@@ -587,8 +587,8 @@ from datetime import datetime, timezone
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.auto_fib import (
+from chartkar.core.models import Candle
+from chartkar.indicators.auto_fib import (
     AutoFibConfig,
     auto_fib_outputs,
     auto_fib_series,
@@ -598,7 +598,7 @@ from auto_trader.indicators.auto_fib import (
     fib_output_name,
     parse_auto_fib_config,
 )
-from auto_trader.indicators.registry import SERIES_INDICATORS
+from chartkar.indicators.registry import SERIES_INDICATORS
 
 
 def bar(close: float, i: int, open_: float | None = None, high: float | None = None,
@@ -727,12 +727,12 @@ def test_registry_entry_and_pin():
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `cd backend && .venv/bin/pytest -q tests/test_auto_fib.py`
-Expected: FAIL, `ModuleNotFoundError: auto_trader.indicators.auto_fib`.
+Expected: FAIL, `ModuleNotFoundError: chartkar.indicators.auto_fib`.
 
 - [ ] **Step 3: Write the implementation**
 
 ```python
-# backend/auto_trader/indicators/auto_fib.py
+# backend/chartkar/indicators/auto_fib.py
 """AUTO_FIB instances (`AUTO_FIB#id.high` / `.low` / `.dir` / `.f0_618` ...):
 a fib retracement between the latest confirmed pivot high and pivot low.
 Ported operation-for-operation from frontend lib/indicators/autoFib.ts
@@ -752,8 +752,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.core import atr_series
+from chartkar.core.models import Candle
+from chartkar.indicators.core import atr_series
 
 AUTO_FIB_ATR_LEN = 14
 BASE_OUTPUTS = ("high", "low", "dir")
@@ -983,7 +983,7 @@ def auto_fib_warmup(cfg: AutoFibConfig, output: str) -> int:
     return AUTO_FIB_ATR_LEN + 2 * cfg.pivot_len if output in auto_fib_outputs(cfg) else 0
 ```
 
-Registry (`backend/auto_trader/indicators/registry.py`): add `from auto_trader.indicators import auto_fib as _af` beside the other imports (alphabetical, first), and this entry at the top of `SERIES_INDICATORS`:
+Registry (`backend/chartkar/indicators/registry.py`): add `from chartkar.indicators import auto_fib as _af` beside the other imports (alphabetical, first), and this entry at the top of `SERIES_INDICATORS`:
 
 ```python
     "AUTO_FIB": IndicatorSeriesSpec(
@@ -1003,7 +1003,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/indicators/auto_fib.py backend/auto_trader/indicators/registry.py backend/tests/test_auto_fib.py
+git add backend/chartkar/indicators/auto_fib.py backend/chartkar/indicators/registry.py backend/tests/test_auto_fib.py
 git commit -m "feat(auto-fib): backend series and registry entry
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
@@ -1028,8 +1028,8 @@ Append to `backend/tests/test_indicator_parity.py` after `test_sr_levels`:
 
 ```python
 def test_auto_fib(golden, golden_raw):
-    from auto_trader.indicators.auto_fib import auto_fib_series, parse_auto_fib_config
-    from auto_trader.indicators.mtf import align_htf_to_base
+    from chartkar.indicators.auto_fib import auto_fib_series, parse_auto_fib_config
+    from chartkar.indicators.mtf import align_htf_to_base
 
     candles, _, series = golden
     # Configs mirrored by indicatorParityGolden.test.ts VALUE FOR VALUE.

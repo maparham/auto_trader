@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import asyncio
 
-from auto_trader.core import admin_health
-from auto_trader.core.alert_engine import AlertEngine
+from chartkar.core import admin_health
+from chartkar.core.alert_engine import AlertEngine
 
 
 def test_shape_has_every_section():

@@ -16,16 +16,16 @@
 - **OHLC = element-wise** through the expression, then per-bar clamp `H = max(O,H,L,C)`, `L = min(O,H,L,C)`.
 - **Alignment = forward-fill over the union** of leg timestamps, with a **leading-seed drop** (skip leading timestamps until every leg has produced its first bar).
 - **Divide-by-zero / non-finite result → drop that bar** (a gap), never emit `±inf`/`NaN`.
-- Existing patterns: backend candle type is `auto_trader.core.models.Candle` (`time: datetime, open, high, low, close, volume: float`). API returns `CandleDTO` (`time` is unix **seconds**). Frontend storage tests use `installMemStorage()` from `./testMemStorage`.
+- Existing patterns: backend candle type is `chartkar.core.models.Candle` (`time: datetime, open, high, low, close, volume: float`). API returns `CandleDTO` (`time` is unix **seconds**). Frontend storage tests use `installMemStorage()` from `./testMemStorage`.
 
 ---
 
 ## File Structure
 
 **Backend**
-- Create: `backend/auto_trader/core/synthetic.py` — pure parser + evaluator + aligner. No I/O.
+- Create: `backend/chartkar/core/synthetic.py` — pure parser + evaluator + aligner. No I/O.
 - Create: `backend/tests/test_synthetic.py` — unit tests for the pure module.
-- Modify: `backend/auto_trader/api/app.py` — extract a per-leg fetch helper from the `/api/candles` handler; add the `/api/candles/synthetic` endpoint.
+- Modify: `backend/chartkar/api/app.py` — extract a per-leg fetch helper from the `/api/candles` handler; add the `/api/candles/synthetic` endpoint.
 - Create: `backend/tests/test_api_synthetic.py` — endpoint integration test.
 
 **Frontend**
@@ -46,11 +46,11 @@
 The algorithmic core, fully isolated from I/O so it is exhaustively unit-testable.
 
 **Files:**
-- Create: `backend/auto_trader/core/synthetic.py`
+- Create: `backend/chartkar/core/synthetic.py`
 - Test: `backend/tests/test_synthetic.py`
 
 **Interfaces:**
-- Consumes: `auto_trader.core.models.Candle`.
+- Consumes: `chartkar.core.models.Candle`.
 - Produces:
   - `parse(expr: str) -> Node` — raises `SyntheticError` on malformed input.
   - `legs(node: Node) -> list[str]` — distinct leg tokens, in first-seen order.
@@ -65,8 +65,8 @@ from datetime import datetime, timezone
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.core.synthetic import SyntheticError, combine, legs, parse
+from chartkar.core.models import Candle
+from chartkar.core.synthetic import SyntheticError, combine, legs, parse
 
 
 def _c(ts: int, o: float, h: float, l: float, cl: float) -> Candle:
@@ -109,12 +109,12 @@ leg, so this branch only ever serves constant-only unit tests.
 - [ ] **Step 2: Run the tests, verify they fail**
 
 Run: `cd backend && .venv/bin/python -m pytest tests/test_synthetic.py -q`
-Expected: FAIL with `ModuleNotFoundError: auto_trader.core.synthetic`.
+Expected: FAIL with `ModuleNotFoundError: chartkar.core.synthetic`.
 
 - [ ] **Step 3: Implement the parser + legs**
 
 ```python
-# backend/auto_trader/core/synthetic.py
+# backend/chartkar/core/synthetic.py
 """Pure parser + evaluator for synthetic (arithmetic-combination) charts.
 
 An expression combines instrument legs and numeric constants with + - * / and
@@ -131,7 +131,7 @@ import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
-from auto_trader.core.models import Candle
+from chartkar.core.models import Candle
 
 
 class SyntheticError(ValueError):
@@ -326,7 +326,7 @@ Expected: FAIL (`combine` not defined).
 - [ ] **Step 7: Implement `combine` (align + evaluate + clamp + gap)**
 
 ```python
-# append to backend/auto_trader/core/synthetic.py
+# append to backend/chartkar/core/synthetic.py
 
 # One aligned frame per leg at a given timestamp: (open, high, low, close).
 _Frame = tuple[float, float, float, float]
@@ -410,8 +410,8 @@ Expected: PASS (all tests).
 - [ ] **Step 9: Lint + commit**
 
 ```bash
-cd backend && .venv/bin/ruff check auto_trader/core/synthetic.py tests/test_synthetic.py
-git add backend/auto_trader/core/synthetic.py backend/tests/test_synthetic.py
+cd backend && .venv/bin/ruff check chartkar/core/synthetic.py tests/test_synthetic.py
+git add backend/chartkar/core/synthetic.py backend/tests/test_synthetic.py
 git commit -m "feat(synthetic): pure expression parser + OHLC combiner"
 ```
 
@@ -423,7 +423,7 @@ Fetch each leg via the existing candle path, then combine. Stateless — takes t
 raw expression as a query param.
 
 **Files:**
-- Modify: `backend/auto_trader/api/app.py` (candles handler region ~882-1006; add new endpoint after it)
+- Modify: `backend/chartkar/api/app.py` (candles handler region ~882-1006; add new endpoint after it)
 - Test: `backend/tests/test_api_synthetic.py`
 
 **Interfaces:**
@@ -476,9 +476,9 @@ from datetime import datetime, timezone
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-import auto_trader.api.app as app_mod
-from auto_trader.api.app import app
-from auto_trader.core.models import Candle
+import chartkar.api.app as app_mod
+from chartkar.api.app import app
+from chartkar.core.models import Candle
 
 
 def _c(ts, v):
@@ -524,8 +524,8 @@ Expected: FAIL (404 — route not defined).
 - [ ] **Step 5: Add the endpoint**
 
 ```python
-# backend/auto_trader/api/app.py  (after the candles handler; import at top:
-#   from auto_trader.core.synthetic import SyntheticError, combine, legs, parse)
+# backend/chartkar/api/app.py  (after the candles handler; import at top:
+#   from chartkar.core.synthetic import SyntheticError, combine, legs, parse)
 
 @app.get("/api/candles/synthetic", response_model=list[CandleDTO])
 async def candles_synthetic(
@@ -572,8 +572,8 @@ Expected: PASS.
 - [ ] **Step 7: Lint + commit**
 
 ```bash
-cd backend && .venv/bin/ruff check auto_trader/api/app.py tests/test_api_synthetic.py
-git add backend/auto_trader/api/app.py backend/tests/test_api_synthetic.py
+cd backend && .venv/bin/ruff check chartkar/api/app.py tests/test_api_synthetic.py
+git add backend/chartkar/api/app.py backend/tests/test_api_synthetic.py
 git commit -m "feat(synthetic): stateless /api/candles/synthetic endpoint"
 ```
 

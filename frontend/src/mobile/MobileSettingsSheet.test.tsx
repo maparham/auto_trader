@@ -101,7 +101,7 @@ describe("MobileSettingsSheet", () => {
     render(<MobileSettingsSheet onClose={() => {}} />);
     await userEvent.click(await screen.findByRole("button", { name: /switch to desktop/i }));
 
-    expect(localStorage.getItem("auto-trader.mobileBoot")).toBe("0");
+    expect(localStorage.getItem("chartkar.mobileBoot")).toBe("0");
     expect(assign).toHaveBeenCalledWith("/?m=0");
 
     vi.unstubAllGlobals();

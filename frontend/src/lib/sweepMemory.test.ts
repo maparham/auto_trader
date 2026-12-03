@@ -65,7 +65,7 @@ describe("range memory", () => {
   });
 
   it("survives corrupt storage", () => {
-    localStorage.setItem("auto-trader.sweepRanges", "not json");
+    localStorage.setItem("chartkar.sweepRanges", "not json");
     expect(recallSweepRange("rules", "param:n")).toBeNull();
     recordSweepRanges("rules", [range("param:n")]);
     expect(recallSweepRange("rules", "param:n")).toEqual({ from: 10, to: 20, step: 2 });
@@ -82,7 +82,7 @@ describe("axis-set persistence", () => {
 
   it("returns [] for missing or malformed storage", () => {
     expect(loadSweepAxes("rules")).toEqual([]);
-    localStorage.setItem("auto-trader.sweepAxes.rules", JSON.stringify({ nope: 1 }));
+    localStorage.setItem("chartkar.sweepAxes.rules", JSON.stringify({ nope: 1 }));
     expect(loadSweepAxes("rules")).toEqual([]);
   });
 });

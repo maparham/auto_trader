@@ -18,7 +18,7 @@
 
 **The normal path must not change**
 - The normal calculation path is unchanged. Debug never runs inside the cached main session (`createTrendlinesSession`), adds no `calcParams` slot and never touches emitted points.
-- `backend/auto_trader/indicators/trendlines.py` is not modified.
+- `backend/chartkar/indicators/trendlines.py` is not modified.
 - The toggle lives in `extendData` (render-only, like `showPivotDepth`), never in calcParams.
 - Refactors inside `trendlines.ts` are pure extractions: same operations, same order. `newSeed`, `finishSeed` and `initTlState` are the only ones.
 

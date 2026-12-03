@@ -35,7 +35,7 @@
 ### Task 1: Backend line model and value math
 
 **Files:**
-- Create: `backend/auto_trader/strategy/expr/lines.py`
+- Create: `backend/chartkar/strategy/expr/lines.py`
 - Test: `backend/tests/test_expr_lines.py`
 
 **Interfaces:**
@@ -55,8 +55,8 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from auto_trader.core.types import Candle  # same import test_expr_evaluate.py uses; adjust if it differs there
-from auto_trader.strategy.expr.lines import (
+from chartkar.core.types import Candle  # same import test_expr_evaluate.py uses; adjust if it differs there
+from chartkar.strategy.expr.lines import (
     LineSpecError, PickedLine, line_series, parse_lines,
 )
 
@@ -125,12 +125,12 @@ def test_parse_lines_round_trip_and_caps():
 - [ ] **Step 2: Run them to make sure they fail**
 
 Run: `cd backend && python3 -m pytest tests/test_expr_lines.py -q`
-Expected: FAIL, `ModuleNotFoundError: auto_trader.strategy.expr.lines`
+Expected: FAIL, `ModuleNotFoundError: chartkar.strategy.expr.lines`
 
 - [ ] **Step 3: Implement**
 
 ```python
-# backend/auto_trader/strategy/expr/lines.py
+# backend/chartkar/strategy/expr/lines.py
 """Picked trendlines: a line the user froze off the chart, referenced in a rule
 as a bare L<n>. Geometry is the line alert's (alertLineOf in the frontend's
 trendlineMarks.ts): slope is price per bar of the line's OWN timeframe, so the
@@ -143,7 +143,7 @@ import re
 from dataclasses import dataclass
 from typing import Sequence
 
-from auto_trader.core.candle_aggregate import resolution_seconds
+from chartkar.core.candle_aggregate import resolution_seconds
 
 LINE_ID_RE = re.compile(r"L\d+")
 MAX_LINES = 16
@@ -235,7 +235,7 @@ Expected: PASS (6 tests)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/lines.py backend/tests/test_expr_lines.py
+git add backend/chartkar/strategy/expr/lines.py backend/tests/test_expr_lines.py
 git commit -m "feat(expr): picked line model and value math"
 ```
 
@@ -244,10 +244,10 @@ git commit -m "feat(expr): picked line model and value math"
 ### Task 2: Parse and validate `L<n>`
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/nodes.py` (add node, add to `Node` union at ~149, walkers)
-- Modify: `backend/auto_trader/strategy/expr/parser.py:221` (`parse_primary` NAME branch)
-- Modify: `backend/auto_trader/strategy/expr/validate.py` (`_walk`)
-- Modify: `backend/auto_trader/strategy/expr/warmup.py:22` (`warmup_bars`), `literals.py` (only if it raises on unknown nodes)
+- Modify: `backend/chartkar/strategy/expr/nodes.py` (add node, add to `Node` union at ~149, walkers)
+- Modify: `backend/chartkar/strategy/expr/parser.py:221` (`parse_primary` NAME branch)
+- Modify: `backend/chartkar/strategy/expr/validate.py` (`_walk`)
+- Modify: `backend/chartkar/strategy/expr/warmup.py:22` (`warmup_bars`), `literals.py` (only if it raises on unknown nodes)
 - Modify: `frontend/src/lib/expr/parser.ts:888-901` (lint parity) and `frontend/src/lib/expr/corpus.json`
 - Test: `backend/tests/test_expr_parser.py`, `backend/tests/test_expr_validate.py`, `frontend/src/lib/expr/parser.test.ts`
 
@@ -263,8 +263,8 @@ git commit -m "feat(expr): picked line model and value math"
 
 ```python
 # append to backend/tests/test_expr_parser.py
-from auto_trader.strategy.expr import nodes as N
-from auto_trader.strategy.expr.parser import parse
+from chartkar.strategy.expr import nodes as N
+from chartkar.strategy.expr.parser import parse
 
 def test_bare_line_id_parses_to_lineref():
     row = parse("candle.close > L1")
@@ -289,10 +289,10 @@ def _walk_nodes(node):
 ```python
 # append to backend/tests/test_expr_validate.py
 import pytest
-from auto_trader.strategy.expr.errors import ExprError
-from auto_trader.strategy.expr.lines import LineInstance, line_key  # LineInstance lands in Task 3; keep this test skipped until then
-from auto_trader.strategy.expr.parser import parse
-from auto_trader.strategy.expr.validate import validate
+from chartkar.strategy.expr.errors import ExprError
+from chartkar.strategy.expr.lines import LineInstance, line_key  # LineInstance lands in Task 3; keep this test skipped until then
+from chartkar.strategy.expr.parser import parse
+from chartkar.strategy.expr.validate import validate
 
 def test_line_ref_without_instances_is_accepted():
     validate(parse("candle.close > L1"), is_exit=False)            # no instances: lint/corpus mode
@@ -398,7 +398,7 @@ Expected: PASS (the `LineInstance` import in test_expr_validate: mark that test 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/nodes.py backend/auto_trader/strategy/expr/parser.py backend/auto_trader/strategy/expr/validate.py backend/auto_trader/strategy/expr/warmup.py backend/auto_trader/strategy/expr/lines.py backend/tests/test_expr_parser.py backend/tests/test_expr_validate.py frontend/src/lib/expr/parser.ts frontend/src/lib/expr/lint.ts frontend/src/lib/expr/corpus.json frontend/src/lib/expr/parser.test.ts
+git add backend/chartkar/strategy/expr/nodes.py backend/chartkar/strategy/expr/parser.py backend/chartkar/strategy/expr/validate.py backend/chartkar/strategy/expr/warmup.py backend/chartkar/strategy/expr/lines.py backend/tests/test_expr_parser.py backend/tests/test_expr_validate.py frontend/src/lib/expr/parser.ts frontend/src/lib/expr/lint.ts frontend/src/lib/expr/corpus.json frontend/src/lib/expr/parser.test.ts
 git commit -m "feat(expr): parse bare L<n> as a picked line ref"
 ```
 
@@ -407,11 +407,11 @@ git commit -m "feat(expr): parse bare L<n> as a picked line ref"
 ### Task 3: Resolve lines into instances and evaluate them
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/lines.py` (add `LineInstance`, `line_instances`)
-- Modify: `backend/auto_trader/api/sweep_apply.py:110-153` (`request_instances`, `referenced_tfs`)
-- Modify: `backend/auto_trader/api/htf_source.py:52-55` (`_pin_owner` must skip lines)
-- Modify: `backend/auto_trader/strategy/expr/evaluate.py:331` (`series_of`)
-- Modify: `backend/auto_trader/api/schemas.py` (`PickedLineDTO`; `lines` on BacktestRequest 339, EvaluateRequest 729, ExprBacktestRequest 832, ExprSeriesRequest 883, ExprClosenessRequest 904)
+- Modify: `backend/chartkar/strategy/expr/lines.py` (add `LineInstance`, `line_instances`)
+- Modify: `backend/chartkar/api/sweep_apply.py:110-153` (`request_instances`, `referenced_tfs`)
+- Modify: `backend/chartkar/api/htf_source.py:52-55` (`_pin_owner` must skip lines)
+- Modify: `backend/chartkar/strategy/expr/evaluate.py:331` (`series_of`)
+- Modify: `backend/chartkar/api/schemas.py` (`PickedLineDTO`; `lines` on BacktestRequest 339, EvaluateRequest 729, ExprBacktestRequest 832, ExprSeriesRequest 883, ExprClosenessRequest 904)
 - Test: `backend/tests/test_expr_lines.py`, `backend/tests/test_expr_instances_threading.py`
 
 **Interfaces:**
@@ -426,9 +426,9 @@ git commit -m "feat(expr): parse bare L<n> as a picked line ref"
 
 ```python
 # append to backend/tests/test_expr_lines.py
-from auto_trader.strategy.expr.evaluate import compile_row
-from auto_trader.strategy.expr.lines import LineInstance, line_instances, line_key
-from auto_trader.strategy.expr.parser import parse
+from chartkar.strategy.expr.evaluate import compile_row
+from chartkar.strategy.expr.lines import LineInstance, line_instances, line_key
+from chartkar.strategy.expr.parser import parse
 
 
 def test_other_symbol_line_is_all_none():
@@ -454,8 +454,8 @@ def test_coarser_line_is_aligned_from_htf_candles():
     line = _line(timeframe="HOUR_4", t1=_ms(0), t2=_ms(4), p2=10.0, slope=1.0, tRef=_ms(8), pRef=11.0)
     inst = line_instances({"L1": line}, epic="US100", broker="capital", resolution="HOUR")
     h4 = [Candle(time=BASE + timedelta(hours=4 * k), open=1, high=1, low=1, close=1, volume=1.0) for k in range(4)]
-    from auto_trader.strategy.expr.evaluate import series_of
-    from auto_trader.strategy.expr import nodes as N
+    from chartkar.strategy.expr.evaluate import series_of
+    from chartkar.strategy.expr import nodes as N
     vals = series_of(N.LineRef("L1", 0, 2), _candles(16), "HOUR", {"HOUR_4": h4}, inst)
     assert vals[0] is None and vals[-1] is not None
 ```
@@ -464,8 +464,8 @@ def test_coarser_line_is_aligned_from_htf_candles():
 # append to backend/tests/test_expr_instances_threading.py
 def test_request_instances_includes_lines():
     from types import SimpleNamespace
-    from auto_trader.api.sweep_apply import request_instances
-    from auto_trader.strategy.expr.lines import line_key
+    from chartkar.api.sweep_apply import request_instances
+    from chartkar.strategy.expr.lines import line_key
     req = SimpleNamespace(indicators={}, epic="US100", broker="capital", resolution="HOUR", lines={
         "L1": SimpleNamespace(model_dump=lambda: dict(epic="US100", broker="capital", timeframe="HOUR",
             t1=1, p1=1.0, t2=2, p2=1.0, slope=0.0, tRef=2, pRef=1.0))})
@@ -608,7 +608,7 @@ Expected: PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/lines.py backend/auto_trader/strategy/expr/evaluate.py backend/auto_trader/api/sweep_apply.py backend/auto_trader/api/schemas.py backend/auto_trader/api/expr_exec.py backend/auto_trader/api/routers/expr.py backend/auto_trader/api/routers/strategy.py backend/tests/test_expr_lines.py backend/tests/test_expr_instances_threading.py
+git add backend/chartkar/strategy/expr/lines.py backend/chartkar/strategy/expr/evaluate.py backend/chartkar/api/sweep_apply.py backend/chartkar/api/schemas.py backend/chartkar/api/expr_exec.py backend/chartkar/api/routers/expr.py backend/chartkar/api/routers/strategy.py backend/tests/test_expr_lines.py backend/tests/test_expr_instances_threading.py
 git commit -m "feat(expr): evaluate picked lines through the instances map"
 ```
 
@@ -617,9 +617,9 @@ git commit -m "feat(expr): evaluate picked lines through the instances map"
 ### Task 4: Server rebase pre-pass and warnings
 
 **Files:**
-- Create: `backend/auto_trader/api/line_rebase.py`
-- Modify: `backend/auto_trader/api/expr_exec.py` (before compile), `backend/auto_trader/api/routers/expr.py` (series 375, closeness 437, sweep 286, wfo 340), `backend/auto_trader/api/routers/strategy.py:161`
-- Modify: `backend/auto_trader/api/schemas.py`: `warnings: list[str] = []` on `BacktestResponse` (182) and `EvaluateResponse` (768); series route dict gains `"warnings"`
+- Create: `backend/chartkar/api/line_rebase.py`
+- Modify: `backend/chartkar/api/expr_exec.py` (before compile), `backend/chartkar/api/routers/expr.py` (series 375, closeness 437, sweep 286, wfo 340), `backend/chartkar/api/routers/strategy.py:161`
+- Modify: `backend/chartkar/api/schemas.py`: `warnings: list[str] = []` on `BacktestResponse` (182) and `EvaluateResponse` (768); series route dict gains `"warnings"`
 - Test: `backend/tests/test_line_rebase.py`
 
 **Interfaces:**
@@ -635,9 +635,9 @@ git commit -m "feat(expr): evaluate picked lines through the instances map"
 import asyncio
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.api.line_rebase import rebase_lines
-from auto_trader.api.schemas import PickedLineDTO
-from auto_trader.core.types import Candle  # same Candle import as Task 1
+from chartkar.api.line_rebase import rebase_lines
+from chartkar.api.schemas import PickedLineDTO
+from chartkar.core.types import Candle  # same Candle import as Task 1
 
 BASE = datetime(2026, 1, 1, tzinfo=timezone.utc)
 
@@ -690,7 +690,7 @@ Expected: FAIL (module missing)
 - [ ] **Step 3: Implement**
 
 ```python
-# backend/auto_trader/api/line_rebase.py
+# backend/chartkar/api/line_rebase.py
 """Move a picked line's reference bar up to the first loaded bar when both of
 its anchors sit before the loaded range (a screen or backtest run long after
 the pick). Counting bars needs the line's own timeframe history, so this is an
@@ -700,7 +700,7 @@ from __future__ import annotations
 import bisect
 import time
 
-from auto_trader.core.candle_aggregate import resolution_seconds
+from chartkar.core.candle_aggregate import resolution_seconds
 
 REBASE_MAX_BARS = 5000
 
@@ -749,7 +749,7 @@ Expected: PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/line_rebase.py backend/auto_trader/api/expr_exec.py backend/auto_trader/api/routers/expr.py backend/auto_trader/api/routers/strategy.py backend/auto_trader/api/schemas.py backend/tests/test_line_rebase.py
+git add backend/chartkar/api/line_rebase.py backend/chartkar/api/expr_exec.py backend/chartkar/api/routers/expr.py backend/chartkar/api/routers/strategy.py backend/chartkar/api/schemas.py backend/tests/test_line_rebase.py
 git commit -m "feat(expr): rebase picked lines onto the loaded bars"
 ```
 
@@ -760,10 +760,10 @@ git commit -m "feat(expr): rebase picked lines onto the loaded bars"
 The screener already fetches pinned timeframes per symbol (`api/htf_source.py`, `htf_needs` over `sweep_apply.referenced_tfs`, which Task 3 taught about `LineRef`). A line therefore behaves like a pin: its timeframe at the screen's or coarser is fetched and aligned; finer is refused with `screen_tf_lower`. Re-read `core/screen_eval.py` and `api/screen_jobs.py` before starting; both changed on 2026-10-23.
 
 **Files:**
-- Modify: `backend/auto_trader/core/screen_eval.py` (`compile_screen` 131, `_check_pins` 90, `judge` 177)
-- Modify: `backend/auto_trader/api/screen_jobs.py` (the per-symbol `_one`: rebase, pass epic/broker to `judge`)
-- Modify: `backend/auto_trader/api/routers/screens.py` (`ScreenRunBody` gains `lines`, `_compile`, `_data`)
-- Modify: `backend/auto_trader/core/screen_store.py` (DDL, ALTER loop, `_row`, `create`, `update`)
+- Modify: `backend/chartkar/core/screen_eval.py` (`compile_screen` 131, `_check_pins` 90, `judge` 177)
+- Modify: `backend/chartkar/api/screen_jobs.py` (the per-symbol `_one`: rebase, pass epic/broker to `judge`)
+- Modify: `backend/chartkar/api/routers/screens.py` (`ScreenRunBody` gains `lines`, `_compile`, `_data`)
+- Modify: `backend/chartkar/core/screen_store.py` (DDL, ALTER loop, `_row`, `create`, `update`)
 - Test: `backend/tests/test_screen_eval.py`, `backend/tests/test_screen_store.py`
 
 **Interfaces:**
@@ -857,7 +857,7 @@ Expected: PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/screen_eval.py backend/auto_trader/api/screen_jobs.py backend/auto_trader/api/routers/screens.py backend/auto_trader/core/screen_store.py backend/tests/test_screen_eval.py backend/tests/test_screen_store.py
+git add backend/chartkar/core/screen_eval.py backend/chartkar/api/screen_jobs.py backend/chartkar/api/routers/screens.py backend/chartkar/core/screen_store.py backend/tests/test_screen_eval.py backend/tests/test_screen_store.py
 git commit -m "feat(screener): picked lines in screens"
 ```
 

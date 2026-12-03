@@ -50,7 +50,7 @@ indicator module — no expression-layer edit.
 
 ### Backend interface
 
-New `auto_trader/indicators/slope.py`, beside `core.py` and `mtf.py`. Its entire
+New `chartkar/indicators/slope.py`, beside `core.py` and `mtf.py`. Its entire
 public surface:
 
 ```python
@@ -84,7 +84,7 @@ A generic descriptor registry sits beside it so the expression layer stays
 indicator-agnostic:
 
 ```python
-# auto_trader/indicators/registry.py (new)
+# chartkar/indicators/registry.py (new)
 @dataclass(frozen=True, slots=True)
 class IndicatorSeriesSpec:
     parse_config: Callable[[dict], object]

@@ -40,7 +40,7 @@
 
 ## Task 1: Backend trace models
 
-**Files:** Modify `backend/auto_trader/core/models.py`. Test `backend/tests/test_backtest_inspector.py`.
+**Files:** Modify `backend/chartkar/core/models.py`. Test `backend/tests/test_backtest_inspector.py`.
 
 **Produces:** `InspectorTerm(left_label,left_val,op,right_label,right_val,left_tf,right_tf,passed)`, `BarGroupTrace(group,combine,terms,passed)`, `BarTrace(bar_index,time,groups,action,reason,in_position_long,in_position_short,window_active,warmed_up,spacing_ok)`.
 

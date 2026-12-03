@@ -4,11 +4,11 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from auto_trader.api import deps
-from auto_trader.api.app import app
-from auto_trader.api.routers import markets
-from auto_trader.brokers.registry import BrokerRegistry
-from auto_trader.core.broker_health import BrokerHealth
+from chartkar.api import deps
+from chartkar.api.app import app
+from chartkar.api.routers import markets
+from chartkar.brokers.registry import BrokerRegistry
+from chartkar.core.broker_health import BrokerHealth
 
 
 class _Pinged:

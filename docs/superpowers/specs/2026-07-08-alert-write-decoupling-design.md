@@ -30,7 +30,7 @@ traced back to the **same write model**, not to any one code path:
 
 `OverlayManager.persist()` serializes the cell's **entire** in-memory overlay set and
 **overwrites** two shared storage keys — the per-cell drawings key and the
-global-per-epic alerts key (`auto-trader.b.<broker>.alerts.<epic>`). Two consequences
+global-per-epic alerts key (`chartkar.b.<broker>.alerts.<epic>`). Two consequences
 follow directly from "full-snapshot overwrite":
 
 1. **A mistimed write is catastrophic, not localized.** If `persist()` fires while the
@@ -209,7 +209,7 @@ redraw / timeframe switch / rehydrate  ──►  reconcileAlerts() only  ──
   drop alerts from `persist()`; create-then-select via reconcile; remove debug.
 - `frontend/src/lib/alertEngine.ts` — engine removal via `deleteStoredAlert`; remove debug.
 - `frontend/src/lib/persist/core.ts` — remove `debugLog` + mirror/ws/hydrate debug hooks.
-- `backend/auto_trader/api/routers/state.py` — remove debug endpoint.
+- `backend/chartkar/api/routers/state.py` — remove debug endpoint.
 - Tests: `overlays.test.ts`, `alertEngine.test.ts` (+ remove the mock's `debugLog` stub).
 
 ## Risks

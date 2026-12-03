@@ -17,8 +17,8 @@ Spec: `docs/superpowers/specs/2026-07-17-remote-backtest-offload-design.md`
 - No em dashes ("—") in any end-user-visible copy (tooltips, errors, button labels). Code comments/commits are fine.
 - End-user copy is plain language for educated traders.
 - Reuse shared components (`Tooltip`, existing `seg` button group) in UI work.
-- Backend test command: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest <file> -v`
-- Frontend test command: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run <file>`
+- Backend test command: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest <file> -v`
+- Frontend test command: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run <file>`
 - End every commit message with:
   `Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>` and
   `Claude-Session: https://claude.ai/code/session_01VeSBryyFaUmDDgeim9u7rv`
@@ -27,15 +27,15 @@ Spec: `docs/superpowers/specs/2026-07-17-remote-backtest-offload-design.md`
 
 ### Task 1: Extract `_execute_backtest` with `persist` + cancellation hooks
 
-The synchronous handler `backtest()` in `backend/auto_trader/api/routers/backtest.py:172-421` currently does validation, engine run, enrichment, cost sensitivity, DTO mapping, and `RUN_STORE` persistence inline. Extract everything after the request-shape validation into a shared coroutine the job path (Task 3) can call with `persist=False` and a cancellation probe. Also wrap the blocking engine calls in `asyncio.to_thread` so a background job doesn't freeze the event loop (today the sync handler blocks the loop for the whole run; moving to a thread is safe because `run_rule_sync`/`run_coded_sync` are pure compute over passed-in data, which is why the sweep pool can already run them in separate processes).
+The synchronous handler `backtest()` in `backend/chartkar/api/routers/backtest.py:172-421` currently does validation, engine run, enrichment, cost sensitivity, DTO mapping, and `RUN_STORE` persistence inline. Extract everything after the request-shape validation into a shared coroutine the job path (Task 3) can call with `persist=False` and a cancellation probe. Also wrap the blocking engine calls in `asyncio.to_thread` so a background job doesn't freeze the event loop (today the sync handler blocks the loop for the whole run; moving to a thread is safe because `run_rule_sync`/`run_coded_sync` are pure compute over passed-in data, which is why the sweep pool can already run them in separate processes).
 
 **Files:**
-- Modify: `backend/auto_trader/api/routers/backtest.py`
-- Create: `backend/auto_trader/api/backtest_jobs.py` (only the `JobCancelled` exception in this task; the manager comes in Task 2)
+- Modify: `backend/chartkar/api/routers/backtest.py`
+- Create: `backend/chartkar/api/backtest_jobs.py` (only the `JobCancelled` exception in this task; the manager comes in Task 2)
 - Test: `backend/tests/test_api_backtest_execute.py`
 
 **Interfaces:**
-- Produces: `JobCancelled(Exception)` in `auto_trader/api/backtest_jobs.py`.
+- Produces: `JobCancelled(Exception)` in `chartkar/api/backtest_jobs.py`.
 - Produces: `async def _execute_backtest(req: BacktestRequest, *, persist: bool = True, is_cancelled: Callable[[], bool] | None = None) -> BacktestResponse` in `routers/backtest.py`. Raises `HTTPException` on validation/engine errors (unchanged), raises `JobCancelled` when `is_cancelled()` returns True at a phase boundary. With `persist=False` it never touches `RUN_STORE` and returns `run_id=None`.
 - Consumes: everything already in `routers/backtest.py` (`_run_rule`, `_run_coded`, `RUN_STORE`, DTO mapping).
 
@@ -53,10 +53,10 @@ import asyncio
 
 import pytest
 
-from auto_trader.api import app as app_module
-from auto_trader.api.backtest_jobs import JobCancelled
-from auto_trader.api.routers.backtest import _execute_backtest
-from auto_trader.core.run_store import RUN_STORE
+from chartkar.api import app as app_module
+from chartkar.api.backtest_jobs import JobCancelled
+from chartkar.api.routers.backtest import _execute_backtest
+from chartkar.core.run_store import RUN_STORE
 
 
 def _candles(closes: list[float]) -> list[dict]:
@@ -145,12 +145,12 @@ def test_is_cancelled_raises_job_cancelled():
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_api_backtest_execute.py -v`
-Expected: FAIL with `ModuleNotFoundError: No module named 'auto_trader.api.backtest_jobs'` (or ImportError on `_execute_backtest`).
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_api_backtest_execute.py -v`
+Expected: FAIL with `ModuleNotFoundError: No module named 'chartkar.api.backtest_jobs'` (or ImportError on `_execute_backtest`).
 
 - [ ] **Step 3: Create `backtest_jobs.py` with the exception, refactor the handler**
 
-Create `backend/auto_trader/api/backtest_jobs.py`:
+Create `backend/chartkar/api/backtest_jobs.py`:
 
 ```python
 """Background single-backtest job manager (the manager itself lands in Task 2).
@@ -165,7 +165,7 @@ class JobCancelled(Exception):
     """Raised inside _execute_backtest at a phase boundary after a cancel."""
 ```
 
-In `backend/auto_trader/api/routers/backtest.py`:
+In `backend/chartkar/api/routers/backtest.py`:
 
 1. Add imports at the top (with the existing imports):
 
@@ -258,14 +258,14 @@ with
 
 - [ ] **Step 4: Run the new tests and the existing backtest suites**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_api_backtest_execute.py tests/test_api_backtest.py tests/test_api_backtest_coded.py tests/test_api_backtest_analysis.py tests/test_api_backtest_sweep.py -v`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_api_backtest_execute.py tests/test_api_backtest.py tests/test_api_backtest_coded.py tests/test_api_backtest_analysis.py tests/test_api_backtest_sweep.py -v`
 Expected: all PASS (the refactor must not change synchronous behavior).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
-git add backend/auto_trader/api/backtest_jobs.py backend/auto_trader/api/routers/backtest.py backend/tests/test_api_backtest_execute.py
+cd /Users/mahmoudparham/projects/chartkar
+git add backend/chartkar/api/backtest_jobs.py backend/chartkar/api/routers/backtest.py backend/tests/test_api_backtest_execute.py
 git commit -m "refactor(backtest): extract _execute_backtest with persist + cancel hooks"
 ```
 
@@ -273,15 +273,15 @@ git commit -m "refactor(backtest): extract _execute_backtest with persist + canc
 
 ### Task 2: `BacktestJobManager` (asyncio-task jobs with TTL prune)
 
-An in-memory job store like `SweepJobManager` (`backend/auto_trader/api/sweep_jobs.py:53`), but asyncio-task based (no process pool: one run is one unit of work, and Task 1 already moved the heavy compute onto a thread via `asyncio.to_thread`, so the event loop keeps serving polls while a job runs). No single-flight gate: overlapping single runs are cheap and the engine cores are pure.
+An in-memory job store like `SweepJobManager` (`backend/chartkar/api/sweep_jobs.py:53`), but asyncio-task based (no process pool: one run is one unit of work, and Task 1 already moved the heavy compute onto a thread via `asyncio.to_thread`, so the event loop keeps serving polls while a job runs). No single-flight gate: overlapping single runs are cheap and the engine cores are pure.
 
 **Files:**
-- Modify: `backend/auto_trader/api/backtest_jobs.py`
+- Modify: `backend/chartkar/api/backtest_jobs.py`
 - Test: `backend/tests/test_backtest_jobs.py`
 
 **Interfaces:**
 - Consumes: `JobCancelled` (Task 1, same module).
-- Produces, in `auto_trader/api/backtest_jobs.py`:
+- Produces, in `chartkar/api/backtest_jobs.py`:
   - `@dataclass class BacktestJob:` fields `job_id: str`, `epic: str`, `timeframe: str`, `running: bool = True`, `cancelled: bool = False`, `error: str | None = None`, `result: dict | None = None`, `created_at: float = 0.0`, `finished_at: float = 0.0`.
   - `class BacktestJobManager:` with `submit(*, epic: str, timeframe: str, run: Callable[[BacktestJob], Awaitable[dict]]) -> BacktestJob` (must be called from a running event loop), `get(job_id: str) -> BacktestJob | None`, `cancel(job_id: str) -> bool`.
   - Module singleton `BT_JOBS = BacktestJobManager()`.
@@ -299,7 +299,7 @@ import asyncio
 
 from fastapi import HTTPException
 
-from auto_trader.api.backtest_jobs import BacktestJobManager, JobCancelled
+from chartkar.api.backtest_jobs import BacktestJobManager, JobCancelled
 
 
 def test_submit_runs_and_stores_result():
@@ -394,12 +394,12 @@ def test_unknown_job_and_ttl_prune(monkeypatch):
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_backtest_jobs.py -v`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_backtest_jobs.py -v`
 Expected: FAIL with `ImportError: cannot import name 'BacktestJobManager'`.
 
 - [ ] **Step 3: Implement the manager**
 
-Replace `backend/auto_trader/api/backtest_jobs.py` with:
+Replace `backend/chartkar/api/backtest_jobs.py` with:
 
 ```python
 """Background single-backtest job manager.
@@ -520,14 +520,14 @@ BT_JOBS = BacktestJobManager()
 
 - [ ] **Step 4: Run tests**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_backtest_jobs.py tests/test_api_backtest_execute.py -v`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_backtest_jobs.py tests/test_api_backtest_execute.py -v`
 Expected: all PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
-git add backend/auto_trader/api/backtest_jobs.py backend/tests/test_backtest_jobs.py
+cd /Users/mahmoudparham/projects/chartkar
+git add backend/chartkar/api/backtest_jobs.py backend/tests/test_backtest_jobs.py
 git commit -m "feat(backtest): BacktestJobManager - asyncio-task single-run jobs"
 ```
 
@@ -538,8 +538,8 @@ git commit -m "feat(backtest): BacktestJobManager - asyncio-task single-run jobs
 Three routes mirroring the sweep job handlers (`routers/backtest.py:573-718`), each relaying verbatim through `compute.forward()` when `target == "remote"`. Deep validation (missing series, bad strategy file, HTF fetch failures) happens inside `_execute_backtest` and surfaces as `job.error` at poll time; the submit itself only rejects an empty candle list, keeping submit fast.
 
 **Files:**
-- Modify: `backend/auto_trader/api/schemas.py` (after `SweepJobInfoDTO`, line ~500)
-- Modify: `backend/auto_trader/api/routers/backtest.py` (after the sweep-job routes at the file's end)
+- Modify: `backend/chartkar/api/schemas.py` (after `SweepJobInfoDTO`, line ~500)
+- Modify: `backend/chartkar/api/routers/backtest.py` (after the sweep-job routes at the file's end)
 - Test: `backend/tests/test_api_backtest_jobs.py`
 
 **Interfaces:**
@@ -564,9 +564,9 @@ import asyncio
 
 from fastapi.testclient import TestClient
 
-from auto_trader.api import app as app_module
-from auto_trader.api.app import app
-from auto_trader.api.routers import backtest as bt_router
+from chartkar.api import app as app_module
+from chartkar.api.app import app
+from chartkar.api.routers import backtest as bt_router
 
 client = TestClient(app)
 
@@ -657,7 +657,7 @@ def test_poll_and_cancel_unknown_job_404():
 
 def test_cancel_running_job():
     async def scenario():
-        from auto_trader.api.backtest_jobs import BT_JOBS, JobCancelled
+        from chartkar.api.backtest_jobs import BT_JOBS, JobCancelled
 
         started = asyncio.Event()
 
@@ -707,12 +707,12 @@ def test_remote_target_forwards(monkeypatch):
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_api_backtest_jobs.py -v`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_api_backtest_jobs.py -v`
 Expected: FAIL with 404s / `AttributeError` (routes and DTOs don't exist).
 
 - [ ] **Step 3: Add schemas and routes**
 
-In `backend/auto_trader/api/schemas.py`, after `SweepJobInfoDTO` (~line 500):
+In `backend/chartkar/api/schemas.py`, after `SweepJobInfoDTO` (~line 500):
 
 ```python
 class BacktestJobSubmitResponse(BaseModel):
@@ -729,7 +729,7 @@ class BacktestJobStatusResponse(BaseModel):
     result: dict | None = None
 ```
 
-In `backend/auto_trader/api/routers/backtest.py`:
+In `backend/chartkar/api/routers/backtest.py`:
 
 1. Extend the schemas import block (line ~36) with `BacktestJobSubmitResponse, BacktestJobStatusResponse` (keep alphabetical order).
 2. Change the existing import `from ..backtest_jobs import JobCancelled` (Task 1) to `from ..backtest_jobs import BT_JOBS, JobCancelled`.
@@ -797,14 +797,14 @@ async def cancel_backtest_job(job_id: str, target: str = "local"):
 
 - [ ] **Step 4: Run tests**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_api_backtest_jobs.py tests/test_api_backtest.py -v`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_api_backtest_jobs.py tests/test_api_backtest.py -v`
 Expected: all PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
-git add backend/auto_trader/api/schemas.py backend/auto_trader/api/routers/backtest.py backend/tests/test_api_backtest_jobs.py
+cd /Users/mahmoudparham/projects/chartkar
+git add backend/chartkar/api/schemas.py backend/chartkar/api/routers/backtest.py backend/tests/test_api_backtest_jobs.py
 git commit -m "feat(backtest): single-run job routes with target=remote forwarding"
 ```
 
@@ -815,7 +815,7 @@ git commit -m "feat(backtest): single-run job routes with target=remote forwardi
 Remote jobs run with `persist=False`, so the frontend must persist the finished result to the LOCAL backend's `RUN_STORE` (the sweep archive at `routers/backtest.py:476-485` is the exact precedent: the frontend posts the finished result set explicitly). The stored record must be shaped identically to what the synchronous handler writes (`routers/backtest.py:361-373`) so the runs read API (`GET /api/backtest/runs`, `GET /api/backtest/runs/{run_id}`) works unchanged.
 
 **Files:**
-- Modify: `backend/auto_trader/api/routers/backtest.py` (next to the existing runs read API, before `GET /api/backtest/runs`)
+- Modify: `backend/chartkar/api/routers/backtest.py` (next to the existing runs read API, before `GET /api/backtest/runs`)
 - Test: `backend/tests/test_api_backtest_runs_archive.py`
 
 **Interfaces:**
@@ -845,8 +845,8 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from auto_trader.api.app import app
-from auto_trader.core.run_store import RUN_STORE
+from chartkar.api.app import app
+from chartkar.core.run_store import RUN_STORE
 
 client = TestClient(app)
 
@@ -894,12 +894,12 @@ def test_archive_inserts_run_store_record(monkeypatch):
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_api_backtest_runs_archive.py -v`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_api_backtest_runs_archive.py -v`
 Expected: FAIL with 405 (no POST route on /api/backtest/runs).
 
 - [ ] **Step 3: Implement the route**
 
-In `backend/auto_trader/api/routers/backtest.py`, directly ABOVE the `list_runs` route (line ~429), add:
+In `backend/chartkar/api/routers/backtest.py`, directly ABOVE the `list_runs` route (line ~429), add:
 
 ```python
 class RunArchiveIn(BaseModel):
@@ -944,14 +944,14 @@ async def save_run(body: RunArchiveIn) -> dict:
 
 - [ ] **Step 4: Run tests**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_api_backtest_runs_archive.py tests/test_api_backtest_analysis.py -v`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_api_backtest_runs_archive.py tests/test_api_backtest_analysis.py -v`
 Expected: all PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
-git add backend/auto_trader/api/routers/backtest.py backend/tests/test_api_backtest_runs_archive.py
+cd /Users/mahmoudparham/projects/chartkar
+git add backend/chartkar/api/routers/backtest.py backend/tests/test_api_backtest_runs_archive.py
 git commit -m "feat(backtest): POST /api/backtest/runs archives a completed run locally"
 ```
 
@@ -1063,7 +1063,7 @@ describe("backtest job api", () => {
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/api.backtestJobs.test.ts`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/api.backtestJobs.test.ts`
 Expected: FAIL (functions not exported).
 
 - [ ] **Step 3: Implement**
@@ -1160,13 +1160,13 @@ export async function archiveBacktestRun(
 
 - [ ] **Step 4: Run tests + typecheck**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/api.backtestJobs.test.ts && npx tsc --noEmit`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/api.backtestJobs.test.ts && npx tsc --noEmit`
 Expected: tests PASS; tsc clean (all `SweepTarget` references updated).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
+cd /Users/mahmoudparham/projects/chartkar
 git add frontend/src/api.ts frontend/src/lib/sweep.ts frontend/src/lib/sweepResume.ts frontend/src/lib/signals.ts frontend/src/api.backtestJobs.test.ts
 git commit -m "feat(api): backtest job endpoints + run archive; SweepTarget -> ComputeTarget"
 ```
@@ -1258,7 +1258,7 @@ describe("runBacktestViaJob", () => {
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/lib/backtestJob.test.ts`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/lib/backtestJob.test.ts`
 Expected: FAIL (module does not exist).
 
 - [ ] **Step 3: Implement**
@@ -1353,17 +1353,17 @@ export function requestBacktestCancel(): void {
 
 In `frontend/src/lib/persist/core.ts` line 143, change `` `${PREFIX}.sweepTarget`, `` to `` `${PREFIX}.computeTarget`, ``.
 
-Rename remaining call sites (compile-driven): `BacktestSettingsModal.tsx` lines 27-28 (imports), 828-829 (`sweepTarget` state can keep its local name but read `computeTargetSignal`), 2711 (`computeTargetSignal.set(t); saveComputeTarget(t);`); `BacktestButton.tsx` lines 55, 369; `BacktestSettingsModal.test.tsx` lines 64, 1054, 1106-1107 (the localStorage assertion becomes `"auto-trader.computeTarget"`).
+Rename remaining call sites (compile-driven): `BacktestSettingsModal.tsx` lines 27-28 (imports), 828-829 (`sweepTarget` state can keep its local name but read `computeTargetSignal`), 2711 (`computeTargetSignal.set(t); saveComputeTarget(t);`); `BacktestButton.tsx` lines 55, 369; `BacktestSettingsModal.test.tsx` lines 64, 1054, 1106-1107 (the localStorage assertion becomes `"chartkar.computeTarget"`).
 
 - [ ] **Step 4: Run tests + typecheck**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/lib/backtestJob.test.ts src/BacktestSettingsModal.test.tsx && npx tsc --noEmit`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/lib/backtestJob.test.ts src/BacktestSettingsModal.test.tsx && npx tsc --noEmit`
 Expected: PASS / clean.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
+cd /Users/mahmoudparham/projects/chartkar
 git add frontend/src/lib/backtestJob.ts frontend/src/lib/backtestJob.test.ts frontend/src/lib/sweep.ts frontend/src/lib/signals.ts frontend/src/lib/persist/core.ts frontend/src/BacktestSettingsModal.tsx frontend/src/BacktestButton.tsx frontend/src/BacktestSettingsModal.test.tsx
 git commit -m "feat(backtest): runBacktestViaJob poll loop; sweepTargetSignal -> computeTargetSignal"
 ```
@@ -1390,7 +1390,7 @@ In `frontend/src/BacktestSettingsModal.test.tsx`, next to the existing sweep-tar
 
 - [ ] **Step 2: Run it to verify it fails**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/BacktestSettingsModal.test.tsx`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/BacktestSettingsModal.test.tsx`
 Expected: the new test FAILS (toggle only renders in sweep mode).
 
 - [ ] **Step 3: Implement**
@@ -1528,13 +1528,13 @@ Import `requestBacktestCancel` from `./lib/signals`. (`runInFlight` already exis
 
 - [ ] **Step 4: Run tests + typecheck**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/BacktestSettingsModal.test.tsx src/lib/backtestJob.test.ts && npx tsc --noEmit`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/BacktestSettingsModal.test.tsx src/lib/backtestJob.test.ts && npx tsc --noEmit`
 Expected: PASS / clean.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/mahmoudparham/auto_trader
+cd /Users/mahmoudparham/projects/chartkar
 git add frontend/src/lib/backtest.ts frontend/src/BacktestButton.tsx frontend/src/BacktestSettingsModal.tsx frontend/src/BacktestSettingsModal.test.tsx
 git commit -m "feat(backtest): remote single-run path via job poll + Cancel + toggle in Backtest mode"
 ```
@@ -1547,12 +1547,12 @@ git commit -m "feat(backtest): remote single-run path via job poll + Cancel + to
 
 - [ ] **Step 1: Full backend suite**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest`
 Expected: all PASS.
 
 - [ ] **Step 2: Full frontend suite + typecheck**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run && npx tsc --noEmit`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run && npx tsc --noEmit`
 Expected: all PASS / clean.
 
 - [ ] **Step 3: Deploy the backend to the Fly compute host**

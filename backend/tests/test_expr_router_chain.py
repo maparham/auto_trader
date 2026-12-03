@@ -1,5 +1,5 @@
-from auto_trader.api.routers.expr import _referenced_tfs
-from auto_trader.strategy.expr import nodes as N
+from chartkar.api.routers.expr import _referenced_tfs
+from chartkar.strategy.expr import nodes as N
 
 
 def _cmp(op, a, b):

@@ -39,7 +39,7 @@ build). Sharing one project would mean `cfg` gates on most of `main.rs`.
   - `VITE_CLERK_PUBLISHABLE_KEY`: the production Clerk key.
   - `VITE_AGENT_BRIDGE`: left unset (bridge off).
 - Identifier `app.chartkar.android` (the desktop's
-  `com.mahan.autotrader.shell` is tied to the old name).
+  `com.mahan.chartkar.shell` is tied to the old name).
 - Plugins: `tauri-plugin-opener` (open the browser), `tauri-plugin-deep-link`
   (receive the App Link), `tauri-plugin-store` (persist pending sign-in
   state). No hand-written Kotlin unless the spike requires it.

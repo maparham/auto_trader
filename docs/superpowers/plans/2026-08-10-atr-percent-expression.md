@@ -4,7 +4,7 @@
 
 **Goal:** Add `ATR%(length)` — ATR ÷ close × 100, the legend's ATR% math — as a first-class function in the backtest rule expression language.
 
-**Architecture:** The expr engine is two hand-written parser stacks kept in lockstep: TS (`frontend/src/lib/expr/parser.ts`, registry in `catalog.ts`) and Python (`backend/auto_trader/strategy/expr/lexer.py`/`parser.py`, registry in `registry.py`), with `corpus.json` as the shared parity fixture. Evaluation happens only on the backend (`evaluate.py`). Both stacks are registry-driven, so the work is: teach both lexers that `%` is a name character, add one registry entry per stack, add the evaluate branch, and extend the corpus.
+**Architecture:** The expr engine is two hand-written parser stacks kept in lockstep: TS (`frontend/src/lib/expr/parser.ts`, registry in `catalog.ts`) and Python (`backend/chartkar/strategy/expr/lexer.py`/`parser.py`, registry in `registry.py`), with `corpus.json` as the shared parity fixture. Evaluation happens only on the backend (`evaluate.py`). Both stacks are registry-driven, so the work is: teach both lexers that `%` is a name character, add one registry entry per stack, add the evaluate branch, and extend the corpus.
 
 **Tech Stack:** TypeScript + vitest (`cd frontend && npx vitest run <file>`), Python + pytest (`cd backend && python -m pytest tests/<file> -q`).
 
@@ -21,8 +21,8 @@
 ### Task 1: Backend — lex `%` in names, register `ATR%`
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/lexer.py:107` (name continuation loop)
-- Modify: `backend/auto_trader/strategy/expr/registry.py:18` (INDICATORS dict)
+- Modify: `backend/chartkar/strategy/expr/lexer.py:107` (name continuation loop)
+- Modify: `backend/chartkar/strategy/expr/registry.py:18` (INDICATORS dict)
 - Test: `backend/tests/test_expr_lexer.py`, `backend/tests/test_expr_parser.py`
 
 **Interfaces:**
@@ -83,7 +83,7 @@ Expected: all PASS (no regressions in either file).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/lexer.py backend/auto_trader/strategy/expr/registry.py backend/tests/test_expr_lexer.py backend/tests/test_expr_parser.py
+git add backend/chartkar/strategy/expr/lexer.py backend/chartkar/strategy/expr/registry.py backend/tests/test_expr_lexer.py backend/tests/test_expr_parser.py
 git commit -m "feat(expr): backend lexes % in names and registers ATR% indicator"
 ```
 
@@ -204,7 +204,7 @@ git commit -m "test(expr): corpus entries for ATR% parsing and % error cases"
 ### Task 4: Backend evaluation
 
 **Files:**
-- Modify: `backend/auto_trader/strategy/expr/evaluate.py:75` (`_indicator_raw`)
+- Modify: `backend/chartkar/strategy/expr/evaluate.py:75` (`_indicator_raw`)
 - Test: `backend/tests/test_expr_evaluate.py`
 
 **Interfaces:**
@@ -218,7 +218,7 @@ Append to `backend/tests/test_expr_evaluate.py` (uses the file's existing `_bars
 ```python
 def test_atr_percent_is_atr_over_close_times_100():
     candles = _bars([(1.0, 2.0), (2.0, 3.0), (3.0, 2.5), (2.5, 4.0), (4.0, 3.0)])
-    from auto_trader.strategy.expr.evaluate import _indicator_raw
+    from chartkar.strategy.expr.evaluate import _indicator_raw
     atr = _indicator_raw("ATR", [2.0], candles)
     atrp = _indicator_raw("ATR%", [2.0], candles)
     for a, p, c in zip(atr, atrp, candles):
@@ -254,7 +254,7 @@ Expected: all PASS (warmup/validate/literals exercise the registry generically; 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/strategy/expr/evaluate.py backend/tests/test_expr_evaluate.py
+git add backend/chartkar/strategy/expr/evaluate.py backend/tests/test_expr_evaluate.py
 git commit -m "feat(expr): evaluate ATR%(n) as RMA ATR over close x100"
 ```
 

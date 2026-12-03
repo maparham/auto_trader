@@ -3,9 +3,9 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from auto_trader.api.screen_jobs import JobBusy, ScreenJobs
-from auto_trader.core.models import Candle
-from auto_trader.core.screen_eval import compile_screen
+from chartkar.api.screen_jobs import JobBusy, ScreenJobs
+from chartkar.core.models import Candle
+from chartkar.core.screen_eval import compile_screen
 
 T0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
 NOW = (T0 + timedelta(days=400)).timestamp()  # every fake bar is closed
@@ -189,7 +189,7 @@ def test_http_exception_reason_drops_status_prefix():
 
 def test_compute_cap_bounds_concurrent_judges(monkeypatch):
     import threading
-    import auto_trader.api.screen_jobs as sj
+    import chartkar.api.screen_jobs as sj
     live, peak, lock = [0], [0], threading.Lock()
     real = sj.judge
 
@@ -224,7 +224,7 @@ def test_cancel_stops_starting_judges(monkeypatch):
     # cancel" - exactly 2 can ever be in flight before the cancel lands,
     # and nothing else can slip in while cancellation propagates.
     import threading
-    import auto_trader.api.screen_jobs as sj
+    import chartkar.api.screen_jobs as sj
     started: list[int] = []
     release = threading.Event()
     real = sj.judge
@@ -254,7 +254,7 @@ def test_cancel_stops_starting_judges(monkeypatch):
 
 # --- pinned timeframes ---------------------------------------------------------
 
-from auto_trader.api.htf_source import HtfNeed  # noqa: E402,F401  (the loader's third argument)
+from chartkar.api.htf_source import HtfNeed  # noqa: E402,F401  (the loader's third argument)
 
 MONDAY = datetime(2026, 1, 5, tzinfo=timezone.utc)
 

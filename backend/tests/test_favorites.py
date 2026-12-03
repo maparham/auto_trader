@@ -11,7 +11,7 @@ import asyncio
 import httpx
 import pytest
 
-from auto_trader.brokers.capital import CapitalComBroker
+from chartkar.brokers.capital import CapitalComBroker
 
 
 def _make_broker() -> CapitalComBroker:

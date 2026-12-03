@@ -174,7 +174,7 @@ describe("group copy", () => {
     groupCommands().copyIndicatorGroup(["EMA", "EMA2"]);
     expect(writeText).toHaveBeenCalledOnce();
     const payload = JSON.parse(writeText.mock.calls[0][0]);
-    expect(payload.__autoTraderIndicator).toBe(1);
+    expect(payload.__chartkarIndicator).toBe(1);
     expect(payload.items.map((it: { type: string }) => it.type)).toEqual(["EMA", "EMA"]);
     expect(payload.items.map((it: { config: { calcParams: number[] } }) => it.config.calcParams)).toEqual([
       [50],

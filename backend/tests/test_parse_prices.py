@@ -6,8 +6,8 @@ a 0.0 close (which would corrupt SMA signals and draw a low=0 spike).
 
 from __future__ import annotations
 
-from auto_trader.brokers.capital import _mid, _parse_prices, pick_side
-from auto_trader.core.models import Resolution
+from chartkar.brokers.capital import _mid, _parse_prices, pick_side
+from chartkar.core.models import Resolution
 
 
 def _row(o, h, l, c, t="2022-02-24T10:00:00", vol=5) -> dict:

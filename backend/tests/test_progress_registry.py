@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from auto_trader.core import progress as pr
+from chartkar.core import progress as pr
 
 
 def test_set_get_clear_roundtrip():

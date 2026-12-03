@@ -4,8 +4,8 @@ distance, and the refine stage's contract."""
 import numpy as np
 import pytest
 
-from auto_trader.core.pattern_scan import Match
-from auto_trader.core.pattern_shape import (
+from chartkar.core.pattern_scan import Match
+from chartkar.core.pattern_shape import (
     multires_distance,
     query_kernel,
     refine,
@@ -129,21 +129,21 @@ class TestPivotDistance:
     decoy a pointwise path distance barely notices."""
 
     def test_identical_path_scores_near_zero(self):
-        from auto_trader.core.pattern_shape import pivot_distance
+        from chartkar.core.pattern_shape import pivot_distance
 
         rng = np.random.default_rng(20)
         q = _knot_path(_DOUBLE_TOP, 48) + rng.normal(0, 0.5, 48)
         assert pivot_distance(q, q.copy()) == pytest.approx(0.0, abs=1e-9)
 
     def test_level_and_scale_drop_out(self):
-        from auto_trader.core.pattern_shape import pivot_distance
+        from chartkar.core.pattern_shape import pivot_distance
 
         rng = np.random.default_rng(21)
         q = _knot_path(_DOUBLE_TOP, 48) + rng.normal(0, 0.5, 48)
         assert pivot_distance(q, q * 3.0 + 500.0) == pytest.approx(0.0, abs=1e-9)
 
     def test_lower_second_peak_scores_worse_than_true_recurrence(self):
-        from auto_trader.core.pattern_shape import pivot_distance
+        from chartkar.core.pattern_shape import pivot_distance
 
         rng = np.random.default_rng(22)
         q = _knot_path(_DOUBLE_TOP, 48) + rng.normal(0, 0.5, 48)
@@ -153,7 +153,7 @@ class TestPivotDistance:
         assert pivot_distance(q, lower) > 0.15
 
     def test_uniform_stretch_stays_small(self):
-        from auto_trader.core.pattern_shape import pivot_distance
+        from chartkar.core.pattern_shape import pivot_distance
 
         rng = np.random.default_rng(23)
         q = _knot_path(_DOUBLE_TOP, 48) + rng.normal(0, 0.5, 48)
@@ -162,7 +162,7 @@ class TestPivotDistance:
             assert pivot_distance(q, stretched) < 0.1
 
     def test_trend_query_without_swings_scores_zero(self):
-        from auto_trader.core.pattern_shape import pivot_distance
+        from chartkar.core.pattern_shape import pivot_distance
 
         rng = np.random.default_rng(24)
         q = np.linspace(0.0, 30.0, 48) + rng.normal(0, 0.4, 48)
@@ -170,7 +170,7 @@ class TestPivotDistance:
         assert pivot_distance(q, w) == 0.0
 
     def test_short_query_gated_off(self):
-        from auto_trader.core.pattern_shape import pivot_distance
+        from chartkar.core.pattern_shape import pivot_distance
 
         rng = np.random.default_rng(25)
         q = _knot_path(_DOUBLE_TOP, 12) + rng.normal(0, 0.3, 12)
@@ -183,7 +183,7 @@ class TestPivotDistance:
         # peaks and the valley so the term engages rather than gating off.
         # A real US100 selection with this geometry got 1 pivot at the old
         # 0.2 threshold and the term contributed nothing.
-        from auto_trader.core.pattern_shape import query_pivots
+        from chartkar.core.pattern_shape import query_pivots
 
         shallow = ((0.0, 0.0), (0.25, 1.0), (0.5, 0.7), (0.75, 0.97), (1.0, 0.15))
         rng = np.random.default_rng(30)
@@ -196,7 +196,7 @@ class TestPivotDistance:
         # End-to-end: a clean lower-high decoy that the pointwise metric
         # slightly prefers over a noisy true double top must lose the
         # re-rank once pivot levels are compared.
-        from auto_trader.core.pattern_shape import refine
+        from chartkar.core.pattern_shape import refine
 
         rng = np.random.default_rng(26)
         q = _knot_path(_DOUBLE_TOP, 48) + rng.normal(0, 0.5, 48)
@@ -227,7 +227,7 @@ class TestActivityProfile:
         return main + lead + rng.normal(0, noise, n)
 
     def test_flat_lead_scores_far_from_structured_lead(self):
-        from auto_trader.core.pattern_shape import activity_distance
+        from chartkar.core.pattern_shape import activity_distance
 
         rng = np.random.default_rng(1)
         q = self._top_lead(rng)
@@ -240,7 +240,7 @@ class TestActivityProfile:
         # Not exactly zero: resampling smooths the noise floor non-uniformly
         # and the kernel width steps with length. The property that matters is
         # that a stretched copy stays far below the flat-lead separation.
-        from auto_trader.core.pattern_shape import activity_distance
+        from chartkar.core.pattern_shape import activity_distance
 
         q = self._top_lead(np.random.default_rng(2))
         for m in (81, 101, 128):
@@ -250,7 +250,7 @@ class TestActivityProfile:
     def test_overall_noise_level_drops_out(self):
         # Mean-centring: a uniformly noisier texture shifts every segment's
         # activity together and must not read as a different structure.
-        from auto_trader.core.pattern_shape import activity_distance
+        from chartkar.core.pattern_shape import activity_distance
 
         rng = np.random.default_rng(3)
         q = self._top_lead(rng, noise=0.5)
@@ -262,7 +262,7 @@ class TestActivityProfile:
         # The end-to-end property the term ships for: same dominant move, one
         # candidate with the query's structured lead, one dead flat — the
         # structured one must win the re-rank.
-        from auto_trader.core.pattern_shape import refine
+        from chartkar.core.pattern_shape import refine
 
         rng = np.random.default_rng(4)
         q = self._top_lead(rng)
@@ -295,21 +295,21 @@ class TestEnvelopeDivergenceDistance:
     an expanding consolidation vs the staircase with the same silhouette."""
 
     def test_identical_path_scores_near_zero(self):
-        from auto_trader.core.pattern_shape import envelope_divergence_distance
+        from chartkar.core.pattern_shape import envelope_divergence_distance
 
         rng = np.random.default_rng(30)
         q = _knot_path(_EXPANDING, 60) + rng.normal(0, 0.4, 60)
         assert envelope_divergence_distance(q, q.copy()) == pytest.approx(0.0, abs=1e-9)
 
     def test_level_and_scale_drop_out(self):
-        from auto_trader.core.pattern_shape import envelope_divergence_distance
+        from chartkar.core.pattern_shape import envelope_divergence_distance
 
         rng = np.random.default_rng(31)
         q = _knot_path(_EXPANDING, 60) + rng.normal(0, 0.4, 60)
         assert envelope_divergence_distance(q, q * 3.0 + 500.0) == pytest.approx(0.0, abs=1e-9)
 
     def test_staircase_scores_worse_than_true_recurrence(self):
-        from auto_trader.core.pattern_shape import envelope_divergence_distance
+        from chartkar.core.pattern_shape import envelope_divergence_distance
 
         rng = np.random.default_rng(32)
         q = _knot_path(_EXPANDING, 60) + rng.normal(0, 0.4, 60)
@@ -321,7 +321,7 @@ class TestEnvelopeDivergenceDistance:
         assert d_rec < envelope_divergence_distance(q, chop)
 
     def test_sparse_query_gates_off(self):
-        from auto_trader.core.pattern_shape import envelope_divergence_distance
+        from chartkar.core.pattern_shape import envelope_divergence_distance
 
         # A clean V has at most one pivot per side: the term must not engage.
         v = _knot_path(((0.0, 1.0), (0.5, 0.0), (1.0, 0.95)), 48)
@@ -329,14 +329,14 @@ class TestEnvelopeDivergenceDistance:
         assert envelope_divergence_distance(v, anything) == 0.0
 
     def test_short_query_gated_off(self):
-        from auto_trader.core.pattern_shape import envelope_divergence_distance
+        from chartkar.core.pattern_shape import envelope_divergence_distance
 
         q = _knot_path(_EXPANDING, 12)
         assert envelope_divergence_distance(q, _knot_path(_STAIRCASE, 12)) == 0.0
 
     def test_refine_demotes_staircase_decoy(self):
-        from auto_trader.core.pattern_scan import Match
-        from auto_trader.core.pattern_shape import refine
+        from chartkar.core.pattern_scan import Match
+        from chartkar.core.pattern_shape import refine
 
         rng = np.random.default_rng(33)
         q = _knot_path(_EXPANDING, 60) + rng.normal(0, 0.4, 60)

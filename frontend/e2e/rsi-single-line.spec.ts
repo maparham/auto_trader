@@ -78,9 +78,9 @@ test("a saved three-length RSI collapses to one line on reload", async ({ page }
     // The workspace is per broker now: the unsaved one lives in the broker's
     // `scratch` key.
     localStorage.setItem(`${root}.scratch`, JSON.stringify(ws));
-    localStorage.setItem(`auto-trader.${scope}.indicators`, JSON.stringify([{ id: "RSI", type: "RSI" }]));
+    localStorage.setItem(`chartkar.${scope}.indicators`, JSON.stringify([{ id: "RSI", type: "RSI" }]));
     localStorage.setItem(
-      `auto-trader.${scope}.indicatorConfig`,
+      `chartkar.${scope}.indicatorConfig`,
       JSON.stringify({ RSI: { calcParams: [9, 0, 0] } }),
     );
   }, b);

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from auto_trader.core.pattern_scan import Match
+from chartkar.core.pattern_scan import Match
 
 START_TOL = 2
 RATIO_LO, RATIO_HI = 0.5, 2.0

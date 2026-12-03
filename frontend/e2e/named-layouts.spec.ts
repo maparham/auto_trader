@@ -6,7 +6,7 @@ import { e2eBroker } from "./helpers";
 // ACTIVE layout is per browser tab. A brand-new broker (no layouts at all) opens
 // on a default chart; one that HAS layouts but no default opens blank.
 //
-// Workspace roots are per broker (`auto-trader.b.<broker>.*`); every seeded key
+// Workspace roots are per broker (`chartkar.b.<broker>.*`); every seeded key
 // below carries the root of the broker the app boots on (see e2eBroker).
 const cell = (tabId: string, epic: string, resolution: string, label: string) => ({
   id: `${tabId}-c0`,

@@ -3,8 +3,8 @@ import pytest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
-from auto_trader.api import auth
-from auto_trader.api.auth import (
+from chartkar.api import auth
+from chartkar.api.auth import (
     ADMIN_EMAILS_ENV, ADMIN_USER_IDS_ENV, install_auth, is_admin_claims,
 )
 from tests import clerk_fake

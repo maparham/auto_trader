@@ -23,11 +23,11 @@ from pathlib import Path
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.registry import resolve_instances
-from auto_trader.strategy.expr.evaluate import series_of
-from auto_trader.strategy.expr.parser import parse
-from auto_trader.strategy.expr.validate import validate
+from chartkar.core.models import Candle
+from chartkar.indicators.registry import resolve_instances
+from chartkar.strategy.expr.evaluate import series_of
+from chartkar.strategy.expr.parser import parse
+from chartkar.strategy.expr.validate import validate
 
 FIXTURE = Path(__file__).parent / "fixtures" / "slope_golden.json"
 
@@ -134,9 +134,9 @@ def test_the_comparison_is_not_vacuous(pane):
 # resolution — so a MONTH pin plotted at 672h (February's 28 days, the smallest
 # gap) while the rule evaluated at the nominal 720h.
 
-from auto_trader.indicators.slope import parse_slope_config, slope_line_series
-from auto_trader.strategy.expr.evaluate import _tf_hours, align_htf_to_base
-from auto_trader.core.candle_aggregate import resolution_seconds
+from chartkar.indicators.slope import parse_slope_config, slope_line_series
+from chartkar.strategy.expr.evaluate import _tf_hours, align_htf_to_base
+from chartkar.core.candle_aggregate import resolution_seconds
 
 # Mirrors frontend/src/lib/feed.ts RESOLUTION_SECONDS / 3600, which
 # nominalBarHours returns and applySlopeTimeframe now hands the pinned pane.

@@ -15,8 +15,8 @@ from datetime import datetime, timezone
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from auto_trader.api.app import app
-from auto_trader.core.models import Candle
+from chartkar.api.app import app
+from chartkar.core.models import Candle
 
 T0 = 1700000000
 HOUR = 3600
@@ -140,9 +140,9 @@ async def test_a_pinned_instances_pin_is_checked_for_htf_sufficiency():
 
 
 def test_referenced_tfs_includes_a_pinned_instances_own_timeframe():
-    from auto_trader.api.routers.expr import _referenced_tfs
-    from auto_trader.indicators.registry import resolve_instances
-    from auto_trader.strategy.expr.parser import parse
+    from chartkar.api.routers.expr import _referenced_tfs
+    from chartkar.indicators.registry import resolve_instances
+    from chartkar.strategy.expr.parser import parse
 
     node = parse("SLOPE.5 > 0")
     instances = resolve_instances({"SLOPE": PINNED_INSTANCE})
@@ -153,9 +153,9 @@ def test_referenced_tfs_includes_a_pinned_instances_own_timeframe():
 def test_tf_inner_warmup_charges_a_pinned_instances_own_warmup():
     # need = warm-up + 1; charging only the +1 would pass the sufficiency check
     # on a single closed HTF bar and warm the series from nothing.
-    from auto_trader.api.routers.expr import _tf_inner_warmup
-    from auto_trader.indicators.registry import resolve_instances
-    from auto_trader.strategy.expr.parser import parse
+    from chartkar.api.routers.expr import _tf_inner_warmup
+    from chartkar.indicators.registry import resolve_instances
+    from chartkar.strategy.expr.parser import parse
 
     node = parse("SLOPE.5 > 0")
     instances = resolve_instances({"SLOPE": PINNED_INSTANCE})
@@ -202,8 +202,8 @@ async def test_the_walkforward_submit_path_sees_a_pinned_instances_timeframe():
 def test_the_sweep_engine_builder_compiles_a_shipped_instance():
     # build_expr_engine runs INSIDE pool workers, which have no request object —
     # they rebuild it from req_dict, so the map must be resolved there.
-    from auto_trader.api.schemas import ExprBacktestRequest
-    from auto_trader.api.sweep_apply import build_expr_engine
+    from chartkar.api.schemas import ExprBacktestRequest
+    from chartkar.api.sweep_apply import build_expr_engine
 
     req = ExprBacktestRequest.model_validate({
         **BASE,
@@ -218,9 +218,9 @@ def test_the_sweep_engine_builder_compiles_a_shipped_instance():
 
 
 def test_the_coded_paths_expr_exits_compile_a_shipped_instance():
-    from auto_trader.api.sweep_apply import _compile_expr_exits
-    from auto_trader.api.schemas import ExprRowDTO
-    from auto_trader.indicators.registry import resolve_instances
+    from chartkar.api.sweep_apply import _compile_expr_exits
+    from chartkar.api.schemas import ExprRowDTO
+    from chartkar.indicators.registry import resolve_instances
 
     candles = _core_candles(200)
     instances = resolve_instances({"SLOPE": SLOPE_INSTANCE})
@@ -238,9 +238,9 @@ def test_a_coded_exit_rule_on_a_pinned_pane_asks_for_its_candles():
 
     It now reports the need the same way a tf= call does, so `_run_coded` fetches
     the timeframe and retries."""
-    from auto_trader.api.sweep_apply import TimeframeNotPrefetched, _compile_expr_exits
-    from auto_trader.api.schemas import ExprRowDTO
-    from auto_trader.indicators.registry import resolve_instances
+    from chartkar.api.sweep_apply import TimeframeNotPrefetched, _compile_expr_exits
+    from chartkar.api.schemas import ExprRowDTO
+    from chartkar.indicators.registry import resolve_instances
 
     candles = _core_candles(200)
     pinned = {**SLOPE_INSTANCE,
@@ -255,8 +255,8 @@ def test_a_coded_exit_rule_on_a_pinned_pane_asks_for_its_candles():
 def test_the_same_signal_covers_an_at_tf_token():
     """Not instance-specific: an @tf pin in a coded panel exit row was dead for
     exactly the same reason."""
-    from auto_trader.api.sweep_apply import TimeframeNotPrefetched, _compile_expr_exits
-    from auto_trader.api.schemas import ExprRowDTO
+    from chartkar.api.sweep_apply import TimeframeNotPrefetched, _compile_expr_exits
+    from chartkar.api.schemas import ExprRowDTO
 
     with pytest.raises(TimeframeNotPrefetched) as e:
         _compile_expr_exits([ExprRowDTO(expr="EMA(9)@4H > 0")], _core_candles(200), "HOUR", {}, None)
@@ -266,8 +266,8 @@ def test_the_same_signal_covers_an_at_tf_token():
 def test_present_htf_candles_satisfy_the_check():
     """The point is a MISSING fetch, not that pins are forbidden — a caller that
     shipped (or a retry pass that fetched) the timeframe must compile normally."""
-    from auto_trader.api.sweep_apply import _compile_expr_exits
-    from auto_trader.api.schemas import ExprRowDTO
+    from chartkar.api.sweep_apply import _compile_expr_exits
+    from chartkar.api.schemas import ExprRowDTO
 
     candles = _core_candles(200)
     htf = {"HOUR_4": _core_candles(60, step=4 * HOUR)}
@@ -278,9 +278,9 @@ def test_present_htf_candles_satisfy_the_check():
 def test_an_unpinned_reference_needs_no_htf_at_all():
     """Guard against over-firing: the common case (a pane following the chart)
     must not start demanding a timeframe."""
-    from auto_trader.api.sweep_apply import _compile_expr_exits
-    from auto_trader.api.schemas import ExprRowDTO
-    from auto_trader.indicators.registry import resolve_instances
+    from chartkar.api.sweep_apply import _compile_expr_exits
+    from chartkar.api.schemas import ExprRowDTO
+    from chartkar.indicators.registry import resolve_instances
 
     instances = resolve_instances({"SLOPE": SLOPE_INSTANCE})
     compiled = _compile_expr_exits(
@@ -307,7 +307,7 @@ async def test_the_live_evaluate_route_accepts_a_shipped_instance():
 
 @pytest.mark.anyio
 async def test_the_closeness_route_evaluates_a_shipped_instance(monkeypatch):
-    from auto_trader.api import deps
+    from chartkar.api import deps
 
     candles = _core_candles(200)
 
@@ -334,7 +334,7 @@ async def test_the_closeness_route_evaluates_a_shipped_instance(monkeypatch):
 
 @pytest.mark.anyio
 async def test_the_series_route_plots_a_shipped_instance(monkeypatch):
-    from auto_trader.api import deps
+    from chartkar.api import deps
 
     candles = _core_candles(200)
 
@@ -402,7 +402,7 @@ async def test_a_malformed_pin_422s_on_the_backtest_route():
 
 @pytest.mark.anyio
 async def test_a_malformed_pin_422s_on_the_series_route(monkeypatch):
-    from auto_trader.api import deps
+    from chartkar.api import deps
 
     candles = _core_candles(200)
 
@@ -423,7 +423,7 @@ async def test_a_malformed_pin_422s_on_the_series_route(monkeypatch):
 
 @pytest.mark.anyio
 async def test_a_malformed_pin_422s_on_the_closeness_route(monkeypatch):
-    from auto_trader.api import deps
+    from chartkar.api import deps
 
     candles = _core_candles(200)
 
@@ -449,8 +449,8 @@ def test_the_instance_map_survives_the_job_payload_round_trip():
     # ExprBacktestRequest.model_validate(req_dict). Excluding `indicators` from
     # that dump would silently break every worker while the route tests still
     # pass, so pin the boundary itself.
-    from auto_trader.api.schemas import ExprBacktestRequest
-    from auto_trader.api.sweep_apply import request_instances
+    from chartkar.api.schemas import ExprBacktestRequest
+    from chartkar.api.sweep_apply import request_instances
 
     req = ExprBacktestRequest.model_validate({
         **BASE,
@@ -473,8 +473,8 @@ def test_the_instance_map_survives_the_job_payload_round_trip():
 # --- literals labels (gap 5) --------------------------------------------------
 
 def test_literal_labels_render_an_indicator_ref():
-    from auto_trader.strategy.expr.literals import _render, literals
-    from auto_trader.strategy.expr.parser import parse
+    from chartkar.strategy.expr.literals import _render, literals
+    from chartkar.strategy.expr.parser import parse
 
     node = parse("slope(SLOPE.5, 5) > 0.5")
     assert _render(parse("SLOPE.5 > 0").left) == "SLOPE.5"
@@ -484,8 +484,8 @@ def test_literal_labels_render_an_indicator_ref():
 
 
 def test_a_multiplier_of_an_indicator_ref_is_labelled_as_one():
-    from auto_trader.strategy.expr.literals import literals
-    from auto_trader.strategy.expr.parser import parse
+    from chartkar.strategy.expr.literals import literals
+    from chartkar.strategy.expr.parser import parse
 
     lits = literals(parse("2 * SLOPE.5 > 0.5"))
     assert lits[0].label == "multiplier of SLOPE.5"

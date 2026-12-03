@@ -1,6 +1,6 @@
 import pytest
 
-from auto_trader.core.account_alert_kind import (
+from chartkar.core.account_alert_kind import (
     ACCOUNT_KIND, account_label, crossed_now, evaluate_tiers, fmt_value, headline, hysteresis,
     is_monitorable, near_tier,
 )

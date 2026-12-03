@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 REGION=eu-central-1
-NAME=auto-trader-compute
+NAME=chartkar-compute
 MY_IP=$(curl -sf https://checkip.amazonaws.com)/32
 SG=$(aws ec2 describe-security-groups --region $REGION \
   --filters Name=group-name,Values=$NAME --query 'SecurityGroups[0].GroupId' --output text)

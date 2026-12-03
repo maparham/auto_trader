@@ -37,11 +37,11 @@ Two issues with the current MT5 deploy/undeploy toggle:
   broker label + env tabs.
 - Selected broker derives from `activeAccount` in `App.tsx` via
   `brokerOf(activeAccount)`; threaded as props (no broker signal).
-- `backend/auto_trader/brokers/mt5.py` — `MT5Broker` with `deploy_state()`,
+- `backend/chartkar/brokers/mt5.py` — `MT5Broker` with `deploy_state()`,
   `pause()` (undeploy), `resume()` (deploy). `_bounded()` runs genuine ops and
   fast-fails when paused; `_ensure()` handles lazy reconnect and raises
   `MT5PausedError`.
-- `backend/auto_trader/api/routers/mt5.py` — `GET /api/mt5/deploy-state`
+- `backend/chartkar/api/routers/mt5.py` — `GET /api/mt5/deploy-state`
   (`b.deploy_state()`), `POST /api/mt5/deploy` (`b.resume()`), `POST
   /api/mt5/undeploy` (`b.pause()`).
 - No scheduler. Background work = asyncio tasks spawned in the FastAPI lifespan

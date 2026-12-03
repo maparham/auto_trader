@@ -14,7 +14,7 @@ _HDR = {"Accept": "application/json, text/event-stream",
 
 def _client():
     # 127.0.0.1 because the SDK's DNS-rebinding protection rejects other hosts.
-    from auto_trader.api.app import app
+    from chartkar.api.app import app
     return TestClient(app, base_url="http://127.0.0.1:8000")
 
 
@@ -92,7 +92,7 @@ def test_ui_sessions_tool_is_bound_to_chartkars_hub():
     # The ui_* tools bind to a hub at registration time (agent_bridge.HUB),
     # not per-call, so a session registered directly on that HUB must show up
     # through the tool.
-    from auto_trader.api.agent_bridge import HUB
+    from chartkar.api.agent_bridge import HUB
 
     async def _send(_msg):
         pass
@@ -125,7 +125,7 @@ def test_hosted_mode_never_loads_the_bridge():
     import sys
     code = (
         "import sys\n"
-        "from auto_trader.api.app import app\n"
+        "from chartkar.api.app import app\n"
         "paths = {getattr(r, 'path', '') for r in app.routes}\n"
         "assert '/mcp' not in paths and '/ws/agent-ui' not in paths, paths\n"
         "assert 'mcp' not in sys.modules\n"

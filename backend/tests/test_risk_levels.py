@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import pytest
-from auto_trader.engine.risk import (
+from chartkar.engine.risk import (
     StopSpec, TargetSpec, is_trailing, stop_level, target_level,
 )
 

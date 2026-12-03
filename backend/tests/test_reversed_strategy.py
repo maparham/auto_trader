@@ -5,9 +5,9 @@ decision becomes the corresponding short decision without the inner strategy
 knowing."""
 from datetime import datetime, timezone
 
-from auto_trader.core.models import Candle, Side, Signal
-from auto_trader.strategy.base import Context, Strategy
-from auto_trader.strategy.reversed import ReversedStrategy
+from chartkar.core.models import Candle, Side, Signal
+from chartkar.strategy.base import Context, Strategy
+from chartkar.strategy.reversed import ReversedStrategy
 
 
 class _Probe(Strategy):

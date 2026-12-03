@@ -57,7 +57,7 @@ Modified files:
 
 **Interfaces:**
 - Produces: `decideMobileBoot(search: string, stored: string | null, coarseSmall: boolean): { mobile: boolean; persist: "1" | "0" | null }` — pure decision; `persist` non-null when the URL forced a choice that should be remembered.
-- Produces: `shouldBootMobile(): boolean` — impure wrapper reading `window.location.search`, `localStorage["auto-trader.mobileBoot"]`, and `matchMedia("(max-width: 768px) and (pointer: coarse)")`, persisting per the decision. `main.tsx` calls only this.
+- Produces: `shouldBootMobile(): boolean` — impure wrapper reading `window.location.search`, `localStorage["chartkar.mobileBoot"]`, and `matchMedia("(max-width: 768px) and (pointer: coarse)")`, persisting per the decision. `main.tsx` calls only this.
 
 Decision table for `decideMobileBoot`:
 - `?m=1` in search → `{mobile: true, persist: "1"}`
@@ -106,7 +106,7 @@ Expected: FAIL — module not found.
 // 2026-09-07-mobile-companion-design.md). Pure half + a window-reading wrapper
 // so main.tsx stays declarative and the logic is unit-testable.
 
-const STORE_KEY = "auto-trader.mobileBoot";
+const STORE_KEY = "chartkar.mobileBoot";
 
 export function decideMobileBoot(
   search: string,
@@ -978,8 +978,8 @@ git commit -m "feat(mobile): trade tab hosting the order ticket"
 
 ```json
 {
-  "name": "Auto Trader",
-  "short_name": "AutoTrader",
+  "name": "Chartkar",
+  "short_name": "Chartkar",
   "start_url": "/?m=1",
   "display": "standalone",
   "background_color": "#111318",
@@ -1069,7 +1069,7 @@ git commit -m "feat(mobile): PWA manifest, icons, app-shell cache, offline banne
 - Produces: `MobileSettingsSheet({ onClose })`:
   - **Notifications**: if `pushSupported()`, a toggle reflecting `isSubscribed()` calling `subscribePush()`/`unsubscribePush()`; on iOS Safari NOT installed (`!window.matchMedia("(display-mode: standalone)").matches` and `navigator.userAgent` contains "iPhone|iPad"), show the hint: "On iOS, install this app to your home screen (Share → Add to Home Screen) to enable notifications."
   - **Theme**: light/dark/system selector writing through `saveSettings` + `applyThemeToDocument` (read how `Settings.tsx`/`AppearanceMenu.tsx` persist the theme field and copy the exact field name/values).
-  - **Switch to desktop**: a button setting `localStorage["auto-trader.mobileBoot"]="0"` then `location.assign("/?m=0")`.
+  - **Switch to desktop**: a button setting `localStorage["chartkar.mobileBoot"]="0"` then `location.assign("/?m=0")`.
 - [ ] **Step 1: Write the failing test** — mock `../lib/pushClient` (`pushSupported`→true, `isSubscribed`→resolves false, `subscribePush` spy): toggle renders unchecked, clicking calls `subscribePush`. Desktop-switch button sets the storage key (assert via `localStorage.getItem`; mock `location.assign` by `vi.stubGlobal`).
 - [ ] **Step 2: FAIL.**
 - [ ] **Step 3: Implement.**

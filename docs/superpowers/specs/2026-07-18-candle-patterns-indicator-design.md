@@ -23,7 +23,7 @@ A new `CANDLE_PATTERNS` custom indicator:
   color. Two+ patterns on one bar stack vertically.
 - **Patterns (16)** — all individually toggleable, all on by default:
   - From the backtest Analysis classifier (definitions mirrored exactly from
-    `backend/auto_trader/engine/context_features.py::classify_candle`):
+    `backend/chartkar/engine/context_features.py::classify_candle`):
     bull engulfing, bear engulfing, pin top, pin bottom, doji, inside, outside.
     Engulfing uses the Analysis (body-engulf) definition — NOT the stricter TV
     one — so rules built from Analysis findings translate 1:1.

@@ -1,5 +1,5 @@
-from auto_trader.strategy.expr.literals import compute_literals, substitute
-from auto_trader.strategy.expr.parser import parse
+from chartkar.strategy.expr.literals import compute_literals, substitute
+from chartkar.strategy.expr.parser import parse
 
 
 def test_literals_collected_across_or_branches_in_position_order():

@@ -33,7 +33,7 @@ it("clears the target on null", () => {
 });
 
 it("treats a blank stored value as not impersonating", () => {
-  sessionStorage.setItem("auto-trader.impersonateUserId", "   ");
+  sessionStorage.setItem("chartkar.impersonateUserId", "   ");
   expect(isImpersonating()).toBe(false);
 });
 

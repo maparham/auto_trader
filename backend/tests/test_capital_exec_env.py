@@ -1,4 +1,4 @@
-from auto_trader.brokers.capital import CapitalComBroker, CapitalExecutionBroker
+from chartkar.brokers.capital import CapitalComBroker, CapitalExecutionBroker
 
 
 def _exec(base_url: str) -> CapitalExecutionBroker:

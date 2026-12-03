@@ -1,4 +1,4 @@
-from auto_trader.api.demo_access import DEMO_USER_ID, demo_path_allowed
+from chartkar.api.demo_access import DEMO_USER_ID, demo_path_allowed
 
 
 def test_allowed_get_paths():
@@ -19,7 +19,7 @@ def test_allowed_get_paths():
 
 def test_writes_never_allowed():
     assert not demo_path_allowed("POST", "/api/candles")
-    assert not demo_path_allowed("PUT", "/api/state/auto-trader.tabs")
+    assert not demo_path_allowed("PUT", "/api/state/chartkar.tabs")
     assert not demo_path_allowed("POST", "/api/demo/snapshot")
 
 

@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.alert_specs import ALERT_SPECS, PRICE
-from auto_trader.indicators.registry import SERIES_INDICATORS
+from chartkar.core.models import Candle
+from chartkar.indicators.alert_specs import ALERT_SPECS, PRICE
+from chartkar.indicators.registry import SERIES_INDICATORS
 
 FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "indicator_parity" / "lr.json").read_text())
 CANDLES = [

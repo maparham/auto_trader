@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from auto_trader.engine.schedule import RecurrenceMask, is_active
+from chartkar.engine.schedule import RecurrenceMask, is_active
 
 
 def _utc(y, mo, d, h=0, mi=0):

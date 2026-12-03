@@ -120,7 +120,7 @@ Uses of `i1` split by meaning:
 ## Code
 
 TS (`frontend/src/lib/indicators/trendlines.ts`, `trendlinesOutputs.ts`) and
-Python (`backend/auto_trader/indicators/trendlines.py`) together,
+Python (`backend/chartkar/indicators/trendlines.py`) together,
 value-identical.
 
 - Config: `extendLeft` (0/1) in `TrendlinesConfig`, `TRENDLINES_DEFAULTS`

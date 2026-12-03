@@ -49,7 +49,7 @@ Gradle repositories are settings-only on purpose:
 ## Push (FCM)
 
 The backend sends every alert fire to the app as a data-only FCM message
-(`backend/auto_trader/core/fcm_notify.py`); `ChartkarMessagingService` shows
+(`backend/chartkar/core/fcm_notify.py`); `ChartkarMessagingService` shows
 it on the "Alerts" channel. A tap opens the alert's chart
 (`?alertEpic=`); a position alert's Remove SL / Remove TP opens
 `?removeLevel=<token>`, where the page asks first

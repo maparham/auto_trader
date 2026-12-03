@@ -22,9 +22,9 @@
 
 ## File Structure
 
-- **Modify** `backend/auto_trader/core/candle_cache.py`: add the `backfill_state` table + floor helpers (Task 1) and the `backfill_below` method (Task 2).
-- **Create** `backend/auto_trader/core/candle_accumulator.py`: the `CandleAccumulator` singleton + policy helpers (Task 3).
-- **Modify** `backend/auto_trader/api/routers/stream.py`: call `on_view_start`/`on_view_stop` from the ws lifecycle (Task 4).
+- **Modify** `backend/chartkar/core/candle_cache.py`: add the `backfill_state` table + floor helpers (Task 1) and the `backfill_below` method (Task 2).
+- **Create** `backend/chartkar/core/candle_accumulator.py`: the `CandleAccumulator` singleton + policy helpers (Task 3).
+- **Modify** `backend/chartkar/api/routers/stream.py`: call `on_view_start`/`on_view_stop` from the ws lifecycle (Task 4).
 - **Modify** `backend/tests/test_candle_cache.py`: tests for Tasks 1 and 2.
 - **Create** `backend/tests/test_candle_accumulator.py`: tests for Task 3.
 - **Modify** `backend/tests/test_stream_accumulation.py` (new): wiring test for Task 4.
@@ -36,7 +36,7 @@ Reference existing test helpers in `backend/tests/test_candle_cache.py`: `_c(ts,
 ### Task 1: `backfill_state` table + floor helpers in CandleCache
 
 **Files:**
-- Modify: `backend/auto_trader/core/candle_cache.py` (`_connect` ~line 77, add helpers after `_set_coverage`)
+- Modify: `backend/chartkar/core/candle_cache.py` (`_connect` ~line 77, add helpers after `_set_coverage`)
 - Test: `backend/tests/test_candle_cache.py`
 
 **Interfaces:**
@@ -129,7 +129,7 @@ Expected: PASS (3 passed)
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/core/candle_cache.py backend/tests/test_candle_cache.py
+git add backend/chartkar/core/candle_cache.py backend/tests/test_candle_cache.py
 git commit -m "feat(cache): backfill_state table + floor markers"
 ```
 
@@ -138,7 +138,7 @@ git commit -m "feat(cache): backfill_state table + floor markers"
 ### Task 2: `CandleCache.backfill_below` (coverage-safe backward paging)
 
 **Files:**
-- Modify: `backend/auto_trader/core/candle_cache.py` (add method after `recent`)
+- Modify: `backend/chartkar/core/candle_cache.py` (add method after `recent`)
 - Test: `backend/tests/test_candle_cache.py`
 
 **Interfaces:**
@@ -389,7 +389,7 @@ Expected: PASS (all prior tests still pass)
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/core/candle_cache.py backend/tests/test_candle_cache.py
+git add backend/chartkar/core/candle_cache.py backend/tests/test_candle_cache.py
 git commit -m "feat(cache): coverage-safe backward deep-backfill (backfill_below)"
 ```
 
@@ -398,7 +398,7 @@ git commit -m "feat(cache): coverage-safe backward deep-backfill (backfill_below
 ### Task 3: `CandleAccumulator` singleton + policy
 
 **Files:**
-- Create: `backend/auto_trader/core/candle_accumulator.py`
+- Create: `backend/chartkar/core/candle_accumulator.py`
 - Test: `backend/tests/test_candle_accumulator.py`
 
 **Interfaces:**
@@ -420,7 +420,7 @@ from __future__ import annotations
 
 import asyncio
 
-from auto_trader.core.candle_accumulator import (
+from chartkar.core.candle_accumulator import (
     CandleAccumulator,
     _refresh_interval,
     _target_oldest_ts,
@@ -509,11 +509,11 @@ def test_stop_without_start_is_safe():
 - [ ] **Step 2: Run tests to verify they fail**
 
 Run: `cd backend && python -m pytest tests/test_candle_accumulator.py -v`
-Expected: FAIL with `ModuleNotFoundError: No module named 'auto_trader.core.candle_accumulator'`
+Expected: FAIL with `ModuleNotFoundError: No module named 'chartkar.core.candle_accumulator'`
 
 - [ ] **Step 3: Implement the accumulator**
 
-Create `backend/auto_trader/core/candle_accumulator.py`:
+Create `backend/chartkar/core/candle_accumulator.py`:
 
 ```python
 """Drives automatic candle accumulation for series that are being viewed.
@@ -535,8 +535,8 @@ import time
 from collections.abc import Awaitable, Callable
 from datetime import datetime
 
-from auto_trader.core.candle_cache import CANDLE_CACHE, CandleKey, CandleCache
-from auto_trader.core.models import Candle
+from chartkar.core.candle_cache import CANDLE_CACHE, CandleKey, CandleCache
+from chartkar.core.models import Candle
 
 log = logging.getLogger(__name__)
 
@@ -673,7 +673,7 @@ Expected: PASS (5 passed)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/candle_accumulator.py backend/tests/test_candle_accumulator.py
+git add backend/chartkar/core/candle_accumulator.py backend/tests/test_candle_accumulator.py
 git commit -m "feat(cache): CandleAccumulator refcounted view-driven accumulation"
 ```
 
@@ -682,7 +682,7 @@ git commit -m "feat(cache): CandleAccumulator refcounted view-driven accumulatio
 ### Task 4: Wire accumulator into the `/ws/candles` relay
 
 **Files:**
-- Modify: `backend/auto_trader/api/routers/stream.py`
+- Modify: `backend/chartkar/api/routers/stream.py`
 - Test: `backend/tests/test_stream_accumulation.py` (new)
 
 **Interfaces:**
@@ -698,8 +698,8 @@ Create `backend/tests/test_stream_accumulation.py`. This unit-tests the enrollme
 ```python
 from __future__ import annotations
 
-from auto_trader.api.routers.stream import _accum_params
-from auto_trader.core.models import Resolution
+from chartkar.api.routers.stream import _accum_params
+from chartkar.core.models import Resolution
 
 
 def test_accum_params_native_minute():
@@ -733,7 +733,7 @@ Expected: FAIL with `ImportError: cannot import name '_accum_params'`
 `stream.py` already imports `SECONDS_INTERVALS`, `DERIVED`, `is_derived`, `Resolution`, and `deps`. Add ONLY the accumulator import near the existing imports:
 
 ```python
-from auto_trader.core.candle_accumulator import CANDLE_ACCUMULATOR
+from chartkar.core.candle_accumulator import CANDLE_ACCUMULATOR
 ```
 
 Then add this helper near the top (after imports) that resolves the series to accumulate:
@@ -803,7 +803,7 @@ Expected: PASS (3 passed)
 
 - [ ] **Step 5: Sanity-check imports and app startup**
 
-Run: `cd backend && python -c "import auto_trader.api.routers.stream; import auto_trader.core.candle_accumulator; print('ok')"`
+Run: `cd backend && python -c "import chartkar.api.routers.stream; import chartkar.core.candle_accumulator; print('ok')"`
 Expected: prints `ok` (no circular-import error)
 
 - [ ] **Step 6: Run the backend test suite**
@@ -814,7 +814,7 @@ Expected: PASS
 - [ ] **Step 7: Commit**
 
 ```bash
-git add backend/auto_trader/api/routers/stream.py backend/tests/test_stream_accumulation.py
+git add backend/chartkar/api/routers/stream.py backend/tests/test_stream_accumulation.py
 git commit -m "feat(stream): enroll viewed series into candle accumulation"
 ```
 

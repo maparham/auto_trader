@@ -14,7 +14,7 @@
 
 - Never break the existing degradation chain: live render → matplotlib → text. Every new failure path returns `None`/falls through, never raises out of `_render_snapshot`.
 - Playwright must be an *optional* runtime dependency like matplotlib: import inside functions, feature auto-off when missing.
-- Heartbeat key: `auto-trader.b.<broker>.view.<epic>` — mirrored (must NOT be added to any device-local list).
+- Heartbeat key: `chartkar.b.<broker>.view.<epic>` — mirrored (must NOT be added to any device-local list).
 - Backend tests: `cd backend && python3 -m pytest tests/<file> -q`. Frontend tests: `cd frontend && npx vitest run <file>`.
 - Commit after each task to the current branch (never create a branch; never suggest push). Stage by explicit path only — other sessions share this worktree.
 - Render budget: 10 s total per snapshot, max 2 concurrent renders.
@@ -27,7 +27,7 @@
 The renderer needs one heartbeat key, not the whole workspace snapshot.
 
 **Files:**
-- Modify: `backend/auto_trader/core/state_store.py`
+- Modify: `backend/chartkar/core/state_store.py`
 - Test: `backend/tests/test_state_store.py` (append)
 
 **Interfaces:**
@@ -72,7 +72,7 @@ async def test_get_single_key(tmp_path):
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/state_store.py backend/tests/test_state_store.py
+git add backend/chartkar/core/state_store.py backend/tests/test_state_store.py
 git commit -m "feat(state): single-key get on StateStore for the snapshot renderer"
 ```
 
@@ -83,11 +83,11 @@ git commit -m "feat(state): single-key get on StateStore for the snapshot render
 The headless browser authenticates as the alerted user in hosted (Clerk) mode via a backend-minted short-lived token. Local dev (auth off) needs none.
 
 **Files:**
-- Modify: `backend/auto_trader/api/auth.py`
+- Modify: `backend/chartkar/api/auth.py`
 - Test: `backend/tests/test_auth_render_token.py` (new)
 
 **Interfaces:**
-- Produces: `mint_render_token(user_id: str) -> str` and `verify_render_token(token: str) -> str | None` in `auto_trader.api.auth`. The HTTP middleware and `verify_ws` accept these tokens wherever a Clerk JWT is accepted. Task 5 consumes `mint_render_token`.
+- Produces: `mint_render_token(user_id: str) -> str` and `verify_render_token(token: str) -> str | None` in `chartkar.api.auth`. The HTTP middleware and `verify_ws` accept these tokens wherever a Clerk JWT is accepted. Task 5 consumes `mint_render_token`.
 
 - [ ] **Step 1: Write the failing tests** (`backend/tests/test_auth_render_token.py`):
 
@@ -96,7 +96,7 @@ import time
 
 import jwt as pyjwt
 
-from auto_trader.api import auth
+from chartkar.api import auth
 
 
 def test_mint_verify_roundtrip():
@@ -141,7 +141,7 @@ def test_garbage_rejected():
 # accepted across restarts. verify paths treat it as an ALTERNATIVE to a Clerk
 # JWT; local dev (auth off) never needs one.
 
-RENDER_TOKEN_ISS = "auto-trader-render"
+RENDER_TOKEN_ISS = "chartkar-render"
 _RENDER_TOKEN_TTL = 60  # seconds
 
 _render_token_secret: str | None = None
@@ -227,7 +227,7 @@ And in `verify_ws` (`auth.py:176`), after extracting `token` and before the Cler
 - [ ] **Step 8: Commit**
 
 ```bash
-git add backend/auto_trader/api/auth.py backend/tests/test_auth_render_token.py
+git add backend/chartkar/api/auth.py backend/tests/test_auth_render_token.py
 git commit -m "feat(auth): internal short-TTL render token for the headless snapshot browser"
 ```
 
@@ -263,7 +263,7 @@ export function reportView(d: Omit<ViewDescriptor, "updatedAt">): void; // debou
 export function flushViewHeartbeat(): void; // test seam: fire pending timers now
 ```
 
-Tasks 4 and 5 consume `viewKey`'s format (`auto-trader.b.<broker>.view.<epic>`) and the descriptor fields.
+Tasks 4 and 5 consume `viewKey`'s format (`chartkar.b.<broker>.view.<epic>`) and the descriptor fields.
 
 - [ ] **Step 1: Write the failing tests** (`frontend/src/lib/viewHeartbeat.test.ts`). Use fake timers; `save()` writes localStorage synchronously so assertions read localStorage directly:
 
@@ -632,12 +632,12 @@ git commit -m "feat(snapshot): chrome-less snapshot boot mode for the headless r
 ### Task 5: Headless renderer (backend)
 
 **Files:**
-- Create: `backend/auto_trader/core/chart_snapshot.py`
+- Create: `backend/chartkar/core/chart_snapshot.py`
 - Modify: `backend/pyproject.toml` (add `playwright` dependency)
 - Test: `backend/tests/test_chart_snapshot.py` (new)
 
 **Interfaces:**
-- Consumes: `STATE_STORE.get` (Task 1), `auth.mint_render_token` (Task 2), heartbeat key format `auto-trader.b.<broker>.view.<epic>` (Task 3), the snapshot URL contract + `__snapshotReady` (Task 4).
+- Consumes: `STATE_STORE.get` (Task 1), `auth.mint_render_token` (Task 2), heartbeat key format `chartkar.b.<broker>.view.<epic>` (Task 3), the snapshot URL contract + `__snapshotReady` (Task 4).
 - Produces: `async render_live_chart(user_id: str, payload: dict) -> bytes | None` — Task 6 consumes it. Env: `FRONTEND_URL` (default `http://localhost:5173`), `SNAPSHOT_DISABLED=1` kill switch.
 
 - [ ] **Step 1: Write the failing tests.** Everything except the real browser is testable: heartbeat resolution, URL building, disabled/missing-dep behavior. The browser drive is isolated behind one function that tests stub.
@@ -648,7 +648,7 @@ import json
 
 import pytest
 
-from auto_trader.core import chart_snapshot as cs
+from chartkar.core import chart_snapshot as cs
 
 
 class FakeStore:
@@ -673,7 +673,7 @@ async def test_no_heartbeat_returns_none(monkeypatch):
 
 
 async def test_malformed_heartbeat_returns_none(monkeypatch):
-    rows = {("u1", "auto-trader.b.capital.view.US100"): '{"nope": 1}'}
+    rows = {("u1", "chartkar.b.capital.view.US100"): '{"nope": 1}'}
     monkeypatch.setattr(cs, "_state_store", lambda: FakeStore(rows))
     assert await cs.render_live_chart("u1", PAYLOAD) is None
 
@@ -684,7 +684,7 @@ async def test_disabled_by_env(monkeypatch):
 
 
 async def test_happy_path_drives_browser(monkeypatch):
-    rows = {("u1", "auto-trader.b.capital.view.US100"): json.dumps(HEARTBEAT)}
+    rows = {("u1", "chartkar.b.capital.view.US100"): json.dumps(HEARTBEAT)}
     monkeypatch.setattr(cs, "_state_store", lambda: FakeStore(rows))
     seen = {}
 
@@ -702,7 +702,7 @@ async def test_happy_path_drives_browser(monkeypatch):
 
 
 async def test_drive_failure_returns_none(monkeypatch):
-    rows = {("u1", "auto-trader.b.capital.view.US100"): json.dumps(HEARTBEAT)}
+    rows = {("u1", "chartkar.b.capital.view.US100"): json.dumps(HEARTBEAT)}
     monkeypatch.setattr(cs, "_state_store", lambda: FakeStore(rows))
 
     async def boom(url, width, height, timeout_s):
@@ -717,7 +717,7 @@ async def test_drive_failure_returns_none(monkeypatch):
 - [ ] **Step 2: Run — expect FAIL** (module not found):
 `cd backend && python3 -m pytest tests/test_chart_snapshot.py -q`
 
-- [ ] **Step 3: Implement** `backend/auto_trader/core/chart_snapshot.py`:
+- [ ] **Step 3: Implement** `backend/chartkar/core/chart_snapshot.py`:
 
 ```python
 """Alert-time live chart screenshot via a persistent headless Chromium.
@@ -760,14 +760,14 @@ def _frontend_url() -> str:
 
 def _state_store():
     # Indirection (not a top-level import of the singleton) so tests swap it.
-    from auto_trader.core.state_store import STATE_STORE
+    from chartkar.core.state_store import STATE_STORE
 
     return STATE_STORE
 
 
 def _mint_token(user_id: str) -> str | None:
     """Render token in hosted mode; None in local dev (auth off, no token needed)."""
-    from auto_trader.api.auth import auth_enabled, mint_render_token
+    from chartkar.api.auth import auth_enabled, mint_render_token
 
     return mint_render_token(user_id) if auth_enabled() else None
 
@@ -778,7 +778,7 @@ async def render_live_chart(user_id: str, payload: dict) -> bytes | None:
         return None
     try:
         broker, epic = payload["broker"], payload["epic"]
-        raw = await _state_store().get(user_id, f"auto-trader.b.{broker}.view.{epic}")
+        raw = await _state_store().get(user_id, f"chartkar.b.{broker}.view.{epic}")
         if raw is None:
             return None
         desc = json.loads(raw)
@@ -851,7 +851,7 @@ Add to `backend/pyproject.toml` dependencies: `"playwright>=1.45"` (match the fi
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/chart_snapshot.py backend/tests/test_chart_snapshot.py backend/pyproject.toml backend/uv.lock
+git add backend/chartkar/core/chart_snapshot.py backend/tests/test_chart_snapshot.py backend/pyproject.toml backend/uv.lock
 git commit -m "feat(snapshot): headless Playwright renderer for alert-time live chart PNGs"
 ```
 
@@ -860,7 +860,7 @@ git commit -m "feat(snapshot): headless Playwright renderer for alert-time live 
 ### Task 6: Wire into the Telegram notifier
 
 **Files:**
-- Modify: `backend/auto_trader/core/telegram_notify.py` (`notifier` ~line 204–218, `_render_snapshot` ~line 272)
+- Modify: `backend/chartkar/core/telegram_notify.py` (`notifier` ~line 204–218, `_render_snapshot` ~line 272)
 - Test: `backend/tests/test_telegram_rich_alerts.py` (extend)
 
 **Interfaces:**
@@ -877,7 +877,7 @@ async def test_live_snapshot_preferred(monkeypatch, configured_notifier):
         return b"LIVE-PNG"
 
     monkeypatch.setattr(
-        "auto_trader.core.chart_snapshot.render_live_chart", fake_live
+        "chartkar.core.chart_snapshot.render_live_chart", fake_live
     )
     png = await configured_notifier._render_snapshot("u1", PAYLOAD)
     assert png == b"LIVE-PNG"
@@ -888,7 +888,7 @@ async def test_falls_back_to_matplotlib_when_live_none(monkeypatch, configured_n
         return None
 
     monkeypatch.setattr(
-        "auto_trader.core.chart_snapshot.render_live_chart", fake_live
+        "chartkar.core.chart_snapshot.render_live_chart", fake_live
     )
     png = await configured_notifier._render_snapshot("u1", PAYLOAD)
     assert png is not None and png != b"LIVE-PNG"  # matplotlib image bytes
@@ -902,7 +902,7 @@ async def test_falls_back_to_matplotlib_when_live_none(monkeypatch, configured_n
         # Preferred: the user's real chart, rendered live in a headless
         # browser (chart_snapshot). Any None (no heartbeat, frontend down,
         # timeout, playwright missing) falls through to the matplotlib image.
-        from auto_trader.core import chart_snapshot
+        from chartkar.core import chart_snapshot
 
         png = await chart_snapshot.render_live_chart(user_id, payload)
         if png is not None:
@@ -917,7 +917,7 @@ Placement: the live attempt goes BEFORE the `if self._hooks is None: return None
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/telegram_notify.py backend/tests/test_telegram_rich_alerts.py
+git add backend/chartkar/core/telegram_notify.py backend/tests/test_telegram_rich_alerts.py
 git commit -m "feat(telegram): prefer the live headless chart snapshot, matplotlib as fallback"
 ```
 
@@ -970,7 +970,7 @@ async def main() -> int:
     ap.add_argument("--out", default="snapshot.png")
     args = ap.parse_args()
 
-    from auto_trader.core.chart_snapshot import render_live_chart
+    from chartkar.core.chart_snapshot import render_live_chart
 
     payload = {"broker": args.broker, "epic": args.epic,
                "level": args.level, "price": args.level}

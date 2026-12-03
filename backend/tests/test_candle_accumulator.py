@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 
-from auto_trader.core.candle_accumulator import (
+from chartkar.core.candle_accumulator import (
     CandleAccumulator,
     _target_oldest_ts,
 )

@@ -867,7 +867,7 @@ git commit -m "feat(agent): chart.screenshot captures through the Tab Bridge ext
 ### Task 5: `ui_focus_tab` prefers the in-page `tab.focus`
 
 **Files:**
-- Modify: `backend/auto_trader/api/mcp_server.py` (`ui_focus_tab`, around line 418)
+- Modify: `backend/chartkar/api/mcp_server.py` (`ui_focus_tab`, around line 418)
 - Test: `backend/tests/test_mcp_browser_tabs.py`
 
 **Interfaces:**
@@ -879,7 +879,7 @@ git commit -m "feat(agent): chart.screenshot captures through the Tab Bridge ext
 Append to `backend/tests/test_mcp_browser_tabs.py`:
 
 ```python
-from auto_trader.api.agent_bridge import ActionFailedError, NoTabError
+from chartkar.api.agent_bridge import ActionFailedError, NoTabError
 
 
 class _Hub:
@@ -967,7 +967,7 @@ async def ui_focus_tab() -> dict:
     raise RuntimeError("no Chartkar tab open in Chrome (ui_open_tab creates one)")
 ```
 
-`ActionFailedError`, `NoTabError`, `TabTimeoutError` are already imported at the top of `mcp_server.py` (they are used by `_friendly` and the `ui_*` tools); verify with `grep -n "^from .agent_bridge import" backend/auto_trader/api/mcp_server.py` and add any missing name.
+`ActionFailedError`, `NoTabError`, `TabTimeoutError` are already imported at the top of `mcp_server.py` (they are used by `_friendly` and the `ui_*` tools); verify with `grep -n "^from .agent_bridge import" backend/chartkar/api/mcp_server.py` and add any missing name.
 
 - [ ] **Step 4: Run tests to verify they pass**
 
@@ -977,7 +977,7 @@ Expected: all pass.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/mcp_server.py backend/tests/test_mcp_browser_tabs.py
+git add backend/chartkar/api/mcp_server.py backend/tests/test_mcp_browser_tabs.py
 git commit -m "feat(mcp): ui_focus_tab uses the Tab Bridge extension before AppleScript"
 ```
 

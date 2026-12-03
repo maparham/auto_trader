@@ -13,10 +13,10 @@ existing backend candle cache.
 ## The constraint that drives the design
 
 None of these are native broker resolutions. The backend `Resolution` enum
-(`backend/auto_trader/core/models.py`) stops at `WEEK`, matching Capital.com's
+(`backend/chartkar/core/models.py`) stops at `WEEK`, matching Capital.com's
 documented set. There is no aggregation layer today.
 
-The candle cache (`backend/auto_trader/core/candle_cache.py`) keys each series
+The candle cache (`backend/chartkar/core/candle_cache.py`) keys each series
 on a **fixed-width** `resolution.seconds` and computes bar-open times with
 `_bucket_start` (a seconds modulo). Calendar **months and years are not
 fixed-width**, so they cannot be native cache series the way `WEEK` is. This

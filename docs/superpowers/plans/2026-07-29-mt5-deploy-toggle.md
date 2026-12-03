@@ -6,7 +6,7 @@
 
 **Architecture:** MetaApi's own account state (`DEPLOYED`/`UNDEPLOYED`/…) is the source of truth — no local persistence. `MT5Broker._ensure()` loses its auto-`deploy()` and instead raises `MT5PausedError` when the account isn't running. Three new endpoints (`GET /api/mt5/deploy-state`, `POST /api/mt5/deploy`, `POST /api/mt5/undeploy`) mirror the compute-host trio in `compute.py`, and a `Mt5DeployButton` toolbar pill mirrors `ComputeHostButton.tsx`.
 
-**Tech Stack:** FastAPI backend (`backend/auto_trader/`), `metaapi_cloud_sdk` Python SDK, React 19 + TypeScript frontend (`frontend/src/`), pytest, plain `fetch` + Signal-based state.
+**Tech Stack:** FastAPI backend (`backend/chartkar/`), `metaapi_cloud_sdk` Python SDK, React 19 + TypeScript frontend (`frontend/src/`), pytest, plain `fetch` + Signal-based state.
 
 **Spec:** `docs/superpowers/specs/2026-07-29-mt5-deploy-toggle-design.md`. One deviation, decided during planning: the spec's in-memory `_paused` cache is dropped. `_ensure()` short-circuits on the SDK account object's locally-tracked `state` and only issues a MetaApi REST `reload()` when that state says "not running" (to notice a dashboard-side redeploy); while paused, the shared circuit breaker (`deps.BROKER_HEALTH`) throttles repeated calls anyway. Same behavior, less state.
 
@@ -14,7 +14,7 @@
 
 - Backend tests run from `backend/`: `cd backend && python -m pytest tests/<file> -v`
 - Frontend typecheck+build: `cd frontend && npm run build`
-- Routers are mounted via the EXPLICIT tuple in `backend/auto_trader/api/app.py:114` — a new router module must be imported and added there.
+- Routers are mounted via the EXPLICIT tuple in `backend/chartkar/api/app.py:114` — a new router module must be imported and added there.
 - UI state strings (backend → frontend): `"unconfigured" | "off" | "turning-on" | "turning-off" | "on"` — exactly these, everywhere.
 - MetaApi SDK account states: `DEPLOYED`, `DEPLOYING`, `UNDEPLOYED`, `UNDEPLOYING` (also `CREATED`, `DELETING` — anything not deployed/deploying maps to `"off"`).
 - Never call `acct.deploy()` outside `MT5Broker.resume()` — auto-deploying re-starts billing silently, which is the exact bug this feature removes.
@@ -25,11 +25,11 @@
 ### Task 1: `MT5PausedError` + remove auto-deploy from `_ensure()`
 
 **Files:**
-- Modify: `backend/auto_trader/brokers/mt5.py` (class `MT5Broker`, `_ensure()` at ~line 342)
+- Modify: `backend/chartkar/brokers/mt5.py` (class `MT5Broker`, `_ensure()` at ~line 342)
 - Test: `backend/tests/test_mt5_deploy.py` (new file)
 
 **Interfaces:**
-- Produces: `MT5PausedError` (exception, importable from `auto_trader.brokers.mt5`); `MT5Broker._account_unlocked()` (async, caller holds `_lock`, returns the SDK account handle); `MT5Broker._account_handle()` (async, locked wrapper for external callers — Task 2 uses it).
+- Produces: `MT5PausedError` (exception, importable from `chartkar.brokers.mt5`); `MT5Broker._account_unlocked()` (async, caller holds `_lock`, returns the SDK account handle); `MT5Broker._account_handle()` (async, locked wrapper for external callers — Task 2 uses it).
 - Consumes: existing `MT5Broker.__init__(*, token, account_id, region="london")`, `_lock`, `_api`, `_acct`, `_quiet_sdk_logging()`.
 
 - [ ] **Step 1: Write the failing tests**
@@ -45,7 +45,7 @@ import asyncio
 
 import pytest
 
-from auto_trader.brokers.mt5 import MT5Broker, MT5PausedError
+from chartkar.brokers.mt5 import MT5Broker, MT5PausedError
 
 
 class _FakeAcct:
@@ -108,7 +108,7 @@ Expected: FAIL with `ImportError: cannot import name 'MT5PausedError'`
 
 - [ ] **Step 3: Implement**
 
-In `backend/auto_trader/brokers/mt5.py`, add after the module-level imports/logger (near the top, after `log = logging.getLogger(...)`):
+In `backend/chartkar/brokers/mt5.py`, add after the module-level imports/logger (near the top, after `log = logging.getLogger(...)`):
 
 ```python
 class MT5PausedError(RuntimeError):
@@ -188,7 +188,7 @@ Expected: all PASS (these stub the read path past `_ensure`; if one constructed 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/brokers/mt5.py backend/tests/test_mt5_deploy.py
+git add backend/chartkar/brokers/mt5.py backend/tests/test_mt5_deploy.py
 git commit -m "feat(mt5): never auto-deploy — paused account raises MT5PausedError"
 ```
 
@@ -197,7 +197,7 @@ git commit -m "feat(mt5): never auto-deploy — paused account raises MT5PausedE
 ### Task 2: `deploy_state()` / `pause()` / `resume()` on `MT5Broker`
 
 **Files:**
-- Modify: `backend/auto_trader/brokers/mt5.py` (class `MT5Broker`; also `aclose()` docstring at ~line 694)
+- Modify: `backend/chartkar/brokers/mt5.py` (class `MT5Broker`; also `aclose()` docstring at ~line 694)
 - Test: `backend/tests/test_mt5_deploy.py` (extend)
 
 **Interfaces:**
@@ -257,7 +257,7 @@ Expected: new tests FAIL with `AttributeError: 'MT5Broker' object has no attribu
 
 - [ ] **Step 3: Implement**
 
-In `backend/auto_trader/brokers/mt5.py`, module level (next to `MT5PausedError`):
+In `backend/chartkar/brokers/mt5.py`, module level (next to `MT5PausedError`):
 
 ```python
 # MetaApi account states → the UI vocabulary the frontend pill renders.
@@ -349,7 +349,7 @@ Expected: all PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/brokers/mt5.py backend/tests/test_mt5_deploy.py
+git add backend/chartkar/brokers/mt5.py backend/tests/test_mt5_deploy.py
 git commit -m "feat(mt5): deploy_state/pause/resume lifecycle methods on MT5Broker"
 ```
 
@@ -358,8 +358,8 @@ git commit -m "feat(mt5): deploy_state/pause/resume lifecycle methods on MT5Brok
 ### Task 3: `/api/mt5/*` router
 
 **Files:**
-- Create: `backend/auto_trader/api/routers/mt5.py`
-- Modify: `backend/auto_trader/api/app.py:114` (router tuple + import)
+- Create: `backend/chartkar/api/routers/mt5.py`
+- Modify: `backend/chartkar/api/app.py:114` (router tuple + import)
 - Test: `backend/tests/test_api_mt5_deploy.py` (new file)
 
 **Interfaces:**
@@ -378,11 +378,11 @@ from unittest.mock import AsyncMock, patch
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
-from auto_trader.api.app import app
+from chartkar.api.app import app
 
 client = TestClient(app)
 
-_GET_DATA = "auto_trader.api.routers.mt5.deps.get_data"
+_GET_DATA = "chartkar.api.routers.mt5.deps.get_data"
 
 
 def _broker(**async_returns) -> AsyncMock:
@@ -436,7 +436,7 @@ Expected: FAIL — 404s on `/api/mt5/deploy-state` (router doesn't exist yet)
 
 - [ ] **Step 3: Implement the router**
 
-Create `backend/auto_trader/api/routers/mt5.py`:
+Create `backend/chartkar/api/routers/mt5.py`:
 
 ```python
 """MetaApi (MT5) account deploy lifecycle: the cost toggle.
@@ -488,7 +488,7 @@ async def mt5_undeploy() -> dict:
     return await _lifecycle(lambda b: b.pause())
 ```
 
-In `backend/auto_trader/api/app.py`, add `mt5` to the routers import (same line/style as the existing `from .routers import markets, trading, ...` statement) and to the mount tuple at line ~114:
+In `backend/chartkar/api/app.py`, add `mt5` to the routers import (same line/style as the existing `from .routers import markets, trading, ...` statement) and to the mount tuple at line ~114:
 
 ```python
 for _module in (markets, trading, state, charts, backtest, compute, strategy, stream, strategies, costs, expr, mt5):
@@ -503,7 +503,7 @@ Expected: 5 PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/routers/mt5.py backend/auto_trader/api/app.py backend/tests/test_api_mt5_deploy.py
+git add backend/chartkar/api/routers/mt5.py backend/chartkar/api/app.py backend/tests/test_api_mt5_deploy.py
 git commit -m "feat(api): /api/mt5 deploy-state/deploy/undeploy endpoints"
 ```
 

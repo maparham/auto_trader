@@ -6,8 +6,8 @@ import asyncio
 
 import httpx
 
-from auto_trader.brokers.capital import CapitalExecutionBroker
-from auto_trader.brokers.ig import IGExecutionBroker
+from chartkar.brokers.capital import CapitalExecutionBroker
+from chartkar.brokers.ig import IGExecutionBroker
 from test_capital_exec import _broker as _capital_broker
 from test_ig import _broker as _ig_broker, _session_response
 

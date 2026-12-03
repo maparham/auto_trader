@@ -3,7 +3,7 @@ retests, streaks and chop. Pure over hand-built candles, no engine."""
 
 from datetime import datetime, timezone
 
-from auto_trader.core.models import BarStats, Candle
+from chartkar.core.models import BarStats, Candle
 
 
 def _c(o, h, l, c):

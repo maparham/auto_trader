@@ -3,9 +3,9 @@
 Date: 2026-07-16. Status: exploration and design only, nothing here is implemented.
 
 This document answers `docs/backtest-sweep-reviewer-brief.md`. It is grounded in a code-level
-survey of the current engine (`backend/auto_trader/engine/`), the sweep pipeline
-(`frontend/src/lib/sweep.ts`, `backend/auto_trader/api/routers/backtest.py`), the run store
-(`backend/auto_trader/core/run_store.py`), and the analysis stack (`engine/analysis.py`,
+survey of the current engine (`backend/chartkar/engine/`), the sweep pipeline
+(`frontend/src/lib/sweep.ts`, `backend/chartkar/api/routers/backtest.py`), the run store
+(`backend/chartkar/core/run_store.py`), and the analysis stack (`engine/analysis.py`,
 `engine/whatif.py`, `engine/context_features.py`), plus external research on professional
 platforms (StrategyQuant X, TradeStation, Build Alpha, vectorbt PRO, MetaTrader) and the
 academic literature (Bailey and Lopez de Prado on the Deflated Sharpe Ratio and the Probability

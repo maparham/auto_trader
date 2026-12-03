@@ -181,7 +181,7 @@ wheels = [
 ]
 
 [[package]]
-name = "auto-trader"
+name = "chartkar"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

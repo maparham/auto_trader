@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.core import (
+from chartkar.core.models import Candle
+from chartkar.indicators.core import (
     PRICE_SOURCES, evwma_series, price_of, vwma_series,
 )
 

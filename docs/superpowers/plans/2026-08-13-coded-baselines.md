@@ -28,23 +28,23 @@
 ### Task 1: Move `_compiled_run` to a shared module
 
 **Files:**
-- Create: `backend/auto_trader/api/expr_exec.py`
-- Modify: `backend/auto_trader/api/routers/expr.py`
+- Create: `backend/chartkar/api/expr_exec.py`
+- Modify: `backend/chartkar/api/routers/expr.py`
 
 **Interfaces:**
-- Consumes: the existing `_compiled_run` local helper inside `expr_backtest` (`backend/auto_trader/api/routers/expr.py`, defined in the route body; it parses rule groups, compiles rows, builds `ExprRuleStrategy` + `BacktestEngine`, runs, and returns `(BacktestResult, metrics_blob)` where the blob is `compute_metrics(...) | result.summary()`).
+- Consumes: the existing `_compiled_run` local helper inside `expr_backtest` (`backend/chartkar/api/routers/expr.py`, defined in the route body; it parses rule groups, compiles rows, builds `ExprRuleStrategy` + `BacktestEngine`, runs, and returns `(BacktestResult, metrics_blob)` where the blob is `compute_metrics(...) | result.summary()`).
 - Produces: `async def compiled_run(r: ExprBacktestRequest, *, on_progress=None) -> tuple[BacktestResult, dict]` in `expr_exec.py` — the exact same body, renamed and importable. Task 3 imports it from the structured router.
 
 This is a MOVE, not a copy: after the move, `expr.py` must contain no compile-and-run pipeline of its own.
 
 - [ ] **Step 1: Read the current helper**
 
-Open `backend/auto_trader/api/routers/expr.py` and locate the `_compiled_run` helper inside `expr_backtest` (added by the baseline-comparison branch; the route body around it is only the empty-candles 422, one `await _compiled_run(req)`, the `_result_to_response` call, and the baselines block). Note every symbol the helper's body uses (candle_from_dto, build_atr_risk_series, first_tradeable_index, AtrWarmupError, _parse_group, _ensure_htf, request_instances, compile_row, ExprRuleStrategy, BacktestEngine, compute_metrics, resolution_seconds, progress-registration helpers). `_parse_group` and `_ensure_htf` are module-level in expr.py: they move too if only the helper uses them, or stay and be imported by expr_exec if the route still needs them — inspect and pick the option that leaves each function defined in exactly one place.
+Open `backend/chartkar/api/routers/expr.py` and locate the `_compiled_run` helper inside `expr_backtest` (added by the baseline-comparison branch; the route body around it is only the empty-candles 422, one `await _compiled_run(req)`, the `_result_to_response` call, and the baselines block). Note every symbol the helper's body uses (candle_from_dto, build_atr_risk_series, first_tradeable_index, AtrWarmupError, _parse_group, _ensure_htf, request_instances, compile_row, ExprRuleStrategy, BacktestEngine, compute_metrics, resolution_seconds, progress-registration helpers). `_parse_group` and `_ensure_htf` are module-level in expr.py: they move too if only the helper uses them, or stay and be imported by expr_exec if the route still needs them — inspect and pick the option that leaves each function defined in exactly one place.
 
 - [ ] **Step 2: Create `expr_exec.py` and move the code**
 
 ```python
-# backend/auto_trader/api/expr_exec.py
+# backend/chartkar/api/expr_exec.py
 """Shared expression compile-and-run pipeline. One implementation serves the
 expr route's main run and every baseline run (expr and coded routes both):
 whatever the main path executes, a baseline executes identically."""
@@ -54,7 +54,7 @@ Move the helper verbatim as `async def compiled_run(r, *, on_progress=None)`, mo
 
 - [ ] **Step 3: Rewire `expr.py`**
 
-`from auto_trader.api.expr_exec import compiled_run` and replace the local helper with calls to it. No behavior change.
+`from chartkar.api.expr_exec import compiled_run` and replace the local helper with calls to it. No behavior change.
 
 - [ ] **Step 4: Run the regression net**
 
@@ -64,7 +64,7 @@ Expected: all pass (these exercise the route's parse-error 422s, ATR warmup 422,
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/expr_exec.py backend/auto_trader/api/routers/expr.py
+git add backend/chartkar/api/expr_exec.py backend/chartkar/api/routers/expr.py
 git commit -m "refactor(expr): move compiled_run to shared expr_exec module"
 ```
 
@@ -73,11 +73,11 @@ git commit -m "refactor(expr): move compiled_run to shared expr_exec module"
 ### Task 2: `expr_request_from_structured` converter
 
 **Files:**
-- Modify: `backend/auto_trader/api/baselines.py`
+- Modify: `backend/chartkar/api/baselines.py`
 - Test: `backend/tests/test_baselines.py` (append)
 
 **Interfaces:**
-- Consumes: `BacktestRequest`, `ExprBacktestRequest` from `auto_trader.api.schemas`.
+- Consumes: `BacktestRequest`, `ExprBacktestRequest` from `chartkar.api.schemas`.
 - Produces: `expr_request_from_structured(req: BacktestRequest) -> ExprBacktestRequest`, a pure function; Task 3 composes it with the existing `null_request`/`hold_request`.
 
 - [ ] **Step 1: Write the failing tests**
@@ -85,8 +85,8 @@ git commit -m "refactor(expr): move compiled_run to shared expr_exec module"
 Append to `backend/tests/test_baselines.py`:
 
 ```python
-from auto_trader.api.baselines import expr_request_from_structured
-from auto_trader.api.schemas import BacktestRequest
+from chartkar.api.baselines import expr_request_from_structured
+from chartkar.api.schemas import BacktestRequest
 
 
 def _structured(**over):
@@ -154,7 +154,7 @@ Expected: FAIL with `ImportError: cannot import name 'expr_request_from_structur
 
 - [ ] **Step 3: Implement**
 
-In `backend/auto_trader/api/baselines.py` (module docstring gains one line saying coded runs convert first, then use the same synthesizers):
+In `backend/chartkar/api/baselines.py` (module docstring gains one line saying coded runs convert first, then use the same synthesizers):
 
 ```python
 def expr_request_from_structured(req: "BacktestRequest") -> ExprBacktestRequest:
@@ -195,7 +195,7 @@ Expected: all pass (the pre-existing synthesis tests included).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/api/baselines.py backend/tests/test_baselines.py
+git add backend/chartkar/api/baselines.py backend/tests/test_baselines.py
 git commit -m "feat(baselines): structured-to-expr request converter for coded runs"
 ```
 
@@ -204,8 +204,8 @@ git commit -m "feat(baselines): structured-to-expr request converter for coded r
 ### Task 3: Baselines on the structured route (coded runs)
 
 **Files:**
-- Modify: `backend/auto_trader/api/schemas.py` (`BacktestRequest`)
-- Modify: `backend/auto_trader/api/routers/backtest.py` (the `POST /api/backtest` handler, coded path)
+- Modify: `backend/chartkar/api/schemas.py` (`BacktestRequest`)
+- Modify: `backend/chartkar/api/routers/backtest.py` (the `POST /api/backtest` handler, coded path)
 - Test: `backend/tests/test_api_backtest_baselines.py`
 
 **Interfaces:**
@@ -267,7 +267,7 @@ Expected: FAIL (422 unknown field or KeyError, depending on model strictness).
 
 - [ ] **Step 3: Schema field**
 
-On `BacktestRequest` in `backend/auto_trader/api/schemas.py` (next to `progressId`, mirroring the ExprBacktestRequest comment):
+On `BacktestRequest` in `backend/chartkar/api/schemas.py` (next to `progressId`, mirroring the ExprBacktestRequest comment):
 
 ```python
     # Baseline companion runs (coded single runs only on this route): "null" =
@@ -279,14 +279,14 @@ On `BacktestRequest` in `backend/auto_trader/api/schemas.py` (next to `progressI
 
 - [ ] **Step 4: Route wiring**
 
-In the `POST /api/backtest` handler in `backend/auto_trader/api/routers/backtest.py`: locate where the coded path (`req.codedStrategy` set) has built its `BacktestResponse` (the `_result_to_response(...)` result). Add, coded-path only:
+In the `POST /api/backtest` handler in `backend/chartkar/api/routers/backtest.py`: locate where the coded path (`req.codedStrategy` set) has built its `BacktestResponse` (the `_result_to_response(...)` result). Add, coded-path only:
 
 ```python
     baselines_out = None
     if req.baselines and req.codedStrategy:
-        from auto_trader.api.baselines import (
+        from chartkar.api.baselines import (
             expr_request_from_structured, hold_request, null_request)
-        from auto_trader.api.expr_exec import compiled_run
+        from chartkar.api.expr_exec import compiled_run
         base_expr = expr_request_from_structured(req)
         synth = {"null": null_request, "hold": hold_request}
         baselines_out = {"null": None, "hold": None}
@@ -312,7 +312,7 @@ Expected: all pass.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/api/schemas.py backend/auto_trader/api/routers/backtest.py backend/tests/test_api_backtest_baselines.py
+git add backend/chartkar/api/schemas.py backend/chartkar/api/routers/backtest.py backend/tests/test_api_backtest_baselines.py
 git commit -m "feat(baselines): null/hold companion runs for coded single backtests"
 ```
 

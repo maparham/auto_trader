@@ -28,7 +28,7 @@ it("renders nothing when not impersonating", () => {
 
 it("names the impersonated user and says it is read-only", () => {
   setImpersonatedUserId("user_target");
-  sessionStorage.setItem("auto-trader.impersonateEmail", "target@example.com");
+  sessionStorage.setItem("chartkar.impersonateEmail", "target@example.com");
   render(<ImpersonationBanner />);
   expect(screen.getByText(/target@example.com/)).toBeDefined();
   expect(screen.getByText(/read-only/i)).toBeDefined();

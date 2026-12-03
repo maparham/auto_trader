@@ -3,10 +3,10 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle, Side, Signal
-from auto_trader.engine.backtest import BacktestEngine
-from auto_trader.engine.risk import RiskConfig, StopSpec, TargetSpec
-from auto_trader.strategy.base import Context, Strategy
+from chartkar.core.models import Candle, Side, Signal
+from chartkar.engine.backtest import BacktestEngine
+from chartkar.engine.risk import RiskConfig, StopSpec, TargetSpec
+from chartkar.strategy.base import Context, Strategy
 
 
 def _c(t0, i, o, h, l, c):

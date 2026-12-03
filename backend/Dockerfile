@@ -2,9 +2,9 @@
 #
 # Build context is the REPO ROOT, so every COPY source is prefixed with
 # `backend/`. scripts/deploy-ec2.sh builds this on the box from the repo root:
-# `docker build -f backend/Dockerfile -t auto-trader-compute:latest .`.
+# `docker build -f backend/Dockerfile -t chartkar-compute:latest .`.
 #
-# sqlite databases default to cwd-relative filenames (see auto_trader/config.py).
+# sqlite databases default to cwd-relative filenames (see chartkar/config.py).
 # We relocate all four onto the /data volume via the CAPITAL_*_DB_PATH env
 # overrides rather than juggling the working directory, so cwd stays /app and
 # the module-relative strategies dir (/app/strategies) still resolves.
@@ -18,9 +18,9 @@ WORKDIR /app
 COPY backend/pyproject.toml backend/uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
-# Stage 2: project source. `strategies` is a sibling of `auto_trader` because
+# Stage 2: project source. `strategies` is a sibling of `chartkar` because
 # loader.STRATEGIES_DIR resolves to <project-root>/strategies.
-COPY backend/auto_trader ./auto_trader
+COPY backend/chartkar ./chartkar
 COPY backend/strategies ./strategies
 RUN uv sync --frozen --no-dev
 
@@ -50,8 +50,8 @@ RUN CAPITAL_TICK_DB_PATH=/tmp/tick.db \
     CAPITAL_STATE_DB_PATH=/tmp/state.db \
     CAPITAL_RUNS_DB_PATH=/tmp/runs.db \
     CAPITAL_SWEEPS_DB_PATH=/tmp/sweeps.db \
-    uv run python -c "import auto_trader.api.app; from auto_trader.strategy import loader; assert loader.STRATEGIES_DIR.is_dir(), loader.STRATEGIES_DIR"
+    uv run python -c "import chartkar.api.app; from chartkar.strategy import loader; assert loader.STRATEGIES_DIR.is_dir(), loader.STRATEGIES_DIR"
 
 EXPOSE 8000
 
-CMD ["uv", "run", "uvicorn", "auto_trader.api.app:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uv", "run", "uvicorn", "chartkar.api.app:app", "--host", "0.0.0.0", "--port", "8000"]

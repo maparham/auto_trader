@@ -5,8 +5,8 @@ they patch the request's candle window / trade mask before the strategy runs).""
 import pytest
 from fastapi.testclient import TestClient
 
-import auto_trader.strategy.loader as loader
-from auto_trader.api.app import app
+import chartkar.strategy.loader as loader
+from chartkar.api.app import app
 
 from test_api_backtest_sweep import run_sweep_via_jobs
 

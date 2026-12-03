@@ -1,4 +1,4 @@
-from auto_trader.strategy.expr import nodes as N
+from chartkar.strategy.expr import nodes as N
 
 
 def _cmp(op, a, b):

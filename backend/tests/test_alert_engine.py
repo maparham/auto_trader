@@ -14,10 +14,10 @@ from datetime import datetime, timezone
 
 import pytest
 
-from auto_trader.core.alert_engine import AlertEngine
-from auto_trader.core.alert_kinds import upgrade_params
-from auto_trader.core.alert_store import AlertStore
-from auto_trader.core.models import Candle
+from chartkar.core.alert_engine import AlertEngine
+from chartkar.core.alert_kinds import upgrade_params
+from chartkar.core.alert_store import AlertStore
+from chartkar.core.models import Candle
 
 H = 3_600_000
 
@@ -261,19 +261,19 @@ def test_price_side_for_parses_mirrored_settings(tmp_path, monkeypatch):
     async def main():
         import json as _json
 
-        import auto_trader.core.alert_engine as alert_engine_mod
-        from auto_trader.core.state_store import StateStore
+        import chartkar.core.alert_engine as alert_engine_mod
+        from chartkar.core.state_store import StateStore
 
         state_store = StateStore(str(tmp_path / "state.db"))
         monkeypatch.setattr(alert_engine_mod, "STATE_STORE", state_store)
 
         eng, store, sent, notified = make_engine(tmp_path)
-        await state_store.set("u1", "auto-trader.settings", _json.dumps({"priceSide": "bid"}))
+        await state_store.set("u1", "chartkar.settings", _json.dumps({"priceSide": "bid"}))
         assert eng.price_side_for("u1") == "mid"  # nothing cached yet
         await eng._refresh_price_side("u1")
         assert eng.price_side_for("u1") == "bid"
 
-        await state_store.set("u2", "auto-trader.settings", _json.dumps({"priceSide": "garbage"}))
+        await state_store.set("u2", "chartkar.settings", _json.dumps({"priceSide": "garbage"}))
         await eng._refresh_price_side("u2")
         assert eng.price_side_for("u2") == "mid"  # invalid value falls back to default
     asyncio.run(main())
@@ -373,8 +373,8 @@ def test_price_side_change_mid_session_clears_user_baselines(tmp_path, monkeypat
     async def main():
         import json as _json
 
-        import auto_trader.core.alert_engine as alert_engine_mod
-        from auto_trader.core.state_store import StateStore
+        import chartkar.core.alert_engine as alert_engine_mod
+        from chartkar.core.state_store import StateStore
 
         state_store = StateStore(str(tmp_path / "state.db"))
         monkeypatch.setattr(alert_engine_mod, "STATE_STORE", state_store)
@@ -388,14 +388,14 @@ def test_price_side_change_mid_session_clears_user_baselines(tmp_path, monkeypat
         created = await store.create("u1", row(level=100.0))
         eng.on_alert_changed("u1", created, "al-1")
 
-        await state_store.set("u1", "auto-trader.settings", _json.dumps({"priceSide": "mid"}))
+        await state_store.set("u1", "chartkar.settings", _json.dumps({"priceSide": "mid"}))
         await eng.on_tick("capital", "US100", 99.0, None, None)  # seeds baseline on "mid"
         assert eng.price_side_for("u1") == "mid"
 
         # Flip the mirrored setting to "bid" — the next refresh (TTL=0, so
         # every tick refreshes) must detect the flip and clear this user's
         # baselines so the next tick can't misread the side-switch as a move.
-        await state_store.set("u1", "auto-trader.settings", _json.dumps({"priceSide": "bid"}))
+        await state_store.set("u1", "chartkar.settings", _json.dumps({"priceSide": "bid"}))
         await eng.on_tick("capital", "US100", 101.0, 101.0, 103.0)  # would cross on old baseline
         assert eng.price_side_for("u1") == "bid"
         fired = [m for _, m in sent if m["key"] == "__alerts__:fired"]
@@ -497,12 +497,12 @@ def test_bid_side_user_resyncs_hub_needs_on_first_resolution(tmp_path, monkeypat
     async def main():
         import json as _json
 
-        import auto_trader.core.alert_engine as alert_engine_mod
-        from auto_trader.core.state_store import StateStore
+        import chartkar.core.alert_engine as alert_engine_mod
+        from chartkar.core.state_store import StateStore
 
         state_store = StateStore(str(tmp_path / "state.db"))
         monkeypatch.setattr(alert_engine_mod, "STATE_STORE", state_store)
-        await state_store.set("u1", "auto-trader.settings", _json.dumps({"priceSide": "bid"}))
+        await state_store.set("u1", "chartkar.settings", _json.dumps({"priceSide": "bid"}))
 
         bars = [hourly([10, 10, 10, 9], 6)]
         eng, store, sent = make_ind_engine(tmp_path, bars)
@@ -576,7 +576,7 @@ def test_once_indicator_fire_drops_its_series_from_hub_needs(tmp_path):
 
 
 def test_one_raising_alert_does_not_block_others_on_the_tick(tmp_path, monkeypatch):
-    import auto_trader.core.alert_kinds as kinds_mod
+    import chartkar.core.alert_kinds as kinds_mod
 
     real = kinds_mod.PRICE_LEVEL.resolve
 
@@ -621,7 +621,7 @@ def test_hub_sample_error_does_not_block_price_alerts(tmp_path):
 
 
 def test_malformed_indicator_row_does_not_break_needs_or_crud(tmp_path, monkeypatch):
-    import auto_trader.core.alert_kinds as kinds_mod
+    import chartkar.core.alert_kinds as kinds_mod
 
     real = kinds_mod.INDICATOR.indicator_key
 
@@ -649,14 +649,14 @@ def test_price_side_store_error_keeps_cached_side(tmp_path, monkeypatch):
     async def main():
         import json as _json
 
-        import auto_trader.core.alert_engine as alert_engine_mod
-        from auto_trader.core.state_store import StateStore
+        import chartkar.core.alert_engine as alert_engine_mod
+        from chartkar.core.state_store import StateStore
 
         state_store = StateStore(str(tmp_path / "state.db"))
         monkeypatch.setattr(alert_engine_mod, "STATE_STORE", state_store)
         monkeypatch.setattr(alert_engine_mod, "_PRICE_SIDE_TTL_SECONDS", 0)
         eng, store, sent, notified = make_engine(tmp_path)
-        await state_store.set("u1", "auto-trader.settings", _json.dumps({"priceSide": "bid"}))
+        await state_store.set("u1", "chartkar.settings", _json.dumps({"priceSide": "bid"}))
         await eng._refresh_price_side("u1")
         assert eng.price_side_for("u1") == "bid"
 
@@ -674,7 +674,7 @@ def test_price_side_store_error_keeps_cached_side(tmp_path, monkeypatch):
 
 def test_status_broadcast_debounces_and_uses_row_status(tmp_path, monkeypatch):
     async def main():
-        import auto_trader.core.alert_engine as alert_engine_mod
+        import chartkar.core.alert_engine as alert_engine_mod
 
         bars = [hourly([10], 9)]
         eng, store, sent = make_ind_engine(tmp_path, bars)
@@ -700,7 +700,7 @@ def test_status_broadcast_debounces_and_uses_row_status(tmp_path, monkeypatch):
 
 def test_status_broadcast_skips_a_row_that_fails(tmp_path, monkeypatch, caplog):
     async def main():
-        import auto_trader.core.alert_engine as alert_engine_mod
+        import chartkar.core.alert_engine as alert_engine_mod
 
         bars = [hourly([10], 9)]
         eng, store, sent = make_ind_engine(tmp_path, bars)
@@ -743,9 +743,9 @@ def test_paused_indicator_alert_reports_no_status(tmp_path):
     asyncio.run(main())
 
 
-import auto_trader.core.alert_engine as alert_engine_mod
-import auto_trader.core.alert_indicators as alert_indicators_mod
-from auto_trader.indicators.trendlines import TL_DEFAULT_PARAMS
+import chartkar.core.alert_engine as alert_engine_mod
+import chartkar.core.alert_indicators as alert_indicators_mod
+from chartkar.indicators.trendlines import TL_DEFAULT_PARAMS
 
 
 def line_row(id="al-l", **params):
@@ -1029,7 +1029,7 @@ def test_readded_trendlines_need_on_a_warm_series_does_not_evaluate_the_previous
         assert fired() == ["al-t1"]
         # Its values are ready for the next close.
         skey = ("capital", "US100", "HOUR", "mid")
-        from auto_trader.core.alert_kinds import kind_of
+        from chartkar.core.alert_kinds import kind_of
         assert eng._hub.ready(skey, kind_of(t3).indicator_key(t3["params"]))
     asyncio.run(main())
 

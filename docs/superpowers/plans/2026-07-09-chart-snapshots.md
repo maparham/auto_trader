@@ -36,7 +36,7 @@
   - `loadSnapshotIndex(): string[]`, `loadSnapshot(id: string): ChartSnapshot | null`, `saveSnapshot(s: ChartSnapshot): void`, `deleteSnapshot(id: string): void`
   - `loadSnapshotMeta(scope: string): SnapshotMeta | null`, `saveSnapshotMeta(scope: string, m: SnapshotMeta): void`, `deleteSnapshotMeta(scope: string): void`
 
-Key layout (matches template precedent): snapshots are broker-scoped like symbol templates — `auto-trader.b.<broker>.snapshot.<id>` and index `auto-trader.b.<broker>.snapshots` — because a snapshot's epic belongs to a broker. `snapshotMeta` is cell-scoped via `ns(scope, "snapshotMeta")`, so `purgeScope` cleans it up for free when a tab closes.
+Key layout (matches template precedent): snapshots are broker-scoped like symbol templates — `chartkar.b.<broker>.snapshot.<id>` and index `chartkar.b.<broker>.snapshots` — because a snapshot's epic belongs to a broker. `snapshotMeta` is cell-scoped via `ns(scope, "snapshotMeta")`, so `purgeScope` cleans it up for free when a tab closes.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -1120,7 +1120,7 @@ test("snapshot: save, restore into new tab with state + marker + range", async (
   // 6. Marker meta exists in the new tab's scope and pendingRange gets consumed.
   await page.waitForFunction(() => {
     const metaKey = Object.keys(localStorage).find((k) =>
-      /^auto-trader\.tab\.[^.]+\.snapshotMeta$/.test(k),
+      /^chartkar\.tab\.[^.]+\.snapshotMeta$/.test(k),
     );
     if (!metaKey) return false;
     const meta = JSON.parse(localStorage.getItem(metaKey)!);

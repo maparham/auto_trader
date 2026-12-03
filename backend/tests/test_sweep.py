@@ -7,9 +7,9 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.core import atr_series
-from auto_trader.indicators.sweep import (
+from chartkar.core.models import Candle
+from chartkar.indicators.core import atr_series
+from chartkar.indicators.sweep import (
     SWEEP_OUTPUTS,
     SweepConfig,
     parse_sweep_config,
@@ -385,8 +385,8 @@ def test_warmup_reversals_only():
 
 
 def test_registry_and_alert_spec():
-    from auto_trader.indicators.alert_specs import ALERT_SPECS, EVENT, LEVEL, PRICE
-    from auto_trader.indicators.registry import SERIES_INDICATORS
+    from chartkar.indicators.alert_specs import ALERT_SPECS, EVENT, LEVEL, PRICE
+    from chartkar.indicators.registry import SERIES_INDICATORS
 
     spec = SERIES_INDICATORS["SWEEP"]
     cfg = spec.parse_config([], {"tz": "UTC"})

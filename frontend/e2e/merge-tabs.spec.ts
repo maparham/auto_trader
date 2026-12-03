@@ -28,7 +28,7 @@ async function seedTwoTabs(page: Page): Promise<string> {
     const ws = { tabs: [tab("t1", "US100"), tab("t2", "OIL_CRUDE")], activeTabId: "t1" };
     localStorage.setItem(`${root}.scratch`, JSON.stringify(ws));
     localStorage.setItem(
-      "auto-trader.tab.t2.drawings.OIL_CRUDE",
+      "chartkar.tab.t2.drawings.OIL_CRUDE",
       JSON.stringify([{ name: "horizontalStraightLine", points: [{ value: 70 }] }]),
     );
     sessionStorage.setItem("__seeded", "1");
@@ -169,8 +169,8 @@ test("context-menu merge collapses t2 into t1 with content, focus and crosshair 
           layout: t?.layout,
           sync: [t?.syncInterval, t?.syncCrosshair, t?.syncTime],
           active: t?.activeCellId,
-          moved: localStorage.getItem("auto-trader.tab.t1.cell.t2-c0.drawings.OIL_CRUDE") != null,
-          purged: localStorage.getItem("auto-trader.tab.t2.drawings.OIL_CRUDE") == null,
+          moved: localStorage.getItem("chartkar.tab.t1.cell.t2-c0.drawings.OIL_CRUDE") != null,
+          purged: localStorage.getItem("chartkar.tab.t2.drawings.OIL_CRUDE") == null,
         };
       }, scratch),
     )
@@ -226,8 +226,8 @@ test("Undo restores the pre-merge tabs with content back under the old scope", a
         const ws = JSON.parse(localStorage.getItem(scratch) || "null");
         return {
           tabCount: ws?.tabs?.length,
-          restored: localStorage.getItem("auto-trader.tab.t2.drawings.OIL_CRUDE") != null,
-          purged: localStorage.getItem("auto-trader.tab.t1.cell.t2-c0.drawings.OIL_CRUDE") == null,
+          restored: localStorage.getItem("chartkar.tab.t2.drawings.OIL_CRUDE") != null,
+          purged: localStorage.getItem("chartkar.tab.t1.cell.t2-c0.drawings.OIL_CRUDE") == null,
         };
       }, scratch),
     )

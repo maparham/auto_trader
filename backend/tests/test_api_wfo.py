@@ -4,11 +4,11 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-import auto_trader.api.routers.backtest as bt
-import auto_trader.strategy.loader as loader
-from auto_trader.api.app import app
-from auto_trader.api.wfo_jobs import WfoJobManager
-from auto_trader.core.wfo_store import WfoStore
+import chartkar.api.routers.backtest as bt
+import chartkar.strategy.loader as loader
+from chartkar.api.app import app
+from chartkar.api.wfo_jobs import WfoJobManager
+from chartkar.core.wfo_store import WfoStore
 
 from tests.wfo_fixtures import _SyncPool, make_req_dict, write_strategy
 

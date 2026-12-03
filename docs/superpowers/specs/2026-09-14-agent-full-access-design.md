@@ -28,7 +28,7 @@ gate, exposing dealing over the new direct tools, demo mode.
 - Server-side compute already exists behind REST: `/api/backtest`, sweep jobs,
   walk-forward jobs (`api/wfo_plan.py`, `wfo_jobs.py`, routers/backtest.py),
   pattern search/scan (`routers/patterns.py`, `core/pattern_*.py`), the
-  indicator layer (`backend/auto_trader/indicators/`, `registry.py`
+  indicator layer (`backend/chartkar/indicators/`, `registry.py`
   `SERIES_INDICATORS`), and the expression engine (`/api/expr/*`). None of it
   is discoverable or callable through MCP today.
 - Chart image export already exists in the frontend:

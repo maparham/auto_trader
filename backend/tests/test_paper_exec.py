@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import asyncio
 
-from auto_trader.brokers.paper_exec import PaperExecutionBroker
-from auto_trader.core.models import (
+from chartkar.brokers.paper_exec import PaperExecutionBroker
+from chartkar.core.models import (
     Order,
     OrderStatus,
     OrderType,

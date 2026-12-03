@@ -1,6 +1,6 @@
 import asyncio
 
-from auto_trader.core.tick_store import TickStore
+from chartkar.core.tick_store import TickStore
 
 
 def test_record_and_latest_are_broker_isolated(tmp_path):

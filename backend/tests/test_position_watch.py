@@ -6,9 +6,9 @@ import asyncio
 from dataclasses import replace
 from datetime import datetime, timezone
 
-from auto_trader.core.alert_store import AlertStore
-from auto_trader.core.models import Candle, Position, Side
-from auto_trader.core.position_watch import PositionWatch
+from chartkar.core.alert_store import AlertStore
+from chartkar.core.models import Candle, Position, Side
+from chartkar.core.position_watch import PositionWatch
 
 ACCT = "capital-live:live"
 NOW = 1_000_000.0 * 900  # a 15m boundary, so every loaded bar is closed

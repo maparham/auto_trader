@@ -14,7 +14,7 @@ Not a broker: no execution, no live stream, no quotes.
 
 ## Scope
 
-- New `backend/auto_trader/brokers/yfinance.py` with
+- New `backend/chartkar/brokers/yfinance.py` with
   `YFinanceBroker(MarketDataBroker)`, `broker_id="yfinance"`,
   `supports_streaming=False`.
 - Registered data-only via `registry.add_data("yfinance", broker)` in

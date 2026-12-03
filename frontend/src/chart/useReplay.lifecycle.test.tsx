@@ -58,7 +58,7 @@ const { useReplay } = await import("./useReplay");
 
 const SCOPE = "tab1.cellLifecycle";
 const EPIC = "US100";
-const REPLAY_KEY = "auto-trader.replaySessions";
+const REPLAY_KEY = "chartkar.replaySessions";
 const CURSOR = BASE + 6 * MIN;
 
 const LEDGER: ReplayLedgerState = {

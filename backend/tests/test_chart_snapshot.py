@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from auto_trader.core import chart_snapshot as cs
+from chartkar.core import chart_snapshot as cs
 
 pytestmark = pytest.mark.anyio
 
@@ -30,7 +30,7 @@ async def test_no_heartbeat_returns_none(monkeypatch):
 
 
 async def test_malformed_heartbeat_returns_none(monkeypatch):
-    rows = {("u1", "auto-trader.b.capital.view.US100"): '{"nope": 1}'}
+    rows = {("u1", "chartkar.b.capital.view.US100"): '{"nope": 1}'}
     monkeypatch.setattr(cs, "_state_store", lambda: FakeStore(rows))
     assert await cs.render_live_chart("u1", PAYLOAD) is None
 
@@ -41,7 +41,7 @@ async def test_disabled_by_env(monkeypatch):
 
 
 async def test_happy_path_drives_browser(monkeypatch):
-    rows = {("u1", "auto-trader.b.capital.view.US100"): json.dumps(HEARTBEAT)}
+    rows = {("u1", "chartkar.b.capital.view.US100"): json.dumps(HEARTBEAT)}
     monkeypatch.setattr(cs, "_state_store", lambda: FakeStore(rows))
     seen = {}
 
@@ -59,7 +59,7 @@ async def test_happy_path_drives_browser(monkeypatch):
 
 
 async def test_drive_failure_returns_none(monkeypatch):
-    rows = {("u1", "auto-trader.b.capital.view.US100"): json.dumps(HEARTBEAT)}
+    rows = {("u1", "chartkar.b.capital.view.US100"): json.dumps(HEARTBEAT)}
     monkeypatch.setattr(cs, "_state_store", lambda: FakeStore(rows))
 
     async def boom(url, width, height, timeout_s):
@@ -115,7 +115,7 @@ async def test_value_target_alert_skips_the_level_param(monkeypatch):
     # An RSI-70 alert's "level" is 70, not a price: the live snapshot must
     # not draw it as a horizontal price line (SnapshotApp.tsx's armReady
     # draws whatever `level` it's given, with no target-awareness).
-    rows = {("u1", "auto-trader.b.capital.view.US100"): json.dumps(HEARTBEAT)}
+    rows = {("u1", "chartkar.b.capital.view.US100"): json.dumps(HEARTBEAT)}
     monkeypatch.setattr(cs, "_state_store", lambda: FakeStore(rows))
     seen = {}
 

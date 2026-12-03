@@ -224,7 +224,7 @@ tradesSignal.subscribe((trades) => {
 // chart" is on. The selection is module state so it outlives the pane (dock
 // tab switches) and is shared by the desktop dock and the phone view.
 
-const SHOW_ALL_KEY = "auto-trader.history.showAllOnChart";
+const SHOW_ALL_KEY = "chartkar.history.showAllOnChart";
 
 function loadShowAll(): boolean {
   try {

@@ -26,7 +26,7 @@ New instance type `SWEEP`, referenced as `SWEEP.<output>` (later instances
 `SWEEP2.<output>`, ids minted by `mintInstanceId`), built like SPIKE: a
 causal per-bar state machine in TS (`frontend/src/lib/indicators/sweep.ts`,
 outputs and config parsing in `sweepOutputs.ts`) mirrored
-operation-for-operation in Python (`backend/auto_trader/indicators/sweep.py`)
+operation-for-operation in Python (`backend/chartkar/indicators/sweep.py`)
 under the parity contract in `indicators/core.py`.
 
 ## Parameters (defaults)

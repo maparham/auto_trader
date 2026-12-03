@@ -37,7 +37,7 @@
 | `frontend/src/lib/indicatorMeta.ts` | TRENDLINES settings rows, presets, description. |
 | `frontend/src/lib/exprInstances.ts`, `frontend/src/lib/exprChartToken.ts` | Output list per instance from cfg. |
 | `frontend/src/lib/mtfCoordinator.ts` | `buildTrendlinesMtf` stashes per-HTF-bar points. |
-| `backend/auto_trader/indicators/trendlines.py` | Python twin of the detector and outputs. |
+| `backend/chartkar/indicators/trendlines.py` | Python twin of the detector and outputs. |
 | `frontend/src/lib/indicatorParityGolden.test.ts` + `backend/tests/fixtures/indicator_golden.json` + `backend/tests/test_indicator_parity.py` | Parity golden generator, fixture, verifier. |
 | `frontend/src/lib/indicators/trendlinesEurusd.fixture.json` + `trendlinesEurusd.test.ts` | Acceptance: the 2021 high to Nov-2025 low weekly line. |
 
@@ -1348,12 +1348,12 @@ git commit -m "feat(trendlines): settings, presets and rule operands for the sid
 ### Task 6: Python twin (`trendlines.py`) and its unit tests
 
 **Files:**
-- Rewrite: `backend/auto_trader/indicators/trendlines.py`
+- Rewrite: `backend/chartkar/indicators/trendlines.py`
 - Rewrite: `backend/tests/test_trendlines_indicator.py`
-- Verify unchanged: `backend/auto_trader/indicators/registry.py:89-95`
+- Verify unchanged: `backend/chartkar/indicators/registry.py:89-95`
 
 **Interfaces:**
-- Produces (module `auto_trader.indicators.trendlines`):
+- Produces (module `chartkar.indicators.trendlines`):
   ```python
   TL_ATR_LEN = 14; MAX_PAIR_PIVOTS = 40; MAX_LIVE_MULT = 4; TL_NEAREST = "tl_nearest"
   PivotKind = Literal["high", "low"]
@@ -1383,9 +1383,9 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.registry import SERIES_INDICATORS
-from auto_trader.indicators.trendlines import (
+from chartkar.core.models import Candle
+from chartkar.indicators.registry import SERIES_INDICATORS
+from chartkar.indicators.trendlines import (
     MAX_LIVE_MULT,
     MAX_PAIR_PIVOTS,
     TL_ATR_LEN,
@@ -1670,7 +1670,7 @@ Expected: FAIL at import (`TL_NEAREST`, `side_sign` missing).
 
 - [ ] **Step 3: Rewrite the module**
 
-Overwrite `backend/auto_trader/indicators/trendlines.py` with:
+Overwrite `backend/chartkar/indicators/trendlines.py` with:
 
 ```python
 """TRENDLINES (sideless): major sloping lines through confirmed fractal pivots
@@ -1697,8 +1697,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.core import atr_series
+from chartkar.core.models import Candle
+from chartkar.indicators.core import atr_series
 
 TL_ATR_LEN = 14
 # ONE POOL holds highs and lows, so this reaches about half as far back in time
@@ -2110,7 +2110,7 @@ def trendlines_series(
     return [p.get(output) for p in points]
 ```
 
-Check `registry.py:89-95` needs no change (`outputs=_tl.trendlines_outputs` already takes `cfg`). Run `grep -rn "TRENDLINES_OUTPUTS\|tl_support\|broken_idx\|mixed_touches\|viol_mult\|min_back_bars" backend/auto_trader` and fix any hit outside `trendlines.py` (expected: none).
+Check `registry.py:89-95` needs no change (`outputs=_tl.trendlines_outputs` already takes `cfg`). Run `grep -rn "TRENDLINES_OUTPUTS\|tl_support\|broken_idx\|mixed_touches\|viol_mult\|min_back_bars" backend/chartkar` and fix any hit outside `trendlines.py` (expected: none).
 
 - [ ] **Step 4: Run the tests**
 
@@ -2120,7 +2120,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/indicators/trendlines.py backend/tests/test_trendlines_indicator.py
+git add backend/chartkar/indicators/trendlines.py backend/tests/test_trendlines_indicator.py
 git commit -m "feat(trendlines): Python twin of the sideless detector"
 ```
 
@@ -2220,7 +2220,7 @@ _TL_VARIANTS = {
 
 
 def test_trendlines(golden):
-    from auto_trader.indicators.trendlines import TrendlinesConfig, trendlines_series
+    from chartkar.indicators.trendlines import TrendlinesConfig, trendlines_series
 
     candles, _, series = golden
     cfg = TrendlinesConfig(**_TL_BASE)
@@ -2232,7 +2232,7 @@ def test_trendlines(golden):
 
 @pytest.mark.parametrize("name", sorted(_TL_VARIANTS))
 def test_trendlines_variant(golden, name):
-    from auto_trader.indicators.trendlines import TrendlinesConfig, trendlines_series
+    from chartkar.indicators.trendlines import TrendlinesConfig, trendlines_series
 
     candles, _, series = golden
     cfg = TrendlinesConfig(**{**_TL_BASE, **_TL_VARIANTS[name]})
@@ -2271,8 +2271,8 @@ git commit -m "test(trendlines): regenerate parity golden for the sideless detec
 
 The backend must be running locally (`http://localhost:8000`, dev mode, no auth). Confirm the parameter names first:
 ```bash
-grep -n "def broker_query" -A 6 backend/auto_trader/api/deps.py
-grep -n "WEEK" backend/auto_trader/core/models.py | head -3
+grep -n "def broker_query" -A 6 backend/chartkar/api/deps.py
+grep -n "WEEK" backend/chartkar/core/models.py | head -3
 ```
 Then (substituting the broker query name and the weekly `Resolution` value those prints show; expected `broker` and `WEEK`):
 ```bash
@@ -2359,12 +2359,12 @@ git commit -m "test(trendlines): EURUSD weekly acceptance, sideless DXY and TSLA
 ### Task 9: Sweep, typecheck, live check
 
 **Files:**
-- Verify: whole `frontend/src` and `backend/auto_trader` for leftovers.
+- Verify: whole `frontend/src` and `backend/chartkar` for leftovers.
 
 - [ ] **Step 1: Grep for leftovers**
 
 ```bash
-grep -rn "TRENDLINES_OUTPUTS\|tl_support\|tl_resistance\|tl_broken\|TrendSide\|brokenIdx\|broken_idx\|mixedTouches\|mixed_touches\|violMult\|viol_mult\|minBackBars\|min_back_bars\|breakHoldBars\|break_hold_bars\|firstTouchIdx\|first_touch_idx\|hideBroken\|dimBroken\|TL_SUPPORT_COLOR\|TL_RESISTANCE_COLOR" frontend/src backend/auto_trader backend/tests --include='*.ts' --include='*.tsx' --include='*.py' | grep -v "srLevels\|sr_levels\|SR_ZONE\|srZone"
+grep -rn "TRENDLINES_OUTPUTS\|tl_support\|tl_resistance\|tl_broken\|TrendSide\|brokenIdx\|broken_idx\|mixedTouches\|mixed_touches\|violMult\|viol_mult\|minBackBars\|min_back_bars\|breakHoldBars\|break_hold_bars\|firstTouchIdx\|first_touch_idx\|hideBroken\|dimBroken\|TL_SUPPORT_COLOR\|TL_RESISTANCE_COLOR" frontend/src backend/chartkar backend/tests --include='*.ts' --include='*.tsx' --include='*.py' | grep -v "srLevels\|sr_levels\|SR_ZONE\|srZone"
 ```
 Expected: nothing. (`dimBroken` legitimately remains in SR_LEVELS code.) Fix any hit.
 

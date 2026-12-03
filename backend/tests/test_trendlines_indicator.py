@@ -8,10 +8,10 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.core import atr_series
-from auto_trader.indicators.registry import SERIES_INDICATORS, resolve_instances
-from auto_trader.indicators.trendlines import (
+from chartkar.core.models import Candle
+from chartkar.indicators.core import atr_series
+from chartkar.indicators.registry import SERIES_INDICATORS, resolve_instances
+from chartkar.indicators.trendlines import (
     shorten_if_broken,
     MAX_LIVE,
     MAX_MAX_LINES,

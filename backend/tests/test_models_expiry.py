@@ -5,8 +5,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from auto_trader.api.schemas import LevelsRequest, OrderRequest, WorkingOrderDTO
-from auto_trader.core.models import Order, Side, WorkingOrder
+from chartkar.api.schemas import LevelsRequest, OrderRequest, WorkingOrderDTO
+from chartkar.core.models import Order, Side, WorkingOrder
 
 
 def test_order_expires_at_defaults_none() -> None:

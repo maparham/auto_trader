@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.candle_patterns import (
+from chartkar.core.models import Candle
+from chartkar.indicators.candle_patterns import (
     CANDLE_PATTERN_DEFS,
     PATTERN_FNS,
     detect_all_patterns,

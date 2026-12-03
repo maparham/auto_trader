@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 from statistics import mean, pstdev
 from types import SimpleNamespace
 
-from auto_trader.engine.metrics import compute_metrics, risk_metrics
+from chartkar.engine.metrics import compute_metrics, risk_metrics
 
 UTC = timezone.utc
 T0 = datetime(2026, 1, 1, tzinfo=UTC)

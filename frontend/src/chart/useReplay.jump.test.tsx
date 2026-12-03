@@ -287,7 +287,7 @@ describe("a random jump that reads degraded", () => {
 // because that file's harness is resume-only by design, and resuming is the one
 // path that must NOT arm (it restores the toggle the user left).
 describe("the strategy reveal at session start", () => {
-  const BACKTEST_KEY = "auto-trader.tab1.cellJump.backtest.US100";
+  const BACKTEST_KEY = "chartkar.tab1.cellJump.backtest.US100";
 
   it("arms itself when the cell has a saved backtest", async () => {
     localStorage.setItem(

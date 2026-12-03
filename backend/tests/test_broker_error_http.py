@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import httpx
 
-from auto_trader.api.deps import broker_error_http
+from chartkar.api.deps import broker_error_http
 
 
 def _status_error(code: int) -> httpx.HTTPStatusError:

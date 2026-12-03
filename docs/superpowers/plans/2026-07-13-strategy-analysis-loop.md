@@ -20,7 +20,7 @@
 - Flat-trend cutoff: |EMA(50) slope| < **0.02 %/bar** (constant, not user-tunable in v1).
 - Frontend: light theme first, no shadows, content-sized, shared `Tooltip`/`InfoTip` components (never native `title=`), plain copy with standard trading terms.
 - Commit directly to `main` (1-person team convention).
-- Backend tests: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest <path> -v`. Frontend tests: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run <path>`.
+- Backend tests: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest <path> -v`. Frontend tests: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run <path>`.
 
 ---
 
@@ -29,8 +29,8 @@
 Track each open position's adverse/favorable price extremes and stamp MAE/MFE (raw + R-multiples) onto every `Trade`.
 
 **Files:**
-- Modify: `backend/auto_trader/core/models.py` (Trade dataclass, ~line 159)
-- Modify: `backend/auto_trader/engine/backtest.py` (Position ~line 36, run loop ~line 190, `_open` ~line 343, `_reduce` ~line 380)
+- Modify: `backend/chartkar/core/models.py` (Trade dataclass, ~line 159)
+- Modify: `backend/chartkar/engine/backtest.py` (Position ~line 36, run loop ~line 190, `_open` ~line 343, `_reduce` ~line 380)
 - Test: `backend/tests/test_excursion.py` (new)
 
 **Interfaces:**
@@ -46,8 +46,8 @@ and best favorable price while open, raw and as R-multiples of the initial stop.
 
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle, Side, Signal
-from auto_trader.engine.backtest import BacktestEngine
+from chartkar.core.models import Candle, Side, Signal
+from chartkar.engine.backtest import BacktestEngine
 
 
 def _mk_candles(bars):
@@ -130,12 +130,12 @@ def test_no_stop_means_no_r_multiples():
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_excursion.py -v`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_excursion.py -v`
 Expected: FAIL — `Trade` has no attribute `mae` (or `TypeError` on unexpected field).
 
 - [ ] **Step 3: Implement**
 
-In `backend/auto_trader/core/models.py`, extend the `Trade` dataclass (after `target: float | None = None`):
+In `backend/chartkar/core/models.py`, extend the `Trade` dataclass (after `target: float | None = None`):
 
 ```python
     # Excursion while the trade was open: worst adverse / best favorable price
@@ -150,7 +150,7 @@ In `backend/auto_trader/core/models.py`, extend the `Trade` dataclass (after `ta
     context: dict | None = None
 ```
 
-In `backend/auto_trader/engine/backtest.py`:
+In `backend/chartkar/engine/backtest.py`:
 
 1. Add watermark fields to `Position` (after `bracket_from_signal`):
 
@@ -212,13 +212,13 @@ and add to the `Trade(...)` constructor call: `mae=mae, mfe=mfe, mae_r=mae_r, mf
 
 - [ ] **Step 4: Run tests to verify they pass, and that nothing regressed**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_excursion.py tests/test_backtest.py -v`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_excursion.py tests/test_backtest.py -v`
 Expected: all PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/models.py backend/auto_trader/engine/backtest.py backend/tests/test_excursion.py
+git add backend/chartkar/core/models.py backend/chartkar/engine/backtest.py backend/tests/test_excursion.py
 git commit -m "feat(backtest): track MAE/MFE per trade, raw + R-multiples"
 ```
 
@@ -229,7 +229,7 @@ git commit -m "feat(backtest): track MAE/MFE per trade, raw + R-multiples"
 Pure module computing trend / vol regime / session / swing distance / candle pattern at each trade's **signal bar** (the bar before the entry fill), mutating `trade.context`.
 
 **Files:**
-- Create: `backend/auto_trader/engine/context_features.py`
+- Create: `backend/chartkar/engine/context_features.py`
 - Test: `backend/tests/test_context_features.py` (new)
 
 **Interfaces:**
@@ -249,8 +249,8 @@ UTC hour, swing distance in ATRs, candlestick pattern classification."""
 
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle, Side, Trade
-from auto_trader.engine.context_features import classify_candle, enrich_trades, session_tag
+from chartkar.core.models import Candle, Side, Trade
+from chartkar.engine.context_features import classify_candle, enrich_trades, session_tag
 
 
 def _c(o, h, lo, c, t=None):
@@ -396,12 +396,12 @@ def test_enrich_unknown_entry_time_leaves_context_none():
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_context_features.py -v`
-Expected: FAIL — `ModuleNotFoundError: auto_trader.engine.context_features`.
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_context_features.py -v`
+Expected: FAIL — `ModuleNotFoundError: chartkar.engine.context_features`.
 
 - [ ] **Step 3: Implement the module**
 
-Create `backend/auto_trader/engine/context_features.py`:
+Create `backend/chartkar/engine/context_features.py`:
 
 ```python
 """Entry-context features for backtest trades, computed at each trade's SIGNAL
@@ -420,7 +420,7 @@ from __future__ import annotations
 
 from bisect import bisect_left
 
-from auto_trader.core.models import Candle, Trade
+from chartkar.core.models import Candle, Trade
 
 EMA_LEN = 50
 ATR_LEN = 14
@@ -557,13 +557,13 @@ def enrich_trades(trades: list[Trade], candles: list[Candle]) -> None:
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_context_features.py -v`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_context_features.py -v`
 Expected: all PASS. If a pattern-fixture assertion fails, fix the FIXTURE only if the classifier is right per the spec's definitions; otherwise fix the classifier.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/engine/context_features.py backend/tests/test_context_features.py
+git add backend/chartkar/engine/context_features.py backend/tests/test_context_features.py
 git commit -m "feat(backtest): entry-context features at the signal bar"
 ```
 
@@ -574,7 +574,7 @@ git commit -m "feat(backtest): entry-context features at the signal bar"
 Pure functions turning a list of **trade dicts** (TradeDTO-shaped, so the same code serves the live response and the run store) into the analysis payload.
 
 **Files:**
-- Create: `backend/auto_trader/engine/analysis.py`
+- Create: `backend/chartkar/engine/analysis.py`
 - Test: `backend/tests/test_analysis.py` (new)
 
 **Interfaces:**
@@ -615,7 +615,7 @@ Create `backend/tests/test_analysis.py`:
 """Aggregate analytics over TradeDTO-shaped dicts: SL/TP efficiency, exit-reason
 breakdown, R-multiple histogram, context group-bys with low-sample flags."""
 
-from auto_trader.engine.analysis import compute_analysis
+from chartkar.engine.analysis import compute_analysis
 
 
 def _t(pnl, *, entry=100.0, exit_=None, stop=95.0, target=None, leg="long",
@@ -711,12 +711,12 @@ def test_context_groupby_with_unknown():
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_analysis.py -v`
-Expected: FAIL — `ModuleNotFoundError: auto_trader.engine.analysis`.
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_analysis.py -v`
+Expected: FAIL — `ModuleNotFoundError: chartkar.engine.analysis`.
 
 - [ ] **Step 3: Implement the module**
 
-Create `backend/auto_trader/engine/analysis.py`:
+Create `backend/chartkar/engine/analysis.py`:
 
 ```python
 """Aggregate per-run analytics over TradeDTO-shaped trade dicts.
@@ -841,13 +841,13 @@ def compute_analysis(trades: list[dict]) -> dict:
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_analysis.py -v`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_analysis.py -v`
 Expected: all PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/engine/analysis.py backend/tests/test_analysis.py
+git add backend/chartkar/engine/analysis.py backend/tests/test_analysis.py
 git commit -m "feat(backtest): aggregate SL/TP + context analytics module"
 ```
 
@@ -858,8 +858,8 @@ git commit -m "feat(backtest): aggregate SL/TP + context analytics module"
 SQLite-backed store of recent backtest runs, mirroring `state_store.py`'s pattern (stdlib sqlite3, fresh connection per op, schema-on-connect, `asyncio.to_thread`, module singleton from settings).
 
 **Files:**
-- Create: `backend/auto_trader/core/run_store.py`
-- Modify: `backend/auto_trader/config.py` (add `runs_db_path` to `Settings`, next to `state_db_path` ~line 60)
+- Create: `backend/chartkar/core/run_store.py`
+- Modify: `backend/chartkar/config.py` (add `runs_db_path` to `Settings`, next to `state_db_path` ~line 60)
 - Test: `backend/tests/test_run_store.py` (new)
 
 **Interfaces:**
@@ -873,7 +873,7 @@ SQLite-backed store of recent backtest runs, mirroring `state_store.py`'s patter
 
 - [ ] **Step 1: Add the setting**
 
-In `backend/auto_trader/config.py`, inside `Settings`, after `state_db_path`:
+In `backend/chartkar/config.py`, inside `Settings`, after `state_db_path`:
 
 ```python
     # Where backtest runs (config + trades + metrics) are persisted for the
@@ -891,7 +891,7 @@ Create `backend/tests/test_run_store.py`:
 
 import pytest
 
-from auto_trader.core.run_store import RunStore
+from chartkar.core.run_store import RunStore
 
 
 def _rec(i, epic="EURUSD"):
@@ -951,12 +951,12 @@ Note: if `pytest.mark.asyncio` isn't configured in this repo (check `backend/pyp
 
 - [ ] **Step 3: Run test to verify it fails**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_run_store.py -v`
-Expected: FAIL — `ModuleNotFoundError: auto_trader.core.run_store`.
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_run_store.py -v`
+Expected: FAIL — `ModuleNotFoundError: chartkar.core.run_store`.
 
 - [ ] **Step 4: Implement the store**
 
-Create `backend/auto_trader/core/run_store.py`:
+Create `backend/chartkar/core/run_store.py`:
 
 ```python
 """Backtest run persistence for the strategy-analysis loop: every normal run
@@ -1088,20 +1088,20 @@ class RunStore:
 
 
 # Module singleton, configured from settings (same pattern as STATE_STORE).
-from auto_trader.config import settings  # noqa: E402  (after class def, avoids cycle)
+from chartkar.config import settings  # noqa: E402  (after class def, avoids cycle)
 
 RUN_STORE = RunStore(settings.runs_db_path)
 ```
 
 - [ ] **Step 5: Run tests to verify they pass**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_run_store.py -v`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_run_store.py -v`
 Expected: all PASS.
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/core/run_store.py backend/auto_trader/config.py backend/tests/test_run_store.py
+git add backend/chartkar/core/run_store.py backend/chartkar/config.py backend/tests/test_run_store.py
 git commit -m "feat(backtest): sqlite run store, capped at 200 runs"
 ```
 
@@ -1112,8 +1112,8 @@ git commit -m "feat(backtest): sqlite run store, capped at 200 runs"
 Thread Tasks 1–4 through the backtest endpoint and add the runs read API.
 
 **Files:**
-- Modify: `backend/auto_trader/api/schemas.py` (TradeDTO ~line 80, BacktestResponse ~line 145)
-- Modify: `backend/auto_trader/api/routers/backtest.py` (handler `async def backtest(req) -> BacktestResponse` ~line 242, response construction ~lines 301–360)
+- Modify: `backend/chartkar/api/schemas.py` (TradeDTO ~line 80, BacktestResponse ~line 145)
+- Modify: `backend/chartkar/api/routers/backtest.py` (handler `async def backtest(req) -> BacktestResponse` ~line 242, response construction ~lines 301–360)
 - Test: `backend/tests/test_api_backtest_analysis.py` (new; model it on `backend/tests/test_api_backtest.py` — reuse that file's app/client fixtures and request-building helpers)
 
 **Interfaces:**
@@ -1137,7 +1137,7 @@ real backtest_runs.db.
 
 import pytest
 
-from auto_trader.core.run_store import RunStore
+from chartkar.core.run_store import RunStore
 
 # Reuse the fixtures/helpers from test_api_backtest.py for the client and a
 # minimal working backtest request (copy them here or import if importable).
@@ -1147,7 +1147,7 @@ from auto_trader.core.run_store import RunStore
 def tmp_run_store(tmp_path, monkeypatch):
     store = RunStore(str(tmp_path / "runs.db"))
     # Patch the singleton where the router looks it up:
-    import auto_trader.api.routers.backtest as bt_router
+    import chartkar.api.routers.backtest as bt_router
     monkeypatch.setattr(bt_router, "RUN_STORE", store)
     return store
 
@@ -1191,12 +1191,12 @@ def test_store_failure_does_not_fail_backtest(client, tmp_run_store, monkeypatch
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_api_backtest_analysis.py -v`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_api_backtest_analysis.py -v`
 Expected: FAIL — response has no `run_id` / 404 on `/api/backtest/runs`.
 
 - [ ] **Step 3: Implement schemas**
 
-In `backend/auto_trader/api/schemas.py`:
+In `backend/chartkar/api/schemas.py`:
 
 `TradeDTO` — after `target: float | None = None`:
 
@@ -1220,7 +1220,7 @@ In `backend/auto_trader/api/schemas.py`:
 
 - [ ] **Step 4: Implement router changes**
 
-In `backend/auto_trader/api/routers/backtest.py`:
+In `backend/chartkar/api/routers/backtest.py`:
 
 1. Imports at the top:
 
@@ -1229,9 +1229,9 @@ import logging
 import time
 import uuid
 
-from auto_trader.core.run_store import RUN_STORE
-from auto_trader.engine.analysis import compute_analysis
-from auto_trader.engine.context_features import enrich_trades
+from chartkar.core.run_store import RUN_STORE
+from chartkar.engine.analysis import compute_analysis
+from chartkar.engine.context_features import enrich_trades
 ```
 
 (add `logger = logging.getLogger(__name__)` if the module doesn't already have one — check first.)
@@ -1310,13 +1310,13 @@ Route-ordering note: FastAPI matches literal segments before path params, and th
 
 - [ ] **Step 5: Run tests to verify they pass, plus the full backend suite**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest tests/test_api_backtest_analysis.py -v && python -m pytest`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest tests/test_api_backtest_analysis.py -v && python -m pytest`
 Expected: new tests PASS; full suite green (existing API tests must not break — the new response fields have defaults, so old assertions hold).
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/auto_trader/api/schemas.py backend/auto_trader/api/routers/backtest.py backend/tests/test_api_backtest_analysis.py
+git add backend/chartkar/api/schemas.py backend/chartkar/api/routers/backtest.py backend/tests/test_api_backtest_analysis.py
 git commit -m "feat(backtest): analysis payload + run store persistence + runs read API"
 ```
 
@@ -1456,7 +1456,7 @@ describe("BacktestAnalysisPanel", () => {
 
 - [ ] **Step 3: Run test to verify it fails**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/BacktestAnalysisPanel.test.tsx`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/BacktestAnalysisPanel.test.tsx`
 Expected: FAIL — module `./BacktestAnalysisPanel` not found.
 
 - [ ] **Step 4: Implement the component**
@@ -1654,7 +1654,7 @@ In `frontend/src/App.css`, after the `.bt-results` block (~line 3742) — flat, 
 
 - [ ] **Step 7: Run frontend tests + typecheck**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run src/BacktestAnalysisPanel.test.tsx && npx tsc --noEmit`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run src/BacktestAnalysisPanel.test.tsx && npx tsc --noEmit`
 Expected: tests PASS, no type errors. (If the repo has its own typecheck/build script in package.json, use that instead of bare tsc.)
 
 - [ ] **Step 8: Verify in the running app**
@@ -1674,12 +1674,12 @@ git commit -m "feat(backtest): Analysis tab — SL/TP efficiency, exit reasons, 
 
 - [ ] **Step 1: Backend full suite**
 
-Run: `cd /Users/mahmoudparham/auto_trader/backend && python -m pytest`
+Run: `cd /Users/mahmoudparham/projects/chartkar/backend && python -m pytest`
 Expected: all PASS.
 
 - [ ] **Step 2: Frontend full suite**
 
-Run: `cd /Users/mahmoudparham/auto_trader/frontend && npx vitest run`
+Run: `cd /Users/mahmoudparham/projects/chartkar/frontend && npx vitest run`
 Expected: all PASS (pre-existing failures, if any, must be noted as pre-existing — verify against `git stash` if unsure).
 
 - [ ] **Step 3: End-to-end smoke of the runs API**

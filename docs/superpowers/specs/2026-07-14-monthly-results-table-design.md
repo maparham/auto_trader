@@ -16,7 +16,7 @@ The section renders only when trades span **two or more distinct calendar months
 
 ## Backend
 
-`compute_analysis` (`backend/auto_trader/engine/analysis.py`) gains a `month_stats` key via a new helper:
+`compute_analysis` (`backend/chartkar/engine/analysis.py`) gains a `month_stats` key via a new helper:
 
 ```python
 from datetime import datetime, timezone

@@ -1,8 +1,8 @@
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle
-from auto_trader.strategy.expr.closeness import Norm, row_closeness
-from auto_trader.strategy.expr.parser import parse
+from chartkar.core.models import Candle
+from chartkar.strategy.expr.closeness import Norm, row_closeness
+from chartkar.strategy.expr.parser import parse
 
 NORM = Norm(basis="volatility", width=2.0, window=3, atr_length=14)
 

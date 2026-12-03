@@ -54,8 +54,8 @@ dimension.
 
 ## 2. Backend
 
-In `backtest_sweep` (`backend/auto_trader/api/routers/backtest.py`), after each
-combo's engine run, a new helper in `backend/auto_trader/engine/metrics.py`:
+In `backtest_sweep` (`backend/chartkar/api/routers/backtest.py`), after each
+combo's engine run, a new helper in `backend/chartkar/engine/metrics.py`:
 
 - Buckets trades by **entry time** into the N windows (a trade spanning a
   boundary belongs to its entry window).

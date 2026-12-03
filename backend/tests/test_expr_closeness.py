@@ -1,9 +1,9 @@
 import math
 from datetime import datetime, timezone
 
-from auto_trader.core.models import Candle
-from auto_trader.strategy.expr import nodes as N
-from auto_trader.strategy.expr.closeness import (
+from chartkar.core.models import Candle
+from chartkar.strategy.expr import nodes as N
+from chartkar.strategy.expr.closeness import (
     Norm,
     aggregate_to_display,
     avg_abs_gap,
@@ -14,7 +14,7 @@ from auto_trader.strategy.expr.closeness import (
     scale_series,
     signed_gap,
 )
-from auto_trader.strategy.expr.parser import parse
+from chartkar.strategy.expr.parser import parse
 
 
 def test_signed_gap_orientation():
@@ -262,7 +262,7 @@ def _fake_rsi(events):
     """An RSI pane whose bearDiv series is the given 0/1 list."""
     import dataclasses
 
-    from auto_trader.indicators.registry import ResolvedInstance, resolve_instances
+    from chartkar.indicators.registry import ResolvedInstance, resolve_instances
 
     real = resolve_instances({"RSI": {"type": "RSI", "calcParams": [14], "extendData": {}}})["RSI"]
     spec = dataclasses.replace(real.spec, series=lambda cfg, out, candles, bh: list(events),

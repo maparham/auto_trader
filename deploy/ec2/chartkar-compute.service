@@ -1,0 +1,19 @@
+# deploy/ec2/chartkar-compute.service
+# Runs the compute-host container. Installed to /etc/systemd/system/ by
+# scripts/deploy-ec2.sh; image is built on the box from the rsynced source.
+[Unit]
+Description=chartkar compute host container
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Restart=always
+RestartSec=3
+ExecStartPre=-/usr/bin/docker rm -f chartkar-compute
+ExecStart=/usr/bin/docker run --rm --name chartkar-compute \
+  --env-file /etc/chartkar/compute.env \
+  -v /data:/data -p 8000:8000 chartkar-compute:latest
+ExecStop=/usr/bin/docker stop chartkar-compute
+
+[Install]
+WantedBy=multi-user.target

@@ -6,9 +6,9 @@ import random
 from dataclasses import replace
 from datetime import datetime, timezone
 
-from auto_trader.core.models import Candle
-from auto_trader.indicators.registry import SERIES_INDICATORS, resolve_instances
-from auto_trader.indicators.rsi import (
+from chartkar.core.models import Candle
+from chartkar.indicators.registry import SERIES_INDICATORS, resolve_instances
+from chartkar.indicators.rsi import (
     RSI_OUTPUTS,
     RsiConfig,
     divergence_pivots,

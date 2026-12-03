@@ -1,0 +1,10 @@
+# deploy/demo/chartkar-watchdog.timer
+[Unit]
+Description=chartkar API liveness watchdog timer (1 min cadence)
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+
+[Install]
+WantedBy=timers.target

@@ -10,9 +10,9 @@ import asyncio
 import sqlite3
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.candle_aggregate import DERIVED, bucket_end, bucket_open, fold
-from auto_trader.core.candle_cache import CandleCache
-from auto_trader.core.models import Candle
+from chartkar.core.candle_aggregate import DERIVED, bucket_end, bucket_open, fold
+from chartkar.core.candle_cache import CandleCache
+from chartkar.core.models import Candle
 
 DAY = 86400
 

@@ -5,11 +5,11 @@ existing intra-bar exit machinery closes on them."""
 import types
 from datetime import datetime, timedelta, timezone
 
-from auto_trader.core.models import Candle, Side, Signal
-from auto_trader.engine.backtest import BacktestEngine
-from auto_trader.engine.risk import RiskConfig, StopSpec, TargetSpec
-from auto_trader.strategy.base import Context, Strategy
-from auto_trader.strategy.coded import CodedStrategy
+from chartkar.core.models import Candle, Side, Signal
+from chartkar.engine.backtest import BacktestEngine
+from chartkar.engine.risk import RiskConfig, StopSpec, TargetSpec
+from chartkar.strategy.base import Context, Strategy
+from chartkar.strategy.coded import CodedStrategy
 
 
 def bars(prices: list[tuple[float, float, float, float]]) -> list[Candle]:

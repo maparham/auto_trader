@@ -1,7 +1,7 @@
 """The double top/bottom grammar: twin extremes around one valley/peak."""
 import numpy as np
 
-from auto_trader.core.pattern_presets import atr, find_double, series_pivots
+from chartkar.core.pattern_presets import atr, find_double, series_pivots
 
 P = {"peak_tol": 0.15, "min_height": 3.0, "break_tol": 0.5,
      "pre_trend": 0.5, "break_horizon": 1.0}

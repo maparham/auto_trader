@@ -27,7 +27,7 @@
 - Test: `frontend/src/lib/history.test.ts`
 
 **Interfaces:**
-- Consumes: `load`, `save`, `removeKeyEverywhere`, `PREFIX` from `frontend/src/lib/persist/core.ts` (`save<T>(key, value): boolean`, `removeKeyEverywhere(key): void`, `PREFIX === "auto-trader"`).
+- Consumes: `load`, `save`, `removeKeyEverywhere`, `PREFIX` from `frontend/src/lib/persist/core.ts` (`save<T>(key, value): boolean`, `removeKeyEverywhere(key): void`, `PREFIX === "chartkar"`).
 - Produces (used by Tasks 2, 4, 5):
   - `class HistoryManager { constructor(scope: string); setApplier(fn: ((suffixes: string[]) => void) | null): void; push(key: string, before: unknown, after: unknown, now?: number): void; undo(): boolean; redo(): boolean; clear(): void; get canUndo(): boolean; get canRedo(): boolean }`
   - `registerHistory(scope: string, mgr: HistoryManager): void`
@@ -56,8 +56,8 @@ const {
 } = await import("./history");
 
 const SCOPE = "tab.T.cell.c";
-const KEY = `auto-trader.${SCOPE}.drawings.US100`;
-const KEY2 = `auto-trader.${SCOPE}.indicators`;
+const KEY = `chartkar.${SCOPE}.drawings.US100`;
+const KEY2 = `chartkar.${SCOPE}.indicators`;
 
 let mgr: InstanceType<typeof HistoryManager>;
 beforeEach(() => {
@@ -157,7 +157,7 @@ describe("registry, capture, suppression", () => {
   });
 
   it("capture for an unregistered scope is a no-op", () => {
-    historyCapture("tab.other", "auto-trader.tab.other.indicators", ["x"], 1000);
+    historyCapture("tab.other", "chartkar.tab.other.indicators", ["x"], 1000);
     // nothing throws, nothing recorded anywhere
     expect(mgr.canUndo).toBe(false);
   });
@@ -169,7 +169,7 @@ describe("registry, capture, suppression", () => {
 
   it("clearHistoryForKey clears the owning scope's stacks (prefix match, no scope bleed)", () => {
     mgr.push(KEY, ["a"], ["b"], 1000);
-    clearHistoryForKey("auto-trader.tab.T.cell.OTHER.drawings.US100");
+    clearHistoryForKey("chartkar.tab.T.cell.OTHER.drawings.US100");
     expect(mgr.canUndo).toBe(true); // different scope untouched
     clearHistoryForKey(KEY);
     expect(mgr.canUndo).toBe(false);

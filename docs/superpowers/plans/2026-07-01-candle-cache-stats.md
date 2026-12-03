@@ -20,7 +20,7 @@
 ### Task 1: `CandleCache` hit/miss/last-fetch instrumentation
 
 **Files:**
-- Modify: `backend/auto_trader/core/candle_cache.py`
+- Modify: `backend/chartkar/core/candle_cache.py`
 - Test: `backend/tests/test_candle_cache.py`
 
 **Interfaces:**
@@ -118,7 +118,7 @@ Expected: FAIL with `AttributeError: 'CandleCache' object has no attribute 'stat
 
 - [ ] **Step 3: Implement the instrumentation**
 
-In `backend/auto_trader/core/candle_cache.py`, add `import os` to the imports at the top (alongside the existing `import asyncio` etc.).
+In `backend/chartkar/core/candle_cache.py`, add `import os` to the imports at the top (alongside the existing `import asyncio` etc.).
 
 In `CandleCache.__init__`, after `self._locks: dict[CandleKey, asyncio.Lock] = {}`, add:
 
@@ -214,7 +214,7 @@ Expected: PASS (all tests, including the pre-existing ones).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/auto_trader/core/candle_cache.py backend/tests/test_candle_cache.py
+git add backend/chartkar/core/candle_cache.py backend/tests/test_candle_cache.py
 git commit -m "feat(candle-cache): add hit/miss/last-fetch instrumentation + stats()/global_stats()"
 ```
 
@@ -223,7 +223,7 @@ git commit -m "feat(candle-cache): add hit/miss/last-fetch instrumentation + sta
 ### Task 2: Backend stats routes
 
 **Files:**
-- Modify: `backend/auto_trader/api/app.py`
+- Modify: `backend/chartkar/api/app.py`
 
 **Interfaces:**
 - Consumes: `CANDLE_CACHE.stats(key: CandleKey) -> dict` and `CANDLE_CACHE.global_stats() -> dict` from Task 1.
@@ -233,7 +233,7 @@ git commit -m "feat(candle-cache): add hit/miss/last-fetch instrumentation + sta
 
 - [ ] **Step 1: Add the DTOs**
 
-In `backend/auto_trader/api/app.py`, add after the existing `CandleDTO` class (around line 230, right before `class MarkerDTO`):
+In `backend/chartkar/api/app.py`, add after the existing `CandleDTO` class (around line 230, right before `class MarkerDTO`):
 
 ```python
 class CandleCacheStatsDTO(BaseModel):
@@ -293,7 +293,7 @@ async def candle_cache_global_stats() -> CandleCacheGlobalStatsDTO:
 
 - [ ] **Step 3: Manual smoke check**
 
-Run: `cd backend && uvicorn auto_trader.api.app:app --port 8000 &` then:
+Run: `cd backend && uvicorn chartkar.api.app:app --port 8000 &` then:
 ```bash
 curl "http://localhost:8000/api/candle-cache/stats?epic=EURUSD&resolution=MINUTE_5"
 curl "http://localhost:8000/api/candle-cache/stats/global"
@@ -303,7 +303,7 @@ Expected: both return `200` with JSON matching the DTO shapes (first call likely
 - [ ] **Step 4: Commit**
 
 ```bash
-git add backend/auto_trader/api/app.py
+git add backend/chartkar/api/app.py
 git commit -m "feat(api): add /api/candle-cache/stats and /stats/global routes"
 ```
 
@@ -817,7 +817,7 @@ Expected: no errors (this resolves the expected failure from Task 5 Step 3).
 
 - [ ] **Step 7: Manual verification**
 
-Run: `cd frontend && npm run dev` (and `cd backend && uvicorn auto_trader.api.app:app --reload --port 8000` in another terminal if not already running). Open the app in a browser, confirm:
+Run: `cd frontend && npm run dev` (and `cd backend && uvicorn chartkar.api.app:app --reload --port 8000` in another terminal if not already running). Open the app in a browser, confirm:
 - A small "Cache" badge with a dot appears in the legend row after the OHLC/change values.
 - Clicking it opens the popover showing "This chart" and "Cache overall" sections.
 - Switching symbol/timeframe updates the badge (or clears it briefly) without breaking the chart.

@@ -9,9 +9,9 @@ import time
 
 import pytest
 
-from auto_trader.brokers import mt5_stream
-from auto_trader.brokers.mt5_stream import _Bar, _bucket_ms, _pick_side
-from auto_trader.core.models import Candle
+from chartkar.brokers import mt5_stream
+from chartkar.brokers.mt5_stream import _Bar, _bucket_ms, _pick_side
+from chartkar.core.models import Candle
 from datetime import datetime, timezone
 
 
@@ -132,7 +132,7 @@ class _FailingEnsureBroker:
 
 
 def test_stream_connect_failure_raises_runtime_error() -> None:
-    from auto_trader.core.models import Resolution
+    from chartkar.core.models import Resolution
 
     async def run():
         gen = mt5_stream.stream_candles(
@@ -183,7 +183,7 @@ def _current_bucket_candle(step_s: int, o, h, lo, c, vol) -> Candle:
 
 
 async def _first_bar(broker, resolution) -> "mt5_stream.LiveBar":
-    from auto_trader.core.models import Resolution  # noqa: F401
+    from chartkar.core.models import Resolution  # noqa: F401
     gen = mt5_stream.stream_candles(broker, "EURUSD", resolution, "mid")
     try:
         async for bar in gen:
@@ -193,7 +193,7 @@ async def _first_bar(broker, resolution) -> "mt5_stream.LiveBar":
 
 
 def test_stream_seeds_forming_bar_so_open_is_rest_not_first_tick() -> None:
-    from auto_trader.core.models import Resolution
+    from chartkar.core.models import Resolution
     # Forming bar for the CURRENT bucket, from REST: open 1.0. A tick at mid 5.0 must
     # extend close/high but leave the REST open + volume intact — proving the seed
     # actually fired (the whole point of seeding vs cold-starting the open at 5.0).
@@ -208,7 +208,7 @@ def test_stream_seeds_forming_bar_so_open_is_rest_not_first_tick() -> None:
 
 
 def test_stream_cold_starts_when_no_forming_candle() -> None:
-    from auto_trader.core.models import Resolution
+    from chartkar.core.models import Resolution
     broker = _FakeStreamBroker(None, ticks=[(5.0, 5.0)])
     bar = asyncio.run(_first_bar(broker, Resolution.MINUTE))
     assert bar.candle.open == 5.0     # cold start: open pins to the first tick
@@ -228,7 +228,7 @@ def _current_week_open(weekday_open: int) -> datetime:
 
 
 def test_stream_weekly_anchors_to_broker_week_open_not_epoch_thursday() -> None:
-    from auto_trader.core.models import Resolution
+    from chartkar.core.models import Resolution
 
     # AvaTrade opens weekly bars on Sunday for some instruments; a plain epoch week
     # (604800s) opens on a Thursday. Seed the current SUNDAY-opening week and prove
@@ -250,7 +250,7 @@ def test_stream_weekly_anchors_to_broker_week_open_not_epoch_thursday() -> None:
 
 
 def test_stream_weekly_without_seed_fails_recoverably_not_misanchored() -> None:
-    from auto_trader.core.models import Resolution
+    from chartkar.core.models import Resolution
 
     # No forming weekly bar (RPC blip / mid-reconnect) means no correct week-open
     # anchor. Rather than fold onto the epoch-Thursday bucket and emit a weekly bar
@@ -262,7 +262,7 @@ def test_stream_weekly_without_seed_fails_recoverably_not_misanchored() -> None:
 
 
 def test_stream_daily_anchors_to_seed_day() -> None:
-    from auto_trader.core.models import Resolution
+    from chartkar.core.models import Resolution
 
     # DAY phases its bucket to the seed's open. For AvaTrade that's today's 00:00
     # UTC, but anchoring to the seed keeps it correct for a broker whose dailies
@@ -279,7 +279,7 @@ def test_stream_daily_anchors_to_seed_day() -> None:
 
 
 def test_stream_daily_without_seed_cold_starts_not_raises() -> None:
-    from auto_trader.core.models import Resolution
+    from chartkar.core.models import Resolution
 
     # Unlike WEEK, DAY tolerates a missing seed: the epoch day (anchor 0) opens at
     # 00:00 UTC, where AvaTrade dailies open, so a cold start lands on the right

@@ -9,8 +9,8 @@
 
 import { wipeWorkspaceKeys } from "./workspaceKeys";
 
-const KEY = "auto-trader.impersonateUserId";
-const EMAIL_KEY = "auto-trader.impersonateEmail";
+const KEY = "chartkar.impersonateUserId";
+const EMAIL_KEY = "chartkar.impersonateEmail";
 
 /** The Clerk id being impersonated, or null. */
 export function impersonatedUserId(): string | null {

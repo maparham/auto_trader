@@ -1,5 +1,5 @@
-from auto_trader.strategy.expr.parser import parse
-from auto_trader.strategy.expr.warmup import warmup_bars
+from chartkar.strategy.expr.parser import parse
+from chartkar.strategy.expr.warmup import warmup_bars
 
 
 def test_indicator_length():

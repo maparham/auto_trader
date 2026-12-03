@@ -10,7 +10,7 @@
 
 ## Global Constraints
 
-- Per-symbol template key: `auto-trader.b.<broker>.template.<epic>` (`SymbolTemplate`). Default template key: `auto-trader.defaultTemplate` (`DefaultTemplate`, indicators only — no drawings/anchors). Both persist via `save()` = localStorage + fire-and-forget backend mirror `PUT /api/state/<key>`. **No new backend endpoint.**
+- Per-symbol template key: `chartkar.b.<broker>.template.<epic>` (`SymbolTemplate`). Default template key: `chartkar.defaultTemplate` (`DefaultTemplate`, indicators only — no drawings/anchors). Both persist via `save()` = localStorage + fire-and-forget backend mirror `PUT /api/state/<key>`. **No new backend endpoint.**
 - Auto-save is a single **global** preference `autoSaveTemplates`, default `true` when absent, backend-mirrored (use `save()`, not `saveLocal()`).
 - Debounce auto-save ~800ms; skip the write when captured content equals the stored template (compare all of `indicators`/`indicatorConfigs`/`drawings`/`avwapAnchors`, excluding `savedAt`).
 - **Empty capture is saved as an empty template, never deleted** (makes "clear the chart to start fresh" open fresh cells blank).
