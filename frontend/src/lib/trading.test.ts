@@ -299,6 +299,22 @@ describe("applyEditedLevels expiry", () => {
     expect(calls[1].expires_at).toBeNull();
     expect(calls[1].clear_expiry).toBe(true);
   });
+
+  it("leaves the expiry alone when the caller omits it (chart pill Apply after a drag)", async () => {
+    const calls: any[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init: any) => {
+      calls.push(JSON.parse(init.body));
+      return { ok: true, json: async () => ({ status: "pending" }) } as Response;
+    }));
+
+    await applyEditedLevels(
+      { kind: "order", id: "WO-1" },
+      { price: 1.2, stop: null, takeProfit: null },
+      "capital:paper",
+    );
+    expect(calls[0]).not.toHaveProperty("expires_at");
+    expect(calls[0]).not.toHaveProperty("clear_expiry");
+  });
 });
 
 describe("a saved edit closes the order ticket", () => {

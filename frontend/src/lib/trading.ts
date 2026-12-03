@@ -890,6 +890,10 @@ export async function applyEditedLevels(
   merged: { price: number | null; stop: number | null; takeProfit: number | null; expiresAt?: number | null },
   account: TradeAccount = DEFAULT_ACCOUNT,
 ): Promise<OrderResult> {
+  // `expiresAt` undefined = caller doesn't own the expiry (chart pill Apply after
+  // a line drag): omit both fields so the backend keeps the order's current
+  // expiry. Only an explicit null clears it (ticket set to Good-Till-Cancelled).
+  const touchesExpiry = trade.kind === "order" && merged.expiresAt !== undefined;
   const exp = merged.expiresAt ?? null;
   return applyLevels(
     trade,
@@ -900,7 +904,7 @@ export async function applyEditedLevels(
       clear_stop: merged.stop == null,
       clear_take_profit: merged.takeProfit == null,
       // Expiry only applies to a resting order; a position ignores it.
-      ...(trade.kind === "order"
+      ...(touchesExpiry
         ? { expires_at: expiryToApi(exp), clear_expiry: exp == null }
         : {}),
     },
