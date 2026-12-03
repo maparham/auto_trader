@@ -1,6 +1,8 @@
 // "Move SL" / "Move TP" rows of the order ticket: a muted switch, then (when on)
 // what to move to, the condition and the trigger price. Controlled: the ticket
-// keeps the draft in moveDraftSignal. A saved rule (edit mode) adds Save / Remove.
+// keeps the draft in moveDraftSignal. In edit mode each change saves itself
+// (onCommit): a pick at once, a typed number on blur or Enter.
+import type { KeyboardEvent } from "react";
 import InfoTip from "./InfoTip";
 import NumberField from "./NumberField";
 import Tooltip from "./Tooltip";
@@ -22,10 +24,9 @@ interface Props {
   /** The switch. Turning on needs the ticket to seed the draft, so it owns this. */
   onToggle: (on: boolean) => void;
   saved?: MoveRule;
-  onSave?: () => void;
-  /** The draft differs from the saved rule (or there is none yet). Save is
-   *  only enabled then, and a "Not saved" mark shows. */
-  dirty?: boolean;
+  /** Save the draft as it stands (edit mode). Called after a pick, and after
+   *  a typed number is left or confirmed with Enter. */
+  onCommit?: () => void;
   onRemove?: () => void;
   /** Open the indicator / line modal for a saved rule that is not a price rule. */
   onEdit?: () => void;
@@ -35,12 +36,23 @@ interface Props {
 }
 
 export default function MoveRuleControl({
-  field, draft, precision, onChange, onToggle, saved, onSave, dirty = true, onRemove, onEdit, disabled = false, disabledReason, busy = false,
+  field, draft, precision, onChange, onToggle, saved, onCommit, onRemove, onEdit, disabled = false, disabledReason, busy = false,
 }: Props) {
   const label = field === "sl" ? "Move SL" : "Move TP";
   const otherKind = saved != null && saved.triggerKind !== "price_level";
   const active = (draft?.on ?? false) && !disabled;
   const step = 10 ** -precision;
+  // A pick saves at once; a number field saves when left or on Enter.
+  const pick = (d: MoveRuleDraft) => {
+    onChange(d);
+    onCommit?.();
+  };
+  const commitOnLeave = {
+    onBlur: () => onCommit?.(),
+    onKeyDown: (e: KeyboardEvent) => {
+      if (e.key === "Enter") (e.target as HTMLElement).blur();
+    },
+  };
 
   const sw = (
     <span className="ot-prox-sw">
@@ -91,7 +103,7 @@ export default function MoveRuleControl({
               aria-label={`${label} target`}
               value={draft.target.type}
               onChange={(e) =>
-                onChange({
+                pick({
                   ...draft,
                   target: e.target.value === "price"
                     ? { type: "price", value: Number(draft.level.toFixed(precision)) }
@@ -102,7 +114,7 @@ export default function MoveRuleControl({
               <option value="price">Price</option>
             </select>
             {draft.target.type === "breakeven" ? (
-              <span className="ot-move-field">
+              <span className="ot-move-field" {...commitOnLeave}>
                 <span className="ot-flabel">Offset</span>
                 <NumberField
                   className="ot-input num"
@@ -113,13 +125,15 @@ export default function MoveRuleControl({
                 />
               </span>
             ) : (
-              <NumberField
-                className="ot-input num"
-                ariaLabel={`${label} price`}
-                value={draft.target.value}
-                step={step}
-                onChange={(n) => onChange({ ...draft, target: { type: "price", value: n } })}
-              />
+              <span className="ot-move-field" {...commitOnLeave}>
+                <NumberField
+                  className="ot-input num"
+                  ariaLabel={`${label} price`}
+                  value={draft.target.value}
+                  step={step}
+                  onChange={(n) => onChange({ ...draft, target: { type: "price", value: n } })}
+                />
+              </span>
             )}
           </div>
           <div className="ot-move-row">
@@ -127,29 +141,26 @@ export default function MoveRuleControl({
               className="ot-input ot-move-sel"
               aria-label={`${label} condition`}
               value={draft.condition}
-              onChange={(e) => onChange({ ...draft, condition: e.target.value as AlertCondition })}
+              onChange={(e) => pick({ ...draft, condition: e.target.value as AlertCondition })}
             >
               {(Object.keys(CONDITION_LABELS) as AlertCondition[]).map((c) => (
                 <option key={c} value={c}>{CONDITION_LABELS[c]}</option>
               ))}
             </select>
-            <NumberField
-              className="ot-input num"
-              ariaLabel={`${label} trigger price`}
-              value={draft.level}
-              step={step}
-              onChange={(n) => onChange({ ...draft, level: n })}
-            />
+            <span className="ot-move-field" {...commitOnLeave}>
+              <NumberField
+                className="ot-input num"
+                ariaLabel={`${label} trigger price`}
+                value={draft.level}
+                step={step}
+                onChange={(n) => onChange({ ...draft, level: n })}
+              />
+            </span>
           </div>
-          {(onSave || saved) && (
+          {(saved || (onCommit && busy)) && (
             <div className="ot-move-row">
-              {onSave && (
-                <button type="button" className="ot-move-btn" disabled={busy || !dirty} onClick={onSave}>
-                  Save rule
-                </button>
-              )}
               {saved && <button type="button" className="ot-move-btn" disabled={busy} onClick={onRemove}>Remove rule</button>}
-              {onSave && dirty && <span className="ot-move-unsaved">Not saved</span>}
+              {onCommit && busy && <span className="ot-move-unsaved">Saving...</span>}
             </div>
           )}
         </div>

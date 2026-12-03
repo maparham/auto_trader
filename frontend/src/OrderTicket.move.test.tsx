@@ -97,11 +97,10 @@ describe("OrderTicket move rules in edit mode", () => {
     expect((screen.getByLabelText("Move SL condition") as HTMLSelectElement).value).toBe("crossing_up");
   });
 
-  it("creates a rule with Save when none is saved", async () => {
+  it("creates the rule as soon as the switch turns on", async () => {
     await openEditor();
     await act(async () => fireEvent.click(screen.getByLabelText("Move SL")));
-    expect(screen.queryByRole("button", { name: "Remove rule" })).toBeNull();
-    await act(async () => fireEvent.click(btn("Save rule")));
+    expect(screen.queryByRole("button", { name: "Save rule" })).toBeNull();
     expect(mocks.addMoveRule).toHaveBeenCalledWith(
       expect.objectContaining({
         triggerKind: "price_level",
@@ -111,11 +110,11 @@ describe("OrderTicket move rules in edit mode", () => {
     );
   });
 
-  it("saves a second drop after the first save, without a duplicate rule", async () => {
+  it("saves drops made during a save after it, without a duplicate rule", async () => {
     await openEditor();
-    await act(async () => fireEvent.click(screen.getByLabelText("Move SL")));
     let finish!: (v: string | null) => void;
     mocks.addMoveRule.mockImplementationOnce(() => new Promise<string | null>((r) => (finish = r)));
+    await act(async () => fireEvent.click(screen.getByLabelText("Move SL")));
     await act(async () => {
       applyMoveLineDrag("move:draft:sl:trigger", 107);
       void endMoveLineDrag("move:draft:sl:trigger");
@@ -125,9 +124,8 @@ describe("OrderTicket move rules in edit mode", () => {
       void endMoveLineDrag("move:draft:sl:trigger");
     });
     expect(mocks.addMoveRule).toHaveBeenCalledTimes(1);
-    // The add lands: the rule now exists, and the second drop patches it to 110.
-    mocks.findMoveRule.mockImplementation((_id: unknown, f: unknown) =>
-      f === "sl" ? rule({ params: { level: 107, condition: "crossing_up", trigger: "once" } }) : undefined);
+    // The add lands: the rule now exists, and the drops patch it to 110.
+    mocks.findMoveRule.mockImplementation((_id: unknown, f: unknown) => (f === "sl" ? rule({}) : undefined));
     await act(async () => finish(null));
     await waitFor(() =>
       expect(mocks.patchMoveRule).toHaveBeenCalledWith(
@@ -138,19 +136,10 @@ describe("OrderTicket move rules in edit mode", () => {
     expect(mocks.addMoveRule).toHaveBeenCalledTimes(1);
   });
 
-  it("enables Save only once the draft differs from the saved rule", async () => {
+  it("saves a pick at once", async () => {
     await openEditor(rule({}));
-    expect(btn("Save rule").disabled).toBe(true);
-    expect(screen.queryByText("Not saved")).toBeNull();
-    fireEvent.change(screen.getByLabelText("Move SL condition"), { target: { value: "greater" } });
-    expect(btn("Save rule").disabled).toBe(false);
-    expect(screen.getByText("Not saved")).toBeTruthy();
-  });
-
-  it("patches the saved rule on Save", async () => {
-    await openEditor(rule({}));
-    fireEvent.change(screen.getByLabelText("Move SL condition"), { target: { value: "greater" } });
-    await act(async () => fireEvent.click(btn("Save rule")));
+    await act(async () =>
+      fireEvent.change(screen.getByLabelText("Move SL condition"), { target: { value: "greater" } }));
     expect(mocks.patchMoveRule).toHaveBeenCalledWith(
       "r1",
       expect.objectContaining({ params: expect.objectContaining({ level: 105, condition: "greater" }) }),
@@ -158,20 +147,27 @@ describe("OrderTicket move rules in edit mode", () => {
     expect(mocks.addMoveRule).not.toHaveBeenCalled();
   });
 
-  it("saves the rule when its draft line is dropped on the chart", async () => {
+  it("saves a typed trigger price when the field is left, not per key", async () => {
     await openEditor(rule({}));
-    // Any ticket edit turns the saved rule into a draft; the chart then drags that.
-    fireEvent.change(screen.getByLabelText("Move SL condition"), { target: { value: "greater" } });
-    await act(async () => {
-      applyMoveLineDrag("move:draft:sl:trigger", 107);
-      await endMoveLineDrag("move:draft:sl:trigger");
-    });
-    await waitFor(() =>
-      expect(mocks.patchMoveRule).toHaveBeenCalledWith(
-        "r1",
-        expect.objectContaining({ params: expect.objectContaining({ level: 107, condition: "greater" }) }),
-      ),
+    const input = screen.getByLabelText("Move SL trigger price");
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: "10" } });
+    fireEvent.change(input, { target: { value: "108" } });
+    expect(mocks.patchMoveRule).not.toHaveBeenCalled();
+    await act(async () => fireEvent.blur(input));
+    expect(mocks.patchMoveRule).toHaveBeenCalledTimes(1);
+    expect(mocks.patchMoveRule).toHaveBeenCalledWith(
+      "r1",
+      expect.objectContaining({ params: expect.objectContaining({ level: 108 }) }),
     );
+  });
+
+  it("sends nothing when a field is left unchanged", async () => {
+    await openEditor(rule({}));
+    const input = screen.getByLabelText("Move SL trigger price");
+    fireEvent.focus(input);
+    await act(async () => fireEvent.blur(input));
+    expect(mocks.patchMoveRule).not.toHaveBeenCalled();
   });
 
   it("deletes only through Remove rule, not the switch", async () => {

@@ -1114,6 +1114,14 @@ function EditTicket({
     if (!on) return setMove(field, cur ? { ...cur, on: false } : null);
     if (cur) return setMove(field, { ...cur, on: true });
     setMove(field, seedMoveDraft(field, trade.side, trade.priceLevel, stop, tp, precision));
+    commitMove(field); // a new rule saves with its starting values
+  }
+  // Every change saves itself: there is no Save button. Only a draft that
+  // differs from the saved rule (or has none yet) is sent.
+  function commitMove(field: "sl" | "tp") {
+    if (moveDraftSignal.value?.dealId === trade.id && moveDraftSignal.value[field]?.on && moveDirty(field)) {
+      void saveMove(field);
+    }
   }
   const savingMove = useRef<Record<"sl" | "tp", "busy" | "again" | null>>({ sl: null, tp: null });
   async function saveMove(field: "sl" | "tp") {
@@ -1153,22 +1161,18 @@ function EditTicket({
     bump();
     if (again && !reason) void saveMoveRef.current(field);
   }
-  // A draft line dropped on the chart saves at once: dragging should not
-  // leave changes that a closed ticket would drop. Read through a ref so the
-  // subscription calls the latest saveMove.
+  // A draft line dropped on the chart saves at once, like a change in the
+  // ticket. Read through a ref so the subscription calls the latest commitMove.
+  const commitMoveRef = useRef(commitMove);
+  commitMoveRef.current = commitMove;
   const saveMoveRef = useRef(saveMove);
   saveMoveRef.current = saveMove;
-  const moveDirtyRef = useRef(moveDirty);
-  moveDirtyRef.current = moveDirty;
   useEffect(
     () =>
       moveDraftDropSignal.subscribe((drop) => {
-        const d = moveDraftSignal.value;
-        if (drop && d?.dealId === trade.id && d[drop.field]?.on && moveDirtyRef.current(drop.field)) {
-          void saveMoveRef.current(drop.field);
-        }
+        if (drop) commitMoveRef.current(drop.field);
       }),
-    [trade.id],
+    [],
   );
   function editMove(field: "sl" | "tp") {
     const r = savedMove(field);
@@ -1186,8 +1190,7 @@ function EditTicket({
       saved={savedMove(field)}
       onChange={(d) => setMove(field, d)}
       onToggle={(on) => toggleMove(field, on)}
-      onSave={() => void saveMove(field)}
-      dirty={moveDirty(field)}
+      onCommit={() => commitMove(field)}
       onRemove={() => void removeMove(field)}
       onEdit={() => editMove(field)}
     />
