@@ -3,12 +3,10 @@
 // watches: a curve (also marked by a bell on the curve), a level (also a
 // dashed line in the pane), or the indicator as a whole (a divergence or
 // candle-pattern event, Trendlines' nearest line: IndicatorAlert.whole),
-// which has no other mark. Only alerts linked to this cell, and only while
-// the indicator alerts on the chart's timeframe here (its pin's, when
-// pinned), as the curve bells do.
+// which has no other mark. Only alerts linked to this cell, but on every
+// timeframe: the label names the timeframe, so the menu lists them all.
 import type { Chart } from "klinecharts";
 import { alertLabel, type IndicatorAlert } from "../lib/alertsApi";
-import { alertTimeframeOf } from "../lib/indicatorAlertInstance";
 import { getIndicatorById } from "../lib/indicators";
 
 // `firedAt` marks a fired "once" alert still in History (a gray bell).
@@ -19,16 +17,12 @@ export function indicatorAlertBells(
   chart: Chart,
   alerts: ReadonlyArray<IndicatorAlert & { firedAt?: number }>,
   scope: string,
-  resolution: string,
 ): Map<string, LegendAlertBell[]> {
   const out = new Map<string, LegendAlertBell[]>();
   for (const a of alerts) {
     const link = a.params.link;
     if (!link || link.scope !== scope) continue;
-    const ind = getIndicatorById(chart, link.instanceId);
-    if (!ind) continue;
-    const ext = ind.extendData as Record<string, unknown> | undefined;
-    if (a.params.timeframe !== alertTimeframeOf(ext, resolution)) continue;
+    if (!getIndicatorById(chart, link.instanceId)) continue;
     const list = out.get(link.instanceId) ?? [];
     // The alerts panel's own phrase (condition + indicator + level), so two
     // alerts on one indicator ("Crossing Up EMA 50", "Crossing Down EMA 50")

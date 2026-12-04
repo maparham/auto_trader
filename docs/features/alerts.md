@@ -77,8 +77,8 @@ docs/superpowers/specs/2026-11-18-fired-alert-bells-design.md.
 ## Legend alert bell
 
 Every indicator alert linked to a cell also puts a bell on its indicator's
-legend row, on the alert's timeframe (the pin's, when pinned), live alerts
-and fired ones still in History alike (`indicatorAlertBells` in
+legend row, on every timeframe (the label names the alert's timeframe),
+live alerts and fired ones still in History alike (`indicatorAlertBells` in
 `chart/legendAlertBells.ts`; ChartCore reads it through
 `useSyncExternalStore` on `alertsChanged` and keeps the old map while
 `bellsSig` is unchanged, so an alert-line drag does not re-render every

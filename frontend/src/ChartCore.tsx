@@ -1072,7 +1072,6 @@ export default function ChartCore({
           c,
           [...loadIndicatorAlerts(symbol.epic, brokerId), ...firedIndicatorAlerts(symbol.epic, brokerId)],
           scope,
-          period.resolution,
         )
       : new Map<string, LegendAlertBell[]>();
     const sig = bellsSig(map);
