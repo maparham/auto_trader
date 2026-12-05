@@ -32,6 +32,7 @@ export function lineGate(
   seg: TrendlineSegment,
   ext: Record<string, unknown> | undefined,
   resolution: string,
+  allowed: (tf: string) => boolean = isNativeTf,
 ): LineGateResult {
   // A pinned pane's lines alert on the pin's own bars, coarser pins
   // included: their steps are the pin's values, so that is what fires.
@@ -41,7 +42,7 @@ export function lineGate(
   } catch {
     return { ok: false, kind: "unparseable" };
   }
-  if (!isNativeTf(timeframe)) return { ok: false, kind: "nonNative" };
+  if (!allowed(timeframe)) return { ok: false, kind: "nonNative" };
   const geometry = seg.alertLine?.() ?? null;
   if (!geometry) return { ok: false, kind: "noGeometry" };
   return { ok: true, timeframe, geometry };

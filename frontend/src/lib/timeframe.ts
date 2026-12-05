@@ -192,3 +192,10 @@ export function isNativeTf(res: string): boolean {
   const c = tryCanonicalTf(res);
   return c != null && NATIVE.has(c);
 }
+
+/** Alerts run on the natives plus 1 month (folded from daily bars).
+ *  Mirrors is_alertable in backend/chartkar/core/timeframe.py. */
+export function isAlertableTf(res: string): boolean {
+  const c = tryCanonicalTf(res);
+  return c != null && (NATIVE.has(c) || c === "MONTH");
+}

@@ -332,7 +332,16 @@ async def load_alert_bars(
     """Alert-engine loader: the most recent `count` native bars through the
     same candle cache the charts read. Returns (bars, degraded); degraded
     means the broker fetch failed and cached bars were served, which the
-    alert hub treats as a failure."""
+    alert hub treats as a failure. A derived timeframe (1 month) folds its
+    base series like the candles API does."""
+    rule = DERIVED.get(resolution)
+    if rule is not None:
+        if isinstance(get_data(broker_id), IGBroker):
+            raise ValueError(f"{resolution}: derived timeframes not supported for IG yet")
+        base, deg = await load_alert_bars(
+            broker_id, epic, rule.base.value, side, base_count_for(rule, count)
+        )
+        return fold(base, rule)[-count:], deg
     res = Resolution(resolution)
     broker = get_data(broker_id)
 

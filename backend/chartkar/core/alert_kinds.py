@@ -43,15 +43,15 @@ def _resolve_close_default(kind, params, last, before, vals, pvals):
 
 
 def _validate_series_params(params: dict) -> None:
-    """Native timeframe (canonicalised) and evalOn: shared by the kinds that
+    """Alertable timeframe (canonicalised) and evalOn: shared by the kinds that
     read closed bars."""
     tf = params.get("timeframe")
     try:
         canon = _tf.canonicalize(tf) if isinstance(tf, str) else None
     except _tf.TimeframeError:
         canon = None
-    if canon is None or not _tf.is_native(canon):
-        raise ValueError("params.timeframe must be a native timeframe (1m to 1W)")
+    if canon is None or not _tf.is_alertable(canon):
+        raise ValueError("params.timeframe must be 1m to 1W, or 1M")
     params["timeframe"] = canon
     if params.get("evalOn") not in _EVAL_ON:
         raise ValueError("params.evalOn must be 'close' or 'intrabar'")
@@ -213,7 +213,7 @@ class IndicatorKind:
             canon = _tf.canonicalize(timeframe)
         except _tf.TimeframeError:
             canon = None
-        if canon is None or not _tf.is_native(canon):
+        if canon is None or not _tf.is_alertable(canon):
             return "Alerts on this timeframe are coming later"
         alert = ALERT_SPECS[type_]
         reason = alert.refusal(cfg, canon)

@@ -40,3 +40,8 @@ def test_is_native():
     assert tf.is_native("HOUR_4") and tf.is_native("4H") and tf.is_native("MINUTE_60")
     assert not tf.is_native("HOUR_6") and not tf.is_native("MONTH")
     assert not tf.is_native("SECOND_5")
+
+
+def test_is_alertable_adds_one_month_only():
+    assert tf.is_alertable("HOUR_4") and tf.is_alertable("MONTH") and tf.is_alertable("1M")
+    assert not tf.is_alertable("MONTH_2") and not tf.is_alertable("HOUR_6") and not tf.is_alertable("YEAR")

@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 from enum import Enum
 
 from chartkar.core import timeframe as _tf
-from chartkar.core.candle_aggregate import bucket_open, rule_for
+from chartkar.core.candle_aggregate import bucket_end, bucket_open, rule_for
 from chartkar.core.models import Candle, Resolution
 
 _DAY = 86_400
@@ -50,6 +50,16 @@ def period_start(t_ms: int, resolution: str) -> int:
     if rule is None:
         return _native_open(ts, res) * 1000
     return bucket_open(_native_open(ts, rule.base.value), rule) * 1000
+
+
+def period_end(open_ms: int, resolution: str) -> int:
+    """When a bar that opened at `open_ms` closes. Months and years end on the
+    calendar, not after the nominal 30 or 365 days; the rest after a fixed span."""
+    res = alert_resolution(resolution)
+    rule = rule_for(res)
+    if rule is not None and rule.kind in ("month", "year"):
+        return bucket_end(open_ms // 1000, rule) * 1000
+    return open_ms + _tf.seconds(res) * 1000
 
 
 def candle_ms(c: Candle) -> int:
@@ -98,8 +108,7 @@ class BarSeries:
         # (e.g. alert_indicators.IndicatorHub._refresh) need to classify a
         # freshly-fetched tail as closed/not-closed without going through
         # seed/replace_tail.
-        span_ms = _tf.seconds(self.resolution) * 1000
-        return [b for b in bars if candle_ms(b) + span_ms <= now_ms]
+        return [b for b in bars if period_end(candle_ms(b), self.resolution) <= now_ms]
 
     def seed(self, bars: list[Candle], now_ms: int) -> None:
         closed = self.keep_closed(bars, now_ms)
@@ -150,9 +159,7 @@ class BarSeries:
         open_ms = period_start(s.t_ms, self.resolution)
         roll = Roll.NONE
         if self.forming_open_ms is not None and open_ms > self.forming_open_ms:
-            nxt = period_start(
-                self.forming_open_ms + _tf.seconds(self.resolution) * 1000, self.resolution
-            )
+            nxt = period_start(period_end(self.forming_open_ms, self.resolution), self.resolution)
             roll = Roll.GAP if open_ms > nxt else Roll.CLOSED
             self.forming = None
             self._minute_vol = {}
@@ -169,6 +176,11 @@ class BarSeries:
             if base is None or m > base:
                 self._vol_sum += v - self._minute_vol.get(m, 0.0)
             self._minute_vol[m] = v
+            # Only the last two minutes can still update; a month bar would
+            # otherwise hold one entry per minute until it rolls.
+            if len(self._minute_vol) > 2:
+                for k in [k for k in self._minute_vol if k < m - 60_000]:
+                    del self._minute_vol[k]
         else:
             o = h = l = c = s.mid + shift
         vol = self._base_vol + self._vol_sum

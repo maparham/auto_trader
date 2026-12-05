@@ -134,3 +134,24 @@ def test_seeded_forming_volume_adds_later_stream_minutes():
     assert s.forming.volume == 40.0
     s.on_sample(Sample(13 * H + 21 * M + 1_000, 2.0, None, None, bar=c(13 * H + 21 * M, 2, 2, 2, 2, 5)))
     assert s.forming.volume == 45.0
+
+
+def _utc_ms(y, mo, d):
+    return int(datetime(y, mo, d, tzinfo=timezone.utc).timestamp() * 1000)
+
+
+def test_month_bar_closes_on_the_calendar_not_after_30_days():
+    jan, feb = _utc_ms(2026, 1, 1), _utc_ms(2026, 2, 1)
+    s = BarSeries("MONTH", "mid")
+    bars = [c(jan, 1, 2, 0.5, 1.5)]
+    # Jan 31 is 30 days in: January is still forming.
+    assert s.keep_closed(bars, _utc_ms(2026, 1, 31) + H) == []
+    assert s.keep_closed(bars, feb) == bars
+
+
+def test_month_roll_into_the_next_month_is_a_close_not_a_gap():
+    s = BarSeries("MONTH", "mid")
+    s.on_sample(Sample(_utc_ms(2026, 1, 15), 1.0, None, None))
+    assert s.on_sample(Sample(_utc_ms(2026, 2, 1) + M, 1.1, None, None)) is Roll.CLOSED
+    assert s.forming_open_ms == _utc_ms(2026, 2, 1)
+    assert s.on_sample(Sample(_utc_ms(2026, 4, 2), 1.2, None, None)) is Roll.GAP

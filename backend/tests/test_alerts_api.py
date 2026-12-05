@@ -87,6 +87,11 @@ def test_describe_follows_the_pin_and_refuses_seconds(clerk):
         "instance": {"type": "RSI", "calcParams": [14], "extendData": {}},
     }, headers=_auth("alice")).json()
     assert secs["refusal"] == "Alerts on this timeframe are coming later"
+    month = client.post("/api/alerts/describe", json={
+        "broker": "b", "epic": "E", "timeframe": "MONTH",
+        "instance": {"type": "RSI", "calcParams": [14], "extendData": {}},
+    }, headers=_auth("alice")).json()
+    assert month["timeframe"] == "MONTH" and month["refusal"] is None
 
 
 def test_describe_unknown_type_422(clerk):
@@ -888,3 +893,33 @@ def test_rearm_every_trigger_422(clerk):
 def test_rearm_other_user_404(clerk):
     _fire_from_history("alice")
     assert client.post("/api/alerts/al-1/rearm", headers=_auth("bob")).status_code == 404
+
+
+def test_alert_loader_folds_daily_bars_into_months(monkeypatch):
+    import asyncio
+    from datetime import datetime, timedelta, timezone
+
+    from chartkar.api import deps as deps_mod
+    from chartkar.core.models import Candle
+
+    days = [
+        Candle(datetime(2026, 1, 1, tzinfo=timezone.utc) + timedelta(days=i), 1.0 + i, 2.0 + i, 0.5, 1.5 + i, 1.0)
+        for i in range(45)  # Jan 1 .. Feb 14
+    ]
+    asked: list[tuple] = []
+
+    async def fake_recent(key, res_seconds, count, fetch_recent, degraded=None):
+        asked.append((key, count))
+        return days
+
+    class FakeBroker:
+        pass
+
+    monkeypatch.setattr(deps_mod.CANDLE_CACHE, "recent", fake_recent)
+    monkeypatch.setattr(deps_mod, "get_data", lambda _b: FakeBroker())
+    bars, degraded = asyncio.run(deps_mod.load_alert_bars("b", "E", "MONTH", "mid", 5))
+    assert asked[0][0] == ("b", "E", "DAY", "mid") and asked[0][1] == 5 * 31
+    assert not degraded
+    assert [b.time.month for b in bars] == [1, 2]
+    jan = bars[0]
+    assert (jan.open, jan.high, jan.close, jan.volume) == (1.0, 32.0, 31.5, 31.0)

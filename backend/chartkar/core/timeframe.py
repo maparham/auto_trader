@@ -113,3 +113,10 @@ def label(res: str) -> str:
 
 def is_native(res: str) -> bool:
     return canonicalize(res) in _NATIVE
+
+
+def is_alertable(res: str) -> bool:
+    """Alerts run on the natives plus 1 month (folded from daily bars).
+    Mirrored by isAlertableTf in frontend/src/lib/timeframe.ts."""
+    c = canonicalize(res)
+    return c in _NATIVE or c == "MONTH"

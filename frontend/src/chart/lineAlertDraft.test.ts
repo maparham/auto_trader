@@ -27,6 +27,10 @@ describe("buildLineAlertDraft", () => {
     const r = buildLineAlertDraft({ ...base, seg: seg(() => line), ext: { mtf: { timeframe: "2D" } }, resolution: "HOUR_4" });
     expect(r).toEqual({ reason: "Alerts on this timeframe are coming later" });
   });
+  it("a 1 month chart drafts a line alert", () => {
+    const r = buildLineAlertDraft({ ...base, seg: seg(() => line), ext: {}, resolution: "MONTH" });
+    expect(r && "draft" in r && r.draft.timeframe).toBe("MONTH");
+  });
   it("reasons and hiding", () => {
     expect(buildLineAlertDraft({ ...base, seg: seg(() => line), ext: {}, resolution: "HOUR_2" }))
       .toEqual({ reason: "Alerts on this timeframe are coming later" });
